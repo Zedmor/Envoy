@@ -67,7 +67,9 @@ def directory(court):
     """Resolve people when a line is spoken, including characters who later lose office."""
     roster = [(court.player_id, court.player, court.identity.get("first"))]
     roster.extend((p["id"], p["name"], p.get("first")) for p in court.people.values())
-    roster.extend((cid, name, None) for cid, name in court.contacts.values())
+    roster.extend(
+        (cid, name, None) for slot, (cid, name) in court.contacts.items() if slot in ("previous", "older")
+    )
     if court.enemy:
         roster.append((court.enemy.get("id"), court.enemy.get("name"), None))
     roster.append((court.successor, court.heir, None))

@@ -20,3 +20,7 @@ envoy_dismissed = { opinion = -5 }
 envoy_heeded = { stacking = yes max = 4 }
 envoy_sidelined = { stacking = yes min = -8 }
 envoy_common_cause = { opinion = 5 }
+
+envoy_well_spoken_of = { opinion = 8 }
+envoy_recommended = { opinion = 15 }
+envoy_backer = { opinion = 3 }

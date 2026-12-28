@@ -109,6 +109,40 @@ The same countess remembers a separate conversation about who should teach the c
 
 ![The spymaster advises preserving a favour. The transcript records which facts the ruler shared.](images/confidant-en.png)
 
+## Conspiracies and court advancement
+
+Both paths use a private letter or meeting. You can type a question, choose a suggestion under **Private business** / **Личные дела**, or use **Offers**. Read the reply and the terms above the composer. **Approve** asks CK3 to check and apply the agreement without a vote. Letters still take time. Both paths work with optional stories off.
+
+### Ask an accomplice for help
+
+1. Open a character’s **Actions & intrigue**. Start a scheme through CK3 if eligible. **Manage schemes** / **Мои схемы** takes you to the game’s intrigue window. Recruit an agent and wait for them to occupy a slot.
+2. Look in **My agents** / **Мои агенты** or use the person’s existing entry. Characters already in the sidebar appear once. You can also right-click their portrait to write or request a meeting.
+3. Ask “What would you risk to keep our part in this quiet?” The agent may refuse even if they already joined the plot. You may discuss a commission with several agents present if everyone belongs to that exact scheme. An outsider at the meeting removes those terms. Keep sensitive information out of your own message when others can hear.
+4. Decide whose help matters most. You can commission **one agent per scheme** for **5 gold**. The agent’s actual role determines the benefit.
+
+| Examples of occupied roles | Effect on the active scheme |
+| --- | --- |
+| Assassin, poisoner or diplomat | +10 success chance and −5 secrecy |
+| Infiltrator, footpad or scribe | 10 fewer days per phase and −5 secrecy |
+| Alibi, cleric or lookout | +10 secrecy |
+
+Envoy recognises roles in Murder, Abduction, Fabricate Hook and Claim Throne. Available slots vary. A poisoner appears only when CK3 provides that slot and someone fills it. The commission changes the odds or timing. CK3 determines discovery, the method and the outcome.
+
+![An agent answers privately. His price, the secrecy benefit and the one-commission limit appear above Approve.](images/plot-offer-ru.png)
+
+### Build a following as a vassal
+
+Ask your chancellor “Whose word carries weight with my liege?” With Codex the adviser can check the public household roll. Scroll down to **Liege’s court** / **Двор сюзерена** for the council and a few well-connected courtiers. You can approach other eligible people from their portraits. Speak to each backer one to one.
+
+| Whom you approach | What they receive | What you gain |
+| --- | --- | --- |
+| A courtier outside the liege’s council | 10 gold | Introduction, +8 liege opinion |
+| A member of the liege’s council | A favour hook on you | Recommendation, +15 liege opinion |
+
+The opinion benefits last three years. Each supporter also gains +3 opinion of you for three years. Secure both kinds of backing from different people at the same court while the first is still active to gain **50 prestige**. Either order works. A councillor can use that hook against you. Rivals, hostile contacts and people who have already backed you may be unavailable.
+
+Open your liege’s letter to see which backing is still active. The green bonus is included in their opinion. Check **Actions & intrigue** for **Ask for court position** or **Demand council seat**. CK3 sets the requirements and decides whether a request succeeds. The recommendation itself grants no office.
+
 ## Turn a letter into action
 
 ![Kegen agrees to a year of peace for fifteen gold. The letter shows the confirmed opinion change and the inbox contains one offer.](images/letter-inbox-ru.png)

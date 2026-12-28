@@ -3,6 +3,11 @@
 import re
 from dataclasses import dataclass
 
+if __package__:
+    from . import intrigue
+else:
+    import intrigue
+
 DUTIES = {
     "collect_taxes": ("steward", "Manage estates", "Управлять поместьями"),
     "develop_county": ("steward", "Increase prosperity", "Повысить процветание"),
@@ -144,6 +149,7 @@ def read_effect():
         lines.append(f"""if = {{ limit = {{ is_character_interaction_valid = {{ recipient = scope:envoy_partner interaction = {code} }} {match} }}
             debug_log = "ENVOY|BID| $ROLE$ |{code}" }}""")
     lines.append("if = { limit = { envoy_eligible = yes }")
+    lines.extend([intrigue.read_support(), intrigue.read_plots()])
     for code in (*ACCORDS, *DEALS):
         lines.append(f"""if = {{ limit = {{ envoy_can_{code} = yes }}
             debug_log = "ENVOY|BID| $ROLE$ |{code}" }}""")
@@ -172,7 +178,7 @@ def read_effect():
                     barony = {{ debug_log = "ENVOY|BID|steward|{code}|[THIS.Title.GetKey]|[THIS.Title.GetNameNoTierNoTooltip]" }} }}""")
             lines.append("} }")
         lines.append("} }")
-    return "\n".join([*lines, "}", ""])
+    return "\n".join([*lines, "}", intrigue.read_contacts(), ""])
 
 
 @dataclass(frozen=True)
@@ -186,6 +192,8 @@ class Choice:
 
     def question(self, ru=False):
         # Ask in the player's voice. The attachment also carries the exact, untranslated key.
+        if self.code in intrigue.JOBS or self.code in intrigue.PATRONS:
+            return intrigue.question(self, ru)
         if self.code in WORKS:
             cost = price(self.code)
             if ru:
@@ -269,6 +277,8 @@ class Choice:
         from bridge import TERMS
         from chamber import RUTERMS
 
+        if self.code in intrigue.JOBS or self.code in intrigue.PATRONS:
+            return intrigue.detail(self, ru)
         if self.code == "arrange_marriage_interaction":
             return (
                 "Устроить брак · В игре нужно выбрать подходящую пару и получить согласие."
@@ -341,9 +351,18 @@ def choices(c, room):
                     code in LOCAL and not re.fullmatch(r"c_[a-zA-Z0-9_]{1,84}", title)
                 ):
                     continue
+            elif code in intrigue.JOBS or code in intrigue.PATRONS:
+                if not intrigue.shared(c, room, code, title, place):
+                    continue
             elif code not in (*ACCORDS, *DEALS, *FORMS):
                 continue
-            if len(row) == 4 and code not in WORKS and code not in LOCAL:
+            if (
+                len(row) == 4
+                and code not in WORKS
+                and code not in LOCAL
+                and code not in intrigue.JOBS
+                and code not in intrigue.PATRONS
+            ):
                 continue
             key = ":".join(filter(None, (role, code, title)))
             result[key] = Choice(role, code, cid, title, place, previous if code in DUTIES else "")
@@ -351,6 +370,8 @@ def choices(c, room):
     def group(pair):
         item = pair[1]
         section = 0 if item.code in DUTIES else 1 if item.code in WORKS else 3 if item.code in FORMS else 2
+        if item.code in intrigue.JOBS or item.code in intrigue.PATRONS:
+            section = -1
         return (section, c.members(room).index(item.role), item.title)
 
     return dict(sorted(result.items(), key=group))
@@ -392,14 +413,18 @@ def instruction(c, room, item):
     conditions = f"exists = var:envoy_{role}"
     if room == "meeting":
         conditions += " " + attendance(c)
-    if code in DUTIES or code in WORKS:
-        before, effect, after = order(item)
-        conditions += f""" exists = {office(role)} {office(role)} = var:envoy_{role}
-            tgp_has_access_to_ministry_trigger = no envoy_eligible = yes {before}"""
+    private = code in intrigue.JOBS or code in intrigue.PATRONS
+    if private or code in DUTIES or code in WORKS:
+        if private:
+            before, effect, after = intrigue.order(c, room, item)
+        else:
+            before, effect, after = order(item)
+            conditions += f" exists = {office(role)} {office(role)} = var:envoy_{role} tgp_has_access_to_ministry_trigger = no"
+        conditions += f" envoy_eligible = yes {before}"
         action = f"""{effect}
             if = {{ limit = {{ {after} }}
                 save_scope_as = envoy_ratified
-                envoy_record_accord = yes
+                {"" if code in intrigue.JOBS else "envoy_record_accord = yes"}
                 debug_log = "ENVOY|SIGNED|{role}|{code}|[THIS.Char.MakeScope.Var('envoy_ticket').GetValue|0]|[THIS.Char.GetGold|2]"
             }}
             else = {{ debug_log = "ENVOY|REFUSED|{role}|{code}" }}"""
@@ -415,8 +440,10 @@ def instruction(c, room, item):
         {action}
     }}
     else = {{ debug_log = "ENVOY|REFUSED|{role}|{code}" }}
-    if = {{ limit = {{ exists = scope:envoy_ratified }} envoy_snapshot = {{ REASON = sealed }} }}
-    else = {{ envoy_snapshot = {{ REASON = refused }} }}
+    hidden_effect = {{
+        if = {{ limit = {{ exists = scope:envoy_ratified }} envoy_snapshot = {{ REASON = sealed }} }}
+        else = {{ envoy_snapshot = {{ REASON = refused }} }}
+    }}
 }}
 """
 
@@ -459,11 +486,19 @@ def bargaining_position(c, room, role):
     }
     alternatives = {}
     for key, item in choices(c, room).items():
+        if item.role == role and item.code in intrigue.JOBS:
+            priorities.append(
+                "You already serve this scheme. Weigh the extra pay against your loyalties and the risk of exposure. You can refuse."
+            )
+        if item.role == role and item.code in intrigue.PATRONS:
+            priorities.append(
+                "Your standing at the named court is at risk. Is this person trustworthy enough to recommend? Keep the consideration for yourself."
+            )
         if item.role == role:
             alternatives[key] = stakes.get(item.code, item.detail())
     return {
         "speaker": role,
-        "consider": priorities,
+        "consider": list(dict.fromkeys(priorities)),
         "choices": alternatives,
         "authority": "Weigh these terms privately. The player must approve any agreement.",
     }

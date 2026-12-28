@@ -131,6 +131,14 @@ HINTS = {
         "An informal answer. They can change their mind before the vote.",
         "Предварительный ответ. Советник может передумать до голосования.",
     ),
+    "manage_schemes": (
+        "Open CK3’s intrigue window. Recruit agents there and wait for their acceptance before discussing a commission.",
+        "Открыть окно интриг. Пригласите агентов и дождитесь согласия, прежде чем обсуждать поручение.",
+    ),
+    "mandates": (
+        "Discuss terms in private. Only an agent in your current scheme can take a commission. A recommendation can improve your standing without guaranteeing an office.",
+        "Обсудите условия наедине. Поручение доступно только агенту действующей схемы. Поручительство улучшает положение при дворе, но не гарантирует должность.",
+    ),
     "motions": (
         "Choose a matter for a formal vote. You can speak first. Ordinary offers need only your approval.",
         "Выберите вопрос для голосования. Сначала можно выступить. Для обычных предложений достаточно вашего согласия.",

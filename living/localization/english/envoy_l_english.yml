@@ -92,3 +92,10 @@ l_english:
  envoy_capacity: "The meeting already has eight guests."
  envoy_already_present: "This person is already at the meeting."
  envoy_already_declined: "This person has declined this meeting."
+
+ envoy_well_spoken_of: "Praised in my household"
+ envoy_recommended: "Recommended by my councillor"
+ envoy_backer: "I spoke on their behalf"
+ envoy_plot_decisive: "Agent takes the lead"
+ envoy_plot_quiet: "Agent guards the secret"
+ envoy_plot_haste: "Agent presses ahead"

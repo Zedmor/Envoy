@@ -1,0 +1,18 @@
+# Keep the two sources of support distinct. The second earns prestige while both supporters are active.
+envoy_introduce_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 10 }
+    liege = { add_opinion = { target = scope:envoy_signer modifier = envoy_well_spoken_of years = 3 } }
+    envoy_recognise_support = yes
+}
+envoy_endorse_effect = {
+    scope:envoy_partner = { add_hook = { type = favor_hook target = scope:envoy_signer } }
+    liege = { add_opinion = { target = scope:envoy_signer modifier = envoy_recommended years = 3 } }
+    envoy_recognise_support = yes
+}
+envoy_recognise_support = {
+    scope:envoy_partner = { add_opinion = { target = scope:envoy_signer modifier = envoy_backer years = 3 } }
+    if = {
+        limit = { envoy_introduced = yes envoy_endorsed_at_court = yes }
+        add_prestige = 50
+    }
+}

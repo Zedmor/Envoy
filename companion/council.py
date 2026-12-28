@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 
+import intrigue
 from annotations import directory
 from bargains import COUNTERS
 from bargains import choices as trade_choices
@@ -450,6 +451,20 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if any(item.code in intrigue.JOBS for item in options.values()):
+        data["shared_intrigue"] = (
+            "Only the schemes named in these terms are current joint business. Do not name a plot unless the ruler raises it. "
+            "Only the actual agent can accept a commission. Consider whom you serve, whom you fear and what you stand to lose. "
+            "If the risk is too great, refuse or argue for another agent. Keep plans at the level of a medieval political intrigue. "
+            "No procedural details. Agreeing commits one agent to improve the scheme. It does not select the ending, kill the target or ensure success. "
+            "Never report a death, breach or success from a promise. The ruler pays five gold only on approval."
+        )
+    if any(item.code in intrigue.PATRONS for item in options.values()):
+        data["advancement"] = (
+            "You have standing in the named liege’s court. Judge whether risking your good name benefits your house. "
+            "You may volunteer your support when the ruler seeks advancement. State the exact payment or favour you demand. "
+            "A household introduction and a councillor’s endorsement are different. Never promise an appointment or speak for the liege."
+        )
     if standing in options and not petition:
         data["outstanding"] = {"key": standing, "terms": eligible[standing]}
         data["continuity"] = (

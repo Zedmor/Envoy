@@ -92,3 +92,10 @@ l_russian:
  envoy_capacity: "На встрече уже восемь гостей."
  envoy_already_present: "Этот персонаж уже на встрече."
  envoy_already_declined: "Этот персонаж уже отказался от этой встречи."
+
+ envoy_well_spoken_of: "Добрая молва при моём дворе"
+ envoy_recommended: "Рекомендация моего советника"
+ envoy_backer: "Моё поручительство"
+ envoy_plot_decisive: "Агент взял дело на себя"
+ envoy_plot_quiet: "Агент хранит тайну"
+ envoy_plot_haste: "Агент ускорил дело"

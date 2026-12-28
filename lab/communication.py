@@ -28,6 +28,8 @@ def fixture():
         blocks.append(build(c, "steward", "steward", topic, f"{i + 1:012x}"))
     blocks.append(build(c, "marshal", "marshal", "order", "000000000007"))
 
+    blocks.append(build(c, "steward", "steward", "connections", "000000000008"))
+
     def post(phase):
         return script(c, "steward", 0, 246, phase, 1)
 
@@ -148,6 +150,11 @@ def verify(text, stories):
             for row in rows
         ):
             raise ValueError("Unresolved data expression in enquiry")
+    network = parse(text, "000000000008", player, steward)
+    if not network or {r[0] for r in network} != {"court", "office", "courtier", "backing"}:
+        raise ValueError("Missing public household or unrelated information in contacts")
+    if {r[1] for r in network if r[0] == "backing"} != {"council", "household"}:
+        raise ValueError("Active court support absent from the household roll")
     marshal = re.search(r"ENVOY\|PERSON\|marshal\$?\s*\|(\d+)\|", text)
     rows = marshal and parse(text, "000000000007", player, marshal[1])
     if not rows or not {"county", "assignment"} <= {r[0] for r in rows} <= {
@@ -156,7 +163,7 @@ def verify(text, stories):
         "corruption",
     }:
         raise ValueError("Marshal's report missing or contains private accounts")
-    print("Verified seven enquiries, courier replay, same-day goodwill limit and fresh offence.")
+    print("Verified eight enquiries, courier replay, same-day goodwill limit and fresh offence.")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,18 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## A favour at court and a secret in 0.14.0
+
+In a disposable 1066 campaign on CK3 1.21.2 we used real Astra replies, the Russian interface and a scripted setup. The test supplied the characters, relationships and occupied slots. It drove the chat controls through the native controller and shortened the courier waits in this test only. Ordinary letters still make the full journey.
+
+The countess already had a role in the count’s scheme against Kegen. She declined an extra commission, fearing what it might cost her husband. The count kept his gold. Another agent agreed to protect the secret for five gold. Approval moved the treasury from 8 to 3 and CK3 confirmed the secrecy modifier. We left the scheme unresolved.
+
+![CK3 records the agent’s five-gold commission with a secrecy bonus.](images/plot-confirmed-ru.png)
+
+At the Khan’s court, a friend accepted ten gold for an introduction. The Khan’s opinion rose from −40 to −32. His chancellor wanted a favour for his own recommendation. Once approved, the Khan’s opinion reached −17 and the count’s prestige rose from 450 to 500. No appointment was made.
+
+![The chancellor’s letter and receipt show the favour owed and prestige earned.](images/court-backing-ru.png)
+
 ## The council chamber in 0.13.0
 
 In a disposable 1066 campaign, the count asked how to save 150 gold for a duchy without squeezing the villages. We watched Astra’s answer stream into CK3 in Russian. The steward recommended patience. Countess Elena suggested developing the county, even if collections fell at first. The steward could not promise that growth would cover the loss.

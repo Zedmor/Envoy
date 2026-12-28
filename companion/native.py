@@ -10,6 +10,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
+import intrigue
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
 from app import Council
@@ -174,7 +175,7 @@ def face(role, cid, x, y, side, *, passive=False):
         return ""
     if role == "player":
         character = "GetPlayer"
-    elif role in (*ALL_ROLES, *WAR_GUESTS, "previous", "older"):
+    elif role in (*ALL_ROLES, *WAR_GUESTS, "previous", "older", *intrigue.NETWORK, *intrigue.AGENT_LINKS):
         character = f"GetPlayer.MakeScope.Var('envoy_{role}').Char"
     else:
         return ""
@@ -1134,6 +1135,11 @@ class Panel:
                 marker = glyph(180, 6, 20, "history" if cid in deliveries else "make_request_interaction")
             cards.append(
                 "widget = { size = { 208 57 } "
+                + (
+                    f"""visible = "[And(GetPlayer.MakeScope.Var('envoy_{scope}').Char.IsValid,EqualTo_uint32(GetPlayer.MakeScope.Var('envoy_{scope}').Char.GetID,'(uint32){cid}'))]" """
+                    if contact
+                    else ""
+                )
                 + (ribbon(0, 0, 207, 57) + plate(0, 0, 207, 57, "Light") if selected else "")
                 + control
                 + appearance
@@ -1203,6 +1209,35 @@ class Panel:
                 key = next((k for k in RULERS if k in c.people and c.people[k]["id"] == p["id"]), r)
                 role = a.role(key) if key != "guest" else t("Correspondent", "Собеседник")
                 person(p["name"], key, role + f"    {p['opinion']:+d}")
+        for title, slots in (
+            (t("My agents", "Мои агенты"), intrigue.AGENT_LINKS),
+            (t("Liege’s court", "Двор сюзерена"), intrigue.NETWORK),
+        ):
+            started = False
+            for slot in slots:
+                if slot not in c.contacts:
+                    continue
+                cid, name = c.contacts[slot]
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                if not started:
+                    section(title)
+                    started = True
+                if slot in intrigue.AGENT_LINKS:
+                    description = t("Scheme agent", "Агент схемы")
+                elif slot in intrigue.HOUSEHOLD:
+                    description = t("Courtier", "Придворный")
+                else:
+                    description = a.role(slot.removeprefix("senior_"))
+                who = f"GetPlayer.MakeScope.Var('envoy_{slot}').Char"
+                scope = f"GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'envoy_addressee', {who}.MakeScope ).End"
+                calls = (
+                    []
+                    if self.busy or a.seal or a.ballot or a.motion or a.tabled
+                    else [f"GetScriptedGui('envoy_correspond').Execute( {scope} )"]
+                )
+                person(name, None, description, calls=calls, contact=(slot, cid))
         self.scroll("envoy_people", 23, 197, 224, self.h - 308, cards)
         self.button(
             19,
@@ -1423,6 +1458,19 @@ class Panel:
         if self.busy or a.seal:
             info(t(*HINTS["busy"]))
         else:
+            self.button(
+                0,
+                0,
+                209,
+                t("Manage schemes", "Мои схемы"),
+                raw=[
+                    "GetScriptedGui('envoy_note_action').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )",
+                    "ToggleGameViewData('intrigue_window', GetPlayer.GetID)",
+                    *self.close_calls(),
+                ],
+                hint="manage_schemes",
+            )
+            cards.append("widget = { size = { 210 36 } " + self.parts.pop() + " }")
             for action, title in INTERACTIONS.items():
                 valid = f"And(Character.IsValid,EqualTo_uint32(Character.GetID,'(uint32){p['id']}'))"
                 calls = [
@@ -1665,7 +1713,11 @@ class Panel:
         last = None
         for i, item in enumerate(a.proposals().values()):
             code = item.code
-            if code in DUTIES:
+            if code in intrigue.JOBS:
+                section = t("Conspiracy", "Заговор")
+            elif code in intrigue.PATRONS:
+                section = t("At court", "При дворе")
+            elif code in DUTIES:
                 section = t("Duties", "Поручения")
             elif code in WORKS:
                 section = t("Build", "Строительство")
@@ -1678,7 +1730,9 @@ class Panel:
                 last = name, section
                 row(section + " · " + name.split(" (")[0], "bold", name + " · " + section)
             detail = item.detail(a.ru)
-            if code in WORKS:
+            if code in intrigue.JOBS or code in intrigue.PATRONS:
+                title = intrigue.title(item, a.ru)
+            elif code in WORKS:
                 title = detail.split(" · ", 1)[1]
             elif code in FORMS:
                 title = t(*FORMS[code])
@@ -1765,11 +1819,21 @@ class Panel:
             )
             r = a.room
             p = c.people[r]
+            rank = a.role(r) if r != "guest" else t("Correspondent", "Собеседник")
+            for slot in intrigue.NETWORK:
+                if c.contacts.get(slot, (None,))[0] == p["id"]:
+                    post = (
+                        t("Courtier", "Придворный")
+                        if slot in intrigue.HOUSEHOLD
+                        else a.role(slot.removeprefix("senior_"))
+                    )
+                    rank = post + t(" · Liege’s court", " · Двор сюзерена")
+                    break
             self.add(backdrop(self.w - 260, 64, 246, 126, "study"))
             self.add(face(r, p["id"], self.w - 185, y - 5, 94))
             y += 97
             row(
-                (a.role(r) if r != "guest" else t("Correspondent", "Собеседник")) + f"    {p['opinion']:+}",
+                rank + f"    {p['opinion']:+}",
                 "bold",
                 prefix="opinion",
             )
@@ -1817,6 +1881,25 @@ class Panel:
             y += 28
             if p.get("public_programme") and y < 492:
                 row(t("Decree · ", "Указ · ") + t(*MEASURES[p["public_programme"]]), "P")
+            ties = p.get("ties_to_ruler", ())
+            if y + 23 <= self.h - 108:
+                introduced = "introduced_at_court" in ties
+                endorsed = "recommended_by_councillor" in ties
+                if introduced or endorsed:
+                    if introduced and endorsed:
+                        support = t("Court and council +23", "Двор и совет +23")
+                    elif introduced:
+                        support = t("Court introduction +8", "Представление +8")
+                    else:
+                        support = t("Council backing +15", "Поручительство +15")
+                    row(
+                        support,
+                        "P",
+                        tip=t(
+                            "Already included in opinion. Each endorsement lasts three years. Gain 50 prestige when both are active together. You must still request an office.",
+                            "Уже учтено в мнении. Каждый вид поддержки действует три года. Получив оба сразу, вы заслужите 50 престижа. О должности нужно просить отдельно.",
+                        ),
+                    )
             if a.ballot and r in a.ballot["votes"]:
                 vote = a.ballot["votes"][r]
                 row(t(*MEASURES[a.ballot["measure"]]), "bold", tip=t(*HINTS["division"]))
@@ -1853,6 +1936,43 @@ class Panel:
                     )
                 else:
                     btn(t("Sound out", "Узнать мнение"), "sound")
+            elif mandates := [
+                (index, item)
+                for index, item in enumerate(a.proposals().values())
+                if item.code in intrigue.JOBS or item.code in intrigue.PATRONS
+            ]:
+                row(t("Private business", "Личные дела"), "bold", tip=t(*HINTS["mandates"]))
+                for index, item in mandates[:2]:
+                    if y + 36 <= self.h - 108:
+                        if item.code in intrigue.PATRONS:
+                            name = intrigue.SUPPORT[intrigue.PATRONS[item.code]][a.ru]
+                        else:
+                            scheme, slot = intrigue.JOBS[item.code]
+                            name = (
+                                t(*intrigue.SCHEMES[scheme][:2]) + " · " + intrigue.AGENTS[slot][1 + a.ru]
+                            )
+                        key = None if a.post.status(c, r) else "bid_" + str(index)
+                        self.add(
+                            self.button(
+                                self.w - 254, y, 234, name, key, 32, card=item.detail(a.ru), hint="offers"
+                            )
+                        )
+                        self.add(
+                            label(
+                                self.w - 249,
+                                y,
+                                224,
+                                name,
+                                "clickable" if key else "weak",
+                                15,
+                                32,
+                                "center",
+                                passive=True,
+                            )
+                        )
+                        y += 36
+                        if y + 23 <= self.h - 108:
+                            row(item.place, "medium", tip=item.detail(a.ru))
             elif r in c.terms:
                 row(t(*MEASURES[c.terms[r]]), "bold")
                 description = a.describe(c.terms[r])

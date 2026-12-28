@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field
 
 from confidences import LEVERAGE
+from intrigue import AGENT_LINKS, NETWORK
 from politics import MEMORY, majority, proposition, response
 
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
@@ -214,7 +215,7 @@ class Court:
                 self.leverage.setdefault(role, set()).add(fact)
         elif kind == "CONTACT":
             slot, cid, name = values
-            if slot in ("previous", "older"):
+            if slot in ("previous", "older", *NETWORK, *AGENT_LINKS):
                 self.contacts[slot] = (token(cid), name)
         elif kind == "PERSON":
             role, cid, name, opinion, gold, troops, greed, boldness, honor = values

@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.13.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.14.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -54,6 +54,8 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 - **Plan with your council.** Ask about taxes, succession, control or war readiness. Ask a follow-up in your own words. Replies appear inside CK3 as they stream.
 - **Negotiate in private.** Approach a ruler for a truce. Seek a councillor's vote. Discover how a threat changes the next conversation.
+- **[Work with an accomplice](docs/PLAY.md#conspiracies-and-court-advancement).** Ask a recruited agent to take a risk for five gold. A friend may still refuse. CK3 resolves the scheme.
+- **Win support at your liege’s court.** Pay for an introduction, owe a councillor a favour or secure both and gain prestige. The liege still decides whom to appoint.
 - **Hear optional petitions.** An ordinary event brings the request to you, with a price, duration and the consequences of refusal.
 - **Hear your powerful vassals.** Up to three guests speak first at a [war council](docs/PLAY.md#should-my-vassals-have-a-say). Only sitting councillors vote. Overruling them exposes you to tyranny and personal fallout.
 - **Watch neighboring rulers.** Their strategic priorities affect construction, faction behavior and marriage decisions through game scripts.

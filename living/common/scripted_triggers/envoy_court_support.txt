@@ -1,0 +1,49 @@
+# The patron is the ruler whose court made this offer, even for a delayed letter.
+envoy_can_seek_support = {
+    is_adult = yes
+    exists = liege
+    liege = var:envoy_patron
+    NOT = { is_at_war_with = liege }
+    liege = { is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no }
+    scope:envoy_partner = {
+        NOT = { this = scope:envoy_signer.liege }
+        NOT = { has_relation_rival = scope:envoy_signer }
+        opinion = { target = scope:envoy_signer value >= -20 }
+        NOT = { has_opinion_modifier = { target = scope:envoy_signer modifier = envoy_backer } }
+    }
+}
+envoy_can_introduce = {
+    envoy_can_seek_support = yes
+    gold >= 10
+    scope:envoy_partner = {
+        is_courtier_of = scope:envoy_signer.liege
+        NOT = { is_councillor_of = scope:envoy_signer.liege }
+    }
+    liege = {
+        NOT = { has_opinion_modifier = { target = scope:envoy_signer modifier = envoy_well_spoken_of } }
+    }
+}
+envoy_can_endorse = {
+    envoy_can_seek_support = yes
+    scope:envoy_partner = {
+        is_councillor_of = scope:envoy_signer.liege
+        can_add_hook = { target = scope:envoy_signer type = favor_hook }
+    }
+    liege = {
+        NOT = { has_opinion_modifier = { target = scope:envoy_signer modifier = envoy_recommended } }
+    }
+}
+envoy_introduced = {
+    liege ?= { has_opinion_modifier = { target = scope:envoy_signer modifier = envoy_well_spoken_of } }
+}
+envoy_endorsed_at_court = {
+    liege ?= { has_opinion_modifier = { target = scope:envoy_signer modifier = envoy_recommended } }
+}
+
+envoy_uncommissioned = {
+    NOR = {
+        has_scheme_modifier = envoy_plot_decisive
+        has_scheme_modifier = envoy_plot_quiet
+        has_scheme_modifier = envoy_plot_haste
+    }
+}

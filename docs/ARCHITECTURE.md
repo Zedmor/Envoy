@@ -111,6 +111,14 @@ The game reports only category flags for hooks, secrets the ruler already knows 
 
 **Actions & intrigue** checks the displayed character's ID, then uses CK3's `IsPlayerInteractionShown` and `IsPlayerInteractionValid`. A player's click calls `OpenPlayerInteraction` and marks the court for refresh. CK3 owns targeting, costs, acceptance and execution. Model output cannot launch a dialog or send an interaction.
 
+### Private commissions and court backing
+
+[The intrigue catalogue](../companion/intrigue.py) generates the CK3 checks for known roles. A court report includes sidebar shortcuts for up to six of the ruler’s own scheme agents, five councillors of the direct liege and three other courtiers ordered by diplomacy. Shortcuts are separate from speakers. They are excluded from archived rosters and private enquiries. The Codex household lookup exposes only public posts and courtiers.
+
+A scheme receives a serial and a reference to its target in the game. The companion intersects occupied slots across the actual listeners using the serial, scheme type and subject. It withholds these terms from the council. CK3 checks the owner, live target, serial, slot holder, witnesses, gold and absence of any prior commission again when the ruler approves. Payment follows confirmation of the scheme modifier. The private receipt stays with the witnesses. It is excluded from the public accord record.
+
+Court backing uses the saved direct liege and [live eligibility checks](../living/common/scripted_triggers/envoy_court_support.txt). The game verifies the office, relationship, price or hook and the presence of the other endorsement at signing. The second agreement grants prestige only while both opinion modifiers apply. A change of liege or expired backing invalidates stale terms. Appointments still use CK3’s own interactions.
+
 ## Direct offers and counteroffers
 
 [The catalogue](../companion/bargains.py) generates the CK3 availability checks at install time. A report combines the existing single `TERM` per sponsor for formal motions with `DUTY` and multiple `BID` records. County and holding records carry both an internal title key and a display name. Keys are restricted by title tier, character role and a fixed list of actions. The reply schema includes two additional, NPC-initiated options when CK3 permits them. The attachment list excludes both the shorter truce and the truce secured by a favour. Full council sees official business. Meetings and letters also allow bilateral deals.

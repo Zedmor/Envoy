@@ -2,6 +2,8 @@
 # saved by CK3, never a name or an ID supplied by the language model.
 envoy_snapshot = {
     save_scope_as = envoy_player
+    if = { limit = { exists = liege } set_variable = { name = envoy_patron value = liege } }
+    else_if = { limit = { has_variable = envoy_patron } remove_variable = envoy_patron }
     if = {
         limit = { NOT = { has_variable = envoy_mail_owner } }
         set_variable = { name = envoy_mail_owner value = this }
@@ -132,6 +134,7 @@ envoy_snapshot = {
     var:envoy_older ?= {
         if = { limit = { is_alive = yes is_ai = yes } debug_log = "ENVOY|CONTACT|older|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]" }
     }
+    envoy_read_contacts = yes
     envoy_read_meeting = yes
     save_scope_as = envoy_signer
     if = {
@@ -194,7 +197,6 @@ envoy_participant = {
     save_scope_as = envoy_speaker
     scope:envoy_player = {
         set_variable = { name = envoy_$ROLE$ value = scope:envoy_speaker days = 100 }
-        var:envoy_$ROLE$ = { save_scope_as = envoy_speaker }
     }
     if = {
         limit = { is_landed = yes }
@@ -219,6 +221,13 @@ envoy_participant = {
     if = { limit = { is_close_family_of = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |family" }
     if = { limit = { has_relation_friend = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |friend" }
     if = { limit = { has_relation_rival = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |rival" }
+    scope:envoy_player = {
+        if = {
+            limit = { liege ?= scope:envoy_speaker }
+            if = { limit = { envoy_introduced = yes } debug_log = "ENVOY|BOND| $ROLE$ |introduced_at_court" }
+            if = { limit = { envoy_endorsed_at_court = yes } debug_log = "ENVOY|BOND| $ROLE$ |recommended_by_councillor" }
+        }
+    }
     if = {
         limit = { exists = primary_title }
         debug_log = "ENVOY|TITLE| $ROLE$ |[THIS.Char.GetPrimaryTitle.GetNameNoTierNoTooltip]"
