@@ -254,6 +254,9 @@ class Court:
                 self.leverage.setdefault(role, set()).add(fact)
         elif kind == "CONTACT":
             slot, cid, name = values
+            # Older snapshots could report the independent ruler's own court.
+            if slot in NETWORK and "liege" not in self.people:
+                return
             if slot in ("previous", "older", *NETWORK, *AGENT_LINKS):
                 self.contacts[slot] = (token(cid), name)
         elif kind == "PERSON":

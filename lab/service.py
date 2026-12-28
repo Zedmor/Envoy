@@ -42,8 +42,11 @@ def fixture():
         if i == 1:
             blocks.append("var:envoy_peer = { remove_short_term_gold = 30 }")
     blocks.append("""
+    envoy_remind_of_service = yes
     if = {
         limit = {
+            NOT = { has_variable = envoy_caller }
+            is_target_in_variable_list = { name = envoy_recent_helpers target = liege }
             title:c_tabla_butii = { has_county_modifier = envoy_wardens }
             title:c_kherson = { NOT = { has_county_modifier = envoy_wardens } }
             has_character_modifier = envoy_watch_service
@@ -54,6 +57,7 @@ def fixture():
     }
     title:c_tabla_butii = { remove_county_modifier = envoy_wardens }
     remove_character_modifier = envoy_watch_service
+    remove_list_variable = { name = envoy_recent_helpers target = liege }
     remove_opinion = { target = liege modifier = envoy_watch_help }
     liege = { remove_short_term_gold = 30 }
     set_variable = { name = envoy_campaign value = scope:envoy_before_watch }

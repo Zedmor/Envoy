@@ -24,6 +24,10 @@ envoy_contact_live = {
     has_variable = envoy_contact_topic
     var:envoy_caller = { envoy_can_write_to = { READER = prev } }
     trigger_if = {
+        limit = { var:envoy_contact_topic = 13 }
+        var:envoy_caller = { envoy_still_owed = { READER = prev } }
+    }
+    trigger_if = {
         limit = { has_variable = envoy_contact_local }
         is_available_adult = yes
         var:envoy_caller = { is_available_adult = yes is_at_same_location = prev }

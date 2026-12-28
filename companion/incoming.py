@@ -1,6 +1,11 @@
 """A real CK3 character requests the floor. Only acceptance can start dialogue."""
 
 TOPICS = {
+    "13": (
+        "A favour remembered",
+        "Ответная услуга",
+        "You helped the player. Ask for an available return for that specific service. If no such debt is still open, acknowledge that and do not demand repayment.",
+    ),
     "1": (
         "War preparations",
         "Сборы в поход",

@@ -123,3 +123,5 @@ l_russian:
  envoy_watch_service: "Часть ополчения несёт стражу"
  envoy_watch_help: "Помощь в защите моего графства"
  envoy_war_help: "Помощь в оплате моей войны"
+ envoy_honoured_service: "Моя помощь не забыта"
+ envoy_public_support: "Похвала перед советом"

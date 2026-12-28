@@ -1,0 +1,44 @@
+# The original directed opinion is proof of service, including on older saves.
+# A returned favour leaves that opinion and the original war-aid cooldown intact.
+envoy_owed_service = {
+    $DEBTOR$ = {
+        has_opinion_modifier = { target = $HELPER$ modifier = envoy_$DEED$_help }
+        NOT = { is_target_in_variable_list = { name = envoy_$DEED$_returned target = $HELPER$ } }
+    }
+}
+envoy_can_back = {
+    $DEBTOR$ = { prestige >= 25 }
+}
+envoy_can_relieve = {
+    $HELPER$ = { OR = { gold < 0 is_at_war = yes } }
+    $DEBTOR$ = {
+        gold >= 5
+        trigger_if = { limit = { is_ai = yes } gold >= 15 }
+    }
+}
+# Called in the scope of a prospective sender. The reader owes the sender.
+envoy_can_remind = {
+    envoy_can_write_to = { READER = $READER$ }
+    NOT = { var:envoy_last_reader ?= $READER$ }
+    $READER$ = { NOT = { is_target_in_variable_list = { name = envoy_recent_helpers target = prev } } }
+    envoy_still_owed = { READER = $READER$ }
+    OR = {
+        envoy_can_back = { DEBTOR = $READER$ }
+        AND = {
+            OR = { is_at_war = yes gold < 0 }
+            $READER$ = { gold >= 5 }
+        }
+    }
+}
+# A letter can outlive the service or the feudal relationship.
+envoy_still_owed = {
+    highest_held_title_tier >= tier_county
+    OR = {
+        liege ?= $READER$
+        $READER$ = { highest_held_title_tier >= tier_county liege ?= prev }
+    }
+    OR = {
+        envoy_owed_service = { DEBTOR = $READER$ HELPER = prev DEED = watch }
+        envoy_owed_service = { DEBTOR = $READER$ HELPER = prev DEED = war }
+    }
+}

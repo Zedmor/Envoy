@@ -109,6 +109,14 @@ A pending request adds a `CONTACTING` record to the snapshot. No model request i
 
 On approval [the game rules](../living/common/scripted_triggers/envoy_estates.txt) check the current direct relationship, personal holdings, funding, current war and active obligations as applicable. The county key stays fixed. A newly eligible county cannot silently replace it. A watch consumes the liege’s gold. War aid transfers gold to the recipient. Both use the ordinary agreement memories, ticket and receipt.
 
+### Returning help
+
+The [obligation checks](../living/common/scripted_triggers/envoy_obligations.txt) use CK3’s directed opinion modifiers for a shared watch and war aid as proof. The recipient of the original service holds the opinion of the helper. This also works on a 0.17 campaign. A separate timed list on that recipient tracks which helpers have already received a return for each kind of service. Reversing the parties or changing the original deed addresses a different record.
+
+[obligations.py](../companion/obligations.py) generates separate rows for the unpaid service and the available returns. Private offers include the source, direction, other party’s position and form of return in the key. The personal record remains visible even when no return is affordable. A conversation with additional listeners, a scheme meeting or a council sitting receives no list of favours. A delayed reply must still match the current offer and signatory.
+
+Once the effect succeeds, the order records which signer originally helped and which service was given or settled. [The snapshot](../living/common/scripted_effects/envoy_snapshot.txt) calls [the service effects](../living/common/scripted_effects/envoy_obligations.txt) before recapturing the court. A new service resets that pair’s settlement for the deed and starts a 90-day delay for unsolicited reminders. Settlement preserves the underlying opinion, the watch and the wartime cooldown. Only fresh CK3 evidence can open another claim. The text model cannot spend gold or assign a debt through dialogue.
+
 ## A seat on another ruler’s council
 
 The [seat triggers](../living/common/scripted_triggers/envoy_sittings.txt) compare the player with the five office scopes of the current direct liege. The HUD catches a new appointment while playing. Game start, quarterly debt checks and the war-start hook also feed the [summons effects](../living/common/scripted_effects/envoy_sittings.txt). The invitation expires in CK3 time. Declining it or letting it lapse sends no dialogue request.

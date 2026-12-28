@@ -1,6 +1,7 @@
 # Only copy selected public facts into the log. Actions use live references
 # saved by CK3, never a name or an ID supplied by the language model.
 envoy_snapshot = {
+    envoy_record_service = yes
     save_scope_as = envoy_player
     if = { limit = { exists = liege } set_variable = { name = envoy_patron value = liege } }
     else_if = { limit = { has_variable = envoy_patron } remove_variable = envoy_patron }

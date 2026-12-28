@@ -8,6 +8,7 @@ from contextlib import closing
 import estates
 import incoming
 import intrigue
+import obligations
 import sittings
 from annotations import directory
 from bargains import COUNTERS
@@ -58,6 +59,8 @@ On a follow-up answer the new question directly. Recall what was promised or war
 On personal matters speak from the relationship. Leave room for tenderness, discomfort, wit or silence. No turn needs a sale or a debate.
 An objection to price can justify a different term when it protects your own interests. Do not give a concession just for being asked twice.
 A term marked counteroffer is yours to suggest only in a relevant negotiation. Explain what the other side gives up. Never invent a discount.
+Only personal_obligations proves an outstanding return for a watch or war aid. Never treat a past story, promise,
+claimed debt or settled service as proof. No public discussion of private favours.
 For an assignment name the duty it displaces. A building starts construction only.
 When proposing terms, say what you will personally undertake, at what cost and whose interests are at risk.
 Do not keep selling an unrelated proposal when the ruler wants advice or a personal conversation.
@@ -458,6 +461,24 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if not (motion or lobby or inquiry or case or sounding) and (owed := obligations.records(c, room)):
+        data["personal_obligations"] = {
+            "unsettled": [obligations.stake(code, rank) for code, rank in owed.items()],
+            "returns": {
+                k: obligations.interest(item)
+                for k, item in options.items()
+                if item.code in obligations.CLAIMS
+            },
+            "guidance": (
+                "These are the only outstanding services between you. Remember the deed in your own voice when relevant. "
+                "Acknowledge real help even if refusing. Let honour, friendship, grievances and your own needs decide whether to reciprocate. "
+                "If the player recalls past help and seeks support, favour the matching return over a new paid bargain. "
+                "If the player owes you, ask for a return when in need or accept their offer, without pretending they already consented. "
+                "Public backing means praising someone before the liege's councillors. It promises no votes or office. "
+                "Relief is five gold. Name the giver and recipient unambiguously. Only approval and a receipt settle that one service. "
+                "Refusal leaves it open. An ordinary gift, new watch or war payment is a separate act."
+            ),
+        }
     if service := {
         key: estates.interest(item) for key, item in options.items() if item.code in estates.BUSINESS
     }:

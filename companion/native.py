@@ -14,6 +14,7 @@ from pathlib import Path
 import estates
 import incoming
 import intrigue
+import obligations
 import sittings
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
@@ -1805,6 +1806,8 @@ class Panel:
                 "visitor": t("They travelled to meet you", "Гость приехал на встречу с вами"),
             }.get(c.traveller, t("Meeting nearby", "Встреча поблизости"))
             row(name.split(" (", 1)[0], "P", name + " · " + kind)
+        for code in obligations.records(c, "meeting"):
+            row(obligations.summary(code, self.a.ru), "P", t(*HINTS["favours"]))
         for r in present[1:]:
             guest(r, True)
         nearby = [
@@ -1880,6 +1883,8 @@ class Panel:
                 section = t("Conspiracy", "Заговор")
             elif code in intrigue.PATRONS:
                 section = t("At court", "При дворе")
+            elif code in obligations.CLAIMS:
+                section = obligations.summary(code, a.ru)
             elif code in estates.BUSINESS:
                 section = t("Realm affairs", "Дела державы")
             elif code in DUTIES:
@@ -1893,10 +1898,15 @@ class Panel:
             name = c.people[item.role]["name"]
             if (name, section) != last:
                 last = name, section
-                row(section + " · " + name.split(" (")[0], "bold", name + " · " + section)
+                if code in obligations.CLAIMS:
+                    row(section, "bold", t(*HINTS["favours"]))
+                else:
+                    row(section + " · " + name.split(" (")[0], "bold", name + " · " + section)
             detail = item.detail(a.ru)
             if code in intrigue.JOBS or code in intrigue.PATRONS:
                 title = intrigue.title(item, a.ru)
+            elif code in obligations.CLAIMS:
+                title = obligations.label(item, a.ru)
             elif code in estates.BUSINESS:
                 title = estates.label(item, a.ru)
             elif code in WORKS:
@@ -2106,6 +2116,20 @@ class Panel:
                     )
                 else:
                     btn(t("Sound out", "Узнать мнение"), "sound")
+            elif favours := obligations.records(c, r):
+                row(t("Favours", "Услуги"), "bold", tip=t(*HINTS["favours"]))
+                for code in favours:
+                    if y + 26 < self.h - 135:
+                        row(obligations.summary(code, a.ru), "high", tip=t(*HINTS["favours"]))
+                if y + 36 < self.h - 92:
+                    if any(item.code in obligations.CLAIMS for item in a.proposals().values()):
+                        btn(t("Discuss a favour", "Обсудить услугу"), "offers", not a.post.status(c, r))
+                    else:
+                        row(
+                            t("No return available", "Пока нечем ответить"),
+                            "weak",
+                            tip=t(*HINTS["favours"]),
+                        )
             elif service := [item for item in a.proposals().values() if item.code in estates.BUSINESS]:
                 row(t("Realm affairs", "Дела державы"), "bold", tip=t(*HINTS["service"]))
                 for item in service[:2]:

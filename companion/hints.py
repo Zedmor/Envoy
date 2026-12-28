@@ -1,6 +1,10 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "favours": (
+        "In Offers, ask for or return help once. A watch counts for three years, war aid for two. Public support costs 25 prestige. Relief costs 5 gold during war or debt. Both parties must agree.",
+        "В предложениях можно попросить ответную услугу или вернуть долг. Стража помнится 3 года, помощь в войне — 2. Поддержка стоит 25 престижа, помощь при войне или долгах — 5 золота. Нужно согласие обоих.",
+    ),
     "service": (
         "Discuss a joint watch or war aid with a direct liege or vassal. Each side must agree before CK3 applies the terms.",
         "Обсудите стражу или помощь в войне с прямым сюзереном или вассалом. Нужны согласие собеседника и ваше одобрение.",

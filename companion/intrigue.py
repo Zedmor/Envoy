@@ -238,7 +238,7 @@ def read_contacts():
     output = ["envoy_read_contacts = {"]
     for key in (*NETWORK, *AGENT_LINKS):
         output.append(f"if = {{ limit = {{ has_variable = envoy_{key} }} remove_variable = envoy_{key} }}")
-    output.append("liege ?= {")
+    output.append("if = { limit = { is_independent_ruler = no exists = liege } liege = {")
     valid = "is_ai = yes is_adult = yes is_alive = yes is_imprisoned = no"
     for office in OFFICES:
         post = "court_chaplain" if office == "chaplain" else office
@@ -249,7 +249,7 @@ def read_contacts():
         limit = {{ {valid} is_councillor = no }}
         order_by = diplomacy max = 3 check_range_bounds = no
         {collect(HOUSEHOLD)}
-    }} }}""")
+    }} }} }}""")
     kinds = " ".join(f"scheme_type = {kind}" for kind in SCHEMES)
     output.append(f"""every_scheme = {{
         limit = {{ scheme_owner = scope:envoy_player OR = {{ {kinds} }} }}

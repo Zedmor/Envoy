@@ -1,0 +1,89 @@
+# Only the recipient of the return gains standing. The signers cannot be their own witnesses.
+envoy_back_at_court = {
+    $DEBTOR$ = { add_prestige = -25 }
+    $HELPER$ = { add_prestige = 25 }
+    $LORD$ = {
+        every_councillor = {
+            limit = {
+                is_alive = yes
+                NOR = { this = $HELPER$ this = $DEBTOR$ }
+            }
+            add_opinion = { target = $HELPER$ modifier = envoy_public_support years = 2 }
+        }
+    }
+}
+
+envoy_remind_of_service = {
+    if = {
+        limit = { envoy_contact_free = yes highest_held_title_tier >= tier_county }
+        save_scope_as = envoy_debtor
+        if = {
+            limit = {
+                liege ?= { is_landed = yes envoy_can_remind = { READER = scope:envoy_debtor } }
+            }
+            envoy_offer_contact = { WHO = liege TOPIC = 13 }
+        }
+        else = {
+            random_vassal = {
+                limit = {
+                    highest_held_title_tier >= tier_county
+                    liege ?= scope:envoy_debtor
+                    envoy_can_remind = { READER = scope:envoy_debtor }
+                }
+                save_scope_as = envoy_creditor
+            }
+            envoy_offer_contact = { WHO = scope:envoy_creditor TOPIC = 13 }
+        }
+    }
+}
+
+# Resolve the roles while the original signers are still in scope, before the
+# snapshot enumerates a new court. Ordinary reports have no service to record.
+# Service codes in companion/obligations.py. 1 and 2 earn help with a watch
+# or a war. 3 and 4 acknowledge a return for those same deeds.
+envoy_record_service = {
+    if = {
+        limit = { NOT = { exists = scope:envoy_service_kind } }
+        save_scope_value_as = { name = envoy_service_kind value = 0 }
+        save_scope_value_as = { name = envoy_player_helped value = no }
+    }
+    if = {
+        limit = { NOT = { scope:envoy_service_kind = 0 } }
+        if = {
+            limit = { scope:envoy_player_helped = yes }
+            scope:envoy_signer = { save_scope_as = envoy_benefactor }
+            scope:envoy_partner = { save_scope_as = envoy_service_debtor }
+        }
+        else = {
+            scope:envoy_partner = { save_scope_as = envoy_benefactor }
+            scope:envoy_signer = { save_scope_as = envoy_service_debtor }
+        }
+        scope:envoy_service_debtor = {
+            if = { limit = { scope:envoy_service_kind = 1 } envoy_new_service = { DEED = watch } }
+            else_if = { limit = { scope:envoy_service_kind = 2 } envoy_new_service = { DEED = war } }
+            else_if = {
+                limit = { scope:envoy_service_kind = 3 }
+                add_to_variable_list = { name = envoy_watch_returned target = scope:envoy_benefactor years = 3 }
+            }
+            else_if = {
+                limit = { scope:envoy_service_kind = 4 }
+                add_to_variable_list = { name = envoy_war_returned target = scope:envoy_benefactor years = 2 }
+            }
+        }
+        clear_saved_scope = envoy_service_debtor
+        clear_saved_scope = envoy_benefactor
+    }
+    clear_saved_scope = envoy_service_kind
+    clear_saved_scope = envoy_player_helped
+}
+envoy_new_service = {
+    if = {
+        limit = { is_target_in_variable_list = { name = envoy_recent_helpers target = scope:envoy_benefactor } }
+        remove_list_variable = { name = envoy_recent_helpers target = scope:envoy_benefactor }
+    }
+    add_to_variable_list = { name = envoy_recent_helpers target = scope:envoy_benefactor days = 90 }
+    if = {
+        limit = { is_target_in_variable_list = { name = envoy_$DEED$_returned target = scope:envoy_benefactor } }
+        remove_list_variable = { name = envoy_$DEED$_returned target = scope:envoy_benefactor }
+    }
+}

@@ -7,6 +7,7 @@ envoy_seek_conversation = {
         if = { limit = { is_at_war = yes } envoy_offer_contact = { WHO = cp:councillor_marshal TOPIC = 1 } }
         if = { limit = { gold < 0 } envoy_offer_contact = { WHO = cp:councillor_steward TOPIC = 2 } }
         if = { limit = { stress_level >= 1 } envoy_offer_contact = { WHO = primary_spouse TOPIC = 3 } }
+        envoy_remind_of_service = yes
         if = {
             limit = { any_held_title = { tier = tier_county county_control < 40 } }
             envoy_offer_contact = { WHO = cp:councillor_chancellor TOPIC = 4 }

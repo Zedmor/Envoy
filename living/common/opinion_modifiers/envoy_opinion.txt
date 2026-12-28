@@ -28,3 +28,5 @@ envoy_seconded = { opinion = 2 }
 envoy_dissented = { opinion = -2 }
 envoy_watch_help = { opinion = 8 }
 envoy_war_help = { opinion = 10 }
+envoy_honoured_service = { opinion = 5 }
+envoy_public_support = { opinion = 10 }

@@ -2,6 +2,22 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Two favours between brothers in 0.18.0
+
+We ran a separate 1066 campaign as King Harold of England with live Astra replies, the Russian interface at 1440 × 810, and debug mode and optional stories off. We supplied two existing service records to simulate an older save, gave the duke enough prestige and triggered the reminder check. We shortened courier timers for the test. The game handled the incoming letter, both deliveries, approval and each return.
+
+Duke Gyrth of East Anglia reminded Harold of ten gold he had sent for the war. He wanted the king to speak well of him before the council. Approval took Harold from 1,200 to 1,175 prestige. Gyrth’s opinion rose from +30 to +35. The watch that Harold had helped Gyrth establish was still listed.
+
+Harold then reminded Gyrth of the watch and asked for support while England faced invasion. Gyrth offered to put his honour behind his brother. When Harold approved, the king’s prestige returned to 1,200. The marshal’s opinion went from −48 to −38. Gyrth, a signer, received no second opinion bonus. Both favours cleared. The treasury stayed at 79 gold.
+
+![The two signed receipts and Gyrth’s response to Harold’s request for backing](images/favour-settled-ru.png)
+
+We then tested a free-form request to the marshal, Duke Morcar of Northumbria. We scripted consent to [a watch in East Riding](PLAY.md#call-in-a-favour). CK3 charged five gold and his opinion reached −30. Harold mentioned paying for the watch and asked for a word of support without attaching terms.
+
+Morcar offered to tell the councillors that the king stood by the north in its hour of need. We left the offer unsigned. The watch favour remained open. These two responses show individual decisions in this test campaign. They do not predict how often another character will agree.
+
+![Harold’s free-form letter, Morcar’s reply and the public backing offered for the watch](images/favour-letter-ru.png)
+
 ## The price of a watch in 0.17.0
 
 In a separate 1066 campaign as King Harold of England, we invoked the realm request selector and advanced delivery directly. CK3 chose the Countess of Devon. We exercised the bound **Read letter** action in CK3 and used the native controller for Offers and approval. The screenshots show the Russian interface at 1440 × 810 with debug mode and optional stories off.

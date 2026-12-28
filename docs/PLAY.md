@@ -102,6 +102,33 @@ Try asking **“If I put up the silver, whose roads would your men guard first, 
 
 **Approve** seals the displayed deal without a vote. The game checks the relationship, county, money and other conditions again. If someone else inherited the county, the order fails. Declining the initial request costs nothing. Optional stories can stay off.
 
+## Call in a favour
+
+You sent men to guard the Khan’s county. Months later you need his councillors to take you seriously. Right-click the Khan and write privately or meet him alone. Tell him what you did and why you need his voice now. You can ask in your own words.
+
+**To attach exact terms**, open **Offers** / **Предложения**. Look under **They owe you** / **Вам должны** for the watch or war contribution. Select **Ask for backing** / **Просить поддержки**. Envoy includes the reminder in your message. Add your argument and send it. A reply can be a refusal, a counteroffer or an agreement for you to approve.
+
+![Harold can ask Morcar to speak for him or send five gold during the war. These returns appear above ordinary business.](images/favour-options-ru.png)
+
+**To return help**, look under **You owe them** / **Ваш долг**. You can volunteer to repay someone before they ask. Your liege or a vassal can also send a messenger or ask for an audience after 90 days. The usual [contact limits and courier delays](#when-someone-approaches-you) apply. If you sign a return while their messenger is still travelling, a request with no remaining basis lapses.
+
+| What earned the favour? | Who can ask for a return? | How long? |
+| --- | --- | --- |
+| Joint watch in the vassal’s county | The liege who paid | 3 years |
+| Joint watch in the liege’s county | The vassal who supplied the men | 3 years |
+| War aid | Whoever sent the 10 gold | 2 years |
+
+Only the original two people can settle the favour while they are direct liege and vassal. A watch and war aid count separately, even when the same two people owe each other. An active service from a 0.17 save counts for its remaining duration. A gift, a story in chat or a promise alone earns nothing.
+
+| Return | What approval does |
+| --- | --- |
+| Public backing | The speaker spends 25 prestige and the person they praise gains 25. The direct liege’s other current councillors gain +10 opinion of the person praised for two years. They retain their own votes. |
+| Emergency relief | The original helper must be at war or in debt. They receive 5 gold. The payer needs 5 gold, or at least 15 if controlled by the AI. |
+
+Either return gives the original helper +5 opinion of the person who repaid them for two years. A second application of the same opinion bonus refreshes it. Only the selected service is settled. The original watch, goodwill and war aid limit continue. No hook, council vote or military obligation is created.
+
+**If you refuse**, the request can come up again until the favour expires. Setting it aside carries no fee. What you say in chat can still affect the relationship. If you see a favour but no available terms, check prestige, money and whether the helper is in need. Adding a third listener to a meeting hides private favours.
+
 ## Negotiate in chat
 
 Start with the problem. You can have the entire discussion without opening **Offers**. Give a number or a constraint that would change your mind.
@@ -350,6 +377,7 @@ Authorising a war without a majority costs 10 base tyranny when the war starts. 
 | Chancellor's local watch | Pay 5 gold and commit 10% of levies for three years. Your eligible county with the lowest baseline gains +10 baseline control and +0.2 monthly control below baseline. Actual control recovers gradually. Only one of the three programmes can run at a time. |
 | [Shared county watch](#share-the-work-of-ruling) | The liege pays 5 gold and the vassal supplies the men for three years. The named county gets the watch. Its holder gains +8 opinion of the other party. |
 | [War aid](#share-the-work-of-ruling) | Transfer 10 gold to a direct liege or vassal at war. The recipient gains +10 opinion of the donor for two years. |
+| [Return a favour](#call-in-a-favour) | Back the helper before the liege’s council or give 5 gold in an emergency. The helper gains +5 opinion of you for two years. |
 | Liege’s patronage | A willing, solvent liege pays 15 gold and gains a favor hook on you. |
 | Vassal’s pledge | Pay 15 gold for +15 opinion and less interest in the three affected faction types for three years. |
 | Eligible guest, peer or neighboring ruler’s pact | Both sides agree to a three-year truce. |

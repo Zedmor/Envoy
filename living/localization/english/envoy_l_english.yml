@@ -123,3 +123,5 @@ l_english:
  envoy_watch_service: "Levies serving on a joint watch"
  envoy_watch_help: "Helped protect my county"
  envoy_war_help: "Helped pay for my war"
+ envoy_honoured_service: "Remembered my service"
+ envoy_public_support: "Praised before the council"
