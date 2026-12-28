@@ -49,6 +49,14 @@ HINTS = {
         "Reopen this correspondence. Only this person hears your words.",
         "Вернуться к переписке. Письмо прочтёт только этот человек.",
     ),
+    "crown": (
+        "Your authority shapes bargaining over military burdens. Your liege’s laws can restrict declarations. CK3 checks whether you may go to war.",
+        "Ваша власть влияет на переговоры о воинских повинностях. Законы сюзерена могут ограничить право объявлять войны. Это право проверяет CK3.",
+    ),
+    "war_guests": (
+        "Up to three powerful direct vassals are invited to speak first. Guests hear your argument and may change their opinion of you. Only seated councillors vote, once each. CK3 checks the legality of war.",
+        "До трёх влиятельных прямых вассалов получают приглашение и говорят первыми. Ваши доводы могут изменить их мнение о вас. Голосуют лишь советники, по одному разу. Законность войны проверяет CK3.",
+    ),
     "room_council": (
         "Everyone seated here hears your words. You can discuss strategy or put a proposal to a vote.",
         "Вас услышат все члены совета. Обсудите планы или внесите предложение на голосование.",
@@ -100,7 +108,7 @@ HINTS = {
     ),
     "vote": (
         "Call the vote now without sending the draft. A majority requires more than half of all seats present. Review the result before acting.",
-        "Голосовать сейчас, не отправляя черновик. Для большинства нужно больше половины присутствующих. Прежде чем действовать, изучите итог.",
+        "Голосовать сейчас, не отправляя черновик. Для большинства нужно больше половины голосов советников. Прежде чем действовать, изучите итог.",
     ),
     "solicit": (
         "Your next message asks for a commitment. One appeal per voter. Return to the council and call another vote.",

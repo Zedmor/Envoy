@@ -1,3 +1,29 @@
+# Formal summons use the same abstract attendance as the standing council.
+# A hostile lord can still argue against war. No new seat or travel order.
+envoy_can_attend_war_council = {
+    is_ai = yes
+    is_available_adult = yes
+    is_powerful_vassal_of = $HOST$
+    exists = $HOST$.var:envoy_opponent
+    NOT = { envoy_has_war_seat = { HOST = $HOST$ } }
+    NOR = {
+        this = $HOST$.var:envoy_opponent
+        is_at_war_with = $HOST$
+        has_relation_nemesis = $HOST$
+    }
+}
+
+envoy_has_war_seat = {
+    OR = {
+        AND = { exists = $HOST$.var:envoy_steward this = $HOST$.var:envoy_steward }
+        AND = { exists = $HOST$.var:envoy_marshal this = $HOST$.var:envoy_marshal }
+        AND = { exists = $HOST$.var:envoy_chancellor this = $HOST$.var:envoy_chancellor }
+        AND = { exists = $HOST$.var:envoy_spymaster this = $HOST$.var:envoy_spymaster }
+        AND = { exists = $HOST$.var:envoy_chaplain this = $HOST$.var:envoy_chaplain }
+        AND = { exists = $HOST$.var:envoy_spouse this = $HOST$.var:envoy_spouse }
+    }
+}
+
 envoy_present_guest = {
     is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no
     is_at_same_location = scope:envoy_host

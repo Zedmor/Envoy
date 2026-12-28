@@ -102,6 +102,7 @@ class Council(Chamber):
     def propose(self, role):
         if not self.court or self.task or self.seal or self.pending or self.order or self.room != "council":
             return
+        previous = self.key()
         if self.ballot and role == self.ballot["sponsor"]:
             self.motion = role
             self.reports = False
@@ -110,6 +111,10 @@ class Council(Chamber):
         self.offer = None
         self.reset_motion()
         self.motion = role
+        if self.key() != previous:
+            self.draft[previous] = self.input.get("1.0", "end-1c")
+            self.input.delete("1.0", "end")
+            self.input.insert("1.0", self.draft.get(self.key(), ""))
         self.reports = False
         self.render()
         if role:
@@ -214,6 +219,7 @@ class Council(Chamber):
     def choose(self, room):
         if self.task or self.seal or self.order or not self.court or self.pending:
             return
+        self.draft[self.key()] = self.input.get("1.0", "end-1c")
         if self.room == "council":
             self.tabled = self.motion
         self.motion = self.tabled if room == "council" else None
@@ -228,7 +234,6 @@ class Council(Chamber):
             and (self.ballot["measure"] in SPECIAL or self.promises)
         ):
             self.motion = self.ballot["sponsor"]
-        self.draft[self.key()] = self.input.get("1.0", "end-1c")
         if self.offer and self.offer[0] == "meeting" and room != "meeting":
             self.offer = None
         self.room = room
@@ -240,6 +245,8 @@ class Council(Chamber):
 
     def key(self):
         c = self.court
+        if c and self.room == "council" and self.motion == "war" and c.war_guests():
+            return c.campaign, c.player_id, f"war_{c.ticket}"
         return (c.campaign, c.player_id, self.db.channel(c, self.room)) if c else None
 
     def prepare(self):
@@ -337,7 +344,7 @@ class Council(Chamber):
         ):
             self.post.send(c, room, message)
             return
-        history = self.db.history(c, room, True)
+        history = self.db.history(c, room, True, motion=motion)
         self.motion = motion
         self.input.configure(state="disabled")
         self.render()

@@ -71,6 +71,13 @@ envoy_snapshot = {
     cp:councillor_spymaster ?= { envoy_person = { ROLE = spymaster } }
     cp:councillor_court_chaplain ?= { envoy_person = { ROLE = chaplain } }
     primary_spouse ?= { envoy_person = { ROLE = spouse } }
+    if = { limit = { has_variable = envoy_magnate1 } remove_variable = envoy_magnate1 }
+    if = { limit = { has_variable = envoy_magnate2 } remove_variable = envoy_magnate2 }
+    if = { limit = { has_variable = envoy_magnate3 } remove_variable = envoy_magnate3 }
+    if = {
+        limit = { exists = scope:envoy_enemy has_variable = envoy_opponent var:envoy_opponent = scope:envoy_enemy }
+        envoy_summon_magnates = yes
+    }
     var:envoy_steward ?= { envoy_assess_council = { ROLE = steward } }
     var:envoy_marshal ?= { envoy_assess_council = { ROLE = marshal } }
     var:envoy_chancellor ?= { envoy_assess_council = { ROLE = chancellor } }
@@ -234,6 +241,10 @@ envoy_participant = {
 }
 
 envoy_assess_council = {
+    if = {
+        limit = { is_powerful_vassal_of = scope:envoy_player }
+        debug_log = "ENVOY|BOND| $ROLE$ |powerful_vassal"
+    }
     envoy_assess = { FROM = $ROLE$ TO = steward }
     envoy_assess = { FROM = $ROLE$ TO = marshal }
     envoy_assess = { FROM = $ROLE$ TO = chancellor }

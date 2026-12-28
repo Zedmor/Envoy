@@ -10,6 +10,7 @@ from politics import MEMORY, majority, proposition, response
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
 RULERS = ("liege", "vassal", "peer", "neighbor")
 GUESTS = ("visitor", "pin1", "pin2", "pin3", "pin4", "pin5")
+WAR_GUESTS = ("magnate1", "magnate2", "magnate3")
 ROLES = COUNCIL + RULERS + ("guest",)
 ALL_ROLES = ROLES + GUESTS
 EVENTS = {
@@ -130,6 +131,8 @@ class Court:
         }
 
     def members(self, room):
+        if room in WAR_GUESTS:
+            return []  # A summons never opens a private channel.
         if room == "meeting":
             return [
                 r
@@ -145,6 +148,32 @@ class Court:
                 seen.add(self.people[role]["id"])
                 members.append(role)
         return members
+
+    def war_guests(self):
+        """Only newly summoned, unseated vassals have an advisory voice."""
+        if self.reason != "war" or not self.enemy:
+            return []
+        seen = {self.player_id, self.enemy["id"]}
+        seen.update(self.people[r]["id"] for r in self.members("council"))
+        guests = []
+        for role in WAR_GUESTS:
+            cid = self.people.get(role, {}).get("id")
+            if cid in self.magnates and cid not in seen:
+                seen.add(cid)
+                guests.append(role)
+        return guests
+
+    def war_lords(self):
+        lords = self.magnates.copy()
+        for role in self.members("council"):
+            person = self.people[role]
+            if "powerful_vassal" in person.get("ties_to_ruler", ()):
+                lords[person["id"]] = person["name"]
+        return lords
+
+    def witnesses(self, room, motion):
+        guests = self.war_guests() if room == "council" and motion == "war" else []
+        return guests + self.members(room)
 
     def add(self, kind, values):
         if (
@@ -175,7 +204,7 @@ class Court:
                 self.contacts[slot] = (token(cid), name)
         elif kind == "PERSON":
             role, cid, name, opinion, gold, troops, greed, boldness, honor = values
-            if role in ALL_ROLES:
+            if role in ALL_ROLES or role in WAR_GUESTS:
                 self.people[role] = {
                     "id": token(cid),
                     "name": name,
@@ -515,10 +544,13 @@ def send_reactions(
     # double click cannot apply a signed letter twice, even before log flush.
     seq = token(str(sequence))
     updates = []
+    guests = set(changes).intersection(WAR_GUESTS)
+    if guests and (meeting or not votes or set(changes) != set(court.witnesses("council", "war"))):
+        raise ValueError("The war council changed.")
     for role, delta in changes.items():
         if (
             role not in court.people
-            or role not in ALL_ROLES
+            or (role not in ALL_ROLES and role not in guests)
             or type(delta) is not int
             or delta not in (-2, -1, 1, 2)
         ):
@@ -547,7 +579,12 @@ def send_reactions(
             f"exists = var:envoy_{r} var:envoy_{r} = {{ {'envoy_willing_listener' if i else 'envoy_present_guest'} = yes }}"
             for i, r in enumerate(present)
         )
-    script = f"""{"save_scope_as = envoy_host" if meeting else ""}
+    if guests:
+        attendance = " ".join(
+            f"exists = var:envoy_{r} var:envoy_{r} = {{ envoy_can_attend_war_council = {{ HOST = scope:envoy_host }} }}"
+            for r in sorted(guests)
+        )
+    script = f"""{"save_scope_as = envoy_host" if meeting or guests else ""}
 if = {{
     limit = {{
         {guard(court)}

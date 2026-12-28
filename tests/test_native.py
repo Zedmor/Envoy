@@ -232,6 +232,7 @@ class NativeTests(unittest.TestCase):
                 self.assertNotIn("onclick", gui)
                 self.assertNotIn("on_start", gui)
                 self.assertIn("layer = top", gui)
+                self.assertIn('visible = "[GetPlayer.IsValid]"', gui)
                 for x, y, w, h in re.findall(r"position = \{ (\d+) (\d+) \} size = \{ (\d+) (\d+) \}", gui):
                     self.assertLessEqual(int(x) + int(w), 1220)
                     self.assertLessEqual(int(y) + int(h), 710)

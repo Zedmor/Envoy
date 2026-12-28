@@ -37,3 +37,16 @@ def war_court():
     c.enemy = {"id": 889, "name": "Baron Rowan", "troops": 350}
     c.cause = "Claim"
     return c
+
+
+def war_assembly():
+    c = war_court()
+    c.add("CROWN", ["ruler", "2"])
+    c.add("CROWN", ["liege", "3"])
+    for r in ("marshal", "steward"):
+        c.add("BOND", [r, "powerful_vassal"])
+    for i, name in enumerate(("Lady Anne", "Count Paul", "Duke Hugh"), 1):
+        cid = str(2000 + i)
+        c.add("MAGNATE", [cid, name])
+        c.add("PERSON", [f"magnate{i}", cid, name, "-20", "1", "400", "5", "2", "3"])
+    return c

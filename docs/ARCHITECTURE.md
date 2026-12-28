@@ -61,7 +61,15 @@ Offensive war uses a different route. The declaration window checks the defender
 
 [Character interactions](../living/common/character_interactions/envoy_audience.txt) distinguish an invitation from a letter. CK3 scores the invitation and handles travel. A hidden arrival callback checks the host and the original visitor. [Attendance](../living/common/scripted_effects/envoy_meetings.txt) is computed from the invited person, councillors and up to five other pinned candidates. Characters may appear under several offices. Identity determines whether someone has already been counted.
 
-The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well. Formal votes check the full sitting council. The war briefing reads local and liege Crown Authority separately, and lists up to three powerful direct vassals. Its advice cannot change legal restrictions or add voters.
+The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well.
+
+### War council guests
+
+The declaration window supplies the defender. After binding the standing seats, [the snapshot](../living/common/scripted_effects/envoy_snapshot.txt) invokes `envoy_summon_magnates`. CK3 ranks available, unseated powerful direct vassals by military strength and supplies up to three temporary character references. The next snapshot clears them. [Attendance](../living/common/scripted_triggers/envoy_meetings.txt) is checked again before applying reactions to a spoken argument.
+
+`Court.members("council")` defines the electorate. `Court.witnesses("council", "war")` also includes the guests. The bridge deduplicates by character ID, stores witnessed turns and limits shared history to sessions everyone present attended. A separate draft key includes the war ticket. The guest briefing omits household accounts, intelligence, private plans and bargaining records. Local and liege Crown Authority inform arguments. CK3 still decides legality.
+
+One streamed request returns guest speeches in `counsel`, seated votes in `ballots` and opinions for all listeners in `reactions`. The public vote schema constrains any pledged votes. Only seats count toward a majority, a mandate and the consequences of overruling the council. Guest consent authorises no expenditure or military service.
 
 [Courier delivery](../companion/courier.py) stores pending text and answers in a local SQLite queue. CK3 owns the recipient reference and travel timers. A letter carries a sequence number scoped to the current campaign and sender. The game binds the addressee on dispatch. Later stages use that saved character even if the office changes hands. A failed identity check cannot pass a proposal to the successor.
 

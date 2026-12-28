@@ -151,6 +151,14 @@ envoy_aggrieved = {
     }
 }
 
+# An on_action may inspect several courts in a single scope chain. Never let
+# a saved candidate from one court claim a different ruler's empty office.
+envoy_petition_ready = {
+    has_variable = envoy_$ROLE$
+    exists = scope:envoy_ready_$ROLE$_$TERM$
+    var:envoy_$ROLE$ = scope:envoy_ready_$ROLE$_$TERM$
+}
+
 envoy_may_petition = {
     trigger_if = {
         limit = { has_variable = envoy_answered_$TERM$ }

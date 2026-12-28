@@ -60,7 +60,7 @@ Never assume a correspondent holds land, office, or military command.
 In council everyone hears. Give the two or three most
 relevant voices a brief exchange, answering each other by name where natural. If all are asked,
 let all present speak. If one is addressed, give them the floor. Use 1-3 sentences per speech.
-One short rejoinder per speaker is welcome if it settles a specific point. At most eight speeches.
+One short rejoinder per speaker is welcome if it settles a specific point. Outside formal votes, at most eight speeches.
 Work towards concrete next steps and name a cost or danger. Remember bargains and revise earlier plans.
 For a petition, let the people choose an issue in their own interests without waiting for orders.
 The ruler is one participant with limited authority. Never speak for the ruler.
@@ -81,8 +81,8 @@ the specified terms are nonbinding, separate and subject to a later answer. A se
 Output only the requested JSON."""
 
 DIVISION = """The council is taking a public vote. Use the supplied motion and terms exactly.
-One ballot per distinct person in order. Each gives a brief first-person judgement in their own
-voice, in at most two sentences, under reason. Only answer an objection already raised in the history or earlier in this voting order. No
+One ballot per seated member in voting_order. Each gives a brief first-person judgement in their own
+voice, in at most two sentences, under reason. Only answer an objection already raised in the history or earlier in this sitting. No
 extra speeches. If a councillor sponsors the motion, they speak first and must explicitly accept
 or refuse the office and price. Where the ruler proposes a motion there is no sponsoring officer.
 Discuss the case, answer each other's arguments and explain personal stakes before giving judgement.
@@ -95,6 +95,13 @@ personal address separately from the vote. When no address is given, score all r
 Do not claim a vote enacts anything. The ruler may hear other proposals or withhold the seal.
 Committed votes are private direction. Justify each in terms of public knowledge. Never disclose
 a private conversation, or speculate about a bargain, a threat or anyone else's intended vote."""
+
+WAR_COUNSEL = """This sitting opens with the summoned vassals in guest_order. In counsel, each guest
+speaks once, in one short sentence, about a personal stake, danger or condition for support.
+If the ruler responds, address their argument. Guests advise only. Never cast a vote on their behalf.
+Then the seated councillors vote. Have at least one answer a specific point made by a guest.
+This formal consultation abstracts distance. Do not narrate journeys, letters or physical presence.
+Every speaker hears this sitting. Do not reveal private matters or claim anyone pledged aid."""
 
 SOUNDING = """You are privately asked about the proposed motion before the public vote.
 Give a candid or guarded answer consistent with your interests and traits. Explain what you stand
@@ -139,8 +146,10 @@ The first reading is silent on the ruler's part, so reactions must all be zero. 
 judge the ruler's argument personally even if you still disagree. No formal decree is being passed."""
 
 
-def ballot_schema(members, silent, required=None, choices=None):
+def ballot_schema(members, silent, required=None, choices=None, guests=()):
+    opening = {"counsel": obj(**{r: obj(speech={"type": "string"}) for r in guests})} if guests else {}
     return obj(
+        **opening,
         ballots=obj(
             **{
                 r: obj(
@@ -155,11 +164,18 @@ def ballot_schema(members, silent, required=None, choices=None):
                 for r in members
             }
         ),
-        reactions=schema(members, {}, silent)["properties"]["reactions"],
+        reactions=schema([*guests, *members], {}, silent)["properties"]["reactions"],
     )
 
 
-def unpack_ballot(answer, members, sponsor, silent):
+def unpack_ballot(answer, members, sponsor, silent, guests=()):
+    counsel = answer.get("counsel", {})
+    if (
+        not isinstance(counsel, dict)
+        or set(counsel) != set(guests)
+        or any(not isinstance(note, dict) or set(note) != {"speech"} for note in counsel.values())
+    ):
+        raise ValueError("Unexpected war council guest or vote.")
     ballots = answer["ballots"]
     if set(ballots) != set(members):
         raise ValueError("Incomplete council vote.")
@@ -167,13 +183,14 @@ def unpack_ballot(answer, members, sponsor, silent):
     if not set(votes.values()) <= {"aye", "nay", "abstain"}:
         raise ValueError("Unknown vote.")
     reply = {
-        "lines": [{"role": r, "speech": ballots[r]["reason"]} for r in members],
+        "lines": [{"role": r, "speech": counsel[r]["speech"]} for r in guests]
+        + [{"role": r, "speech": ballots[r]["reason"]} for r in members],
         "reactions": answer["reactions"],
         "votes": votes,
         "sponsor": sponsor,
         "offer": sponsor if sponsor in members and votes[sponsor] == "aye" else "none",
     }
-    return validate(reply, members, {sponsor}, silent)
+    return validate(reply, [*guests, *members], {sponsor}, silent, division=True)
 
 
 def obj(**properties):
@@ -200,14 +217,14 @@ def schema(members, eligible, petition):
     )
 
 
-def validate(reply, members, eligible, petition=False):
+def validate(reply, members, eligible, petition=False, *, division=False):
     lines, changes, offer = reply["lines"], reply["reactions"], reply["offer"]
     if set(changes) != set(members) or any(
         type(d) is not int or d not in ((0,) if petition else (-2, -1, 1, 2)) for d in changes.values()
     ):
         raise ValueError("The witness list changed. Please ask again.")
     speakers = []
-    if not lines or len(lines) > min(8, 2 * len(members)):
+    if not lines or len(lines) > (len(members) if division else min(8, 2 * len(members))):
         raise ValueError("No valid answer from the court.")
     for line in lines:
         role, speech = line["role"], line["speech"]
@@ -314,16 +331,20 @@ def audience(
             raise ValueError("The motion is no longer available. Choose a current proposal.")
         eligible = {motion: terms}
     manner = "speak" if petition else approach
-    outcomes = {r: assess(c, r, manner) for r in members}
+    guests = c.war_guests() if motion == "war" else []
+    listeners = guests + members
+    if guests and isinstance(invoke, Preview):
+        invoke.members = listeners
+    outcomes = {r: assess(c, r, manner) for r in listeners}
     groups = blocs(c)
     people = {}
-    for r in members:
+    for r in listeners:
         p = c.people[r]
         people[r] = {k: v for k, v in p.items() if k != "id"}
         people[r].update(disposition=disposition(c, r), interest=interest(p), response=outcomes[r])
-        if room == "council":
+        if room == "council" and not guests:
             people[r]["aligned_with"] = [ally for g in groups if r in g for ally in g if r != ally]
-        if room == "meeting":
+        if room == "meeting" or guests:
             for field in ("opinions_of_colleagues", "common_cause", "gold", "troops", "memory"):
                 people[r].pop(field, None)
         elif p["id"] in plans:
@@ -335,7 +356,12 @@ def audience(
         if c.people[r].get("public_programme") in DECREES
     }
     enquiries = getattr(invoke, "tools", None)
-    if (room == "council" or room in COUNCIL) and not enquiries:
+    if guests:
+        situation.update(
+            strength=c.strength,
+            court_events=sorted(c.states & {"oath", "enemy_busy", "enemy_ally", "enemy_truce"}),
+        )
+    elif (room == "council" or room in COUNCIL) and not enquiries:
         if c.programme in DECREES:
             decrees[c.player] = DECREES[c.programme]
         for r in RULERS:
@@ -370,7 +396,7 @@ def audience(
                 if r in c.people
             },
         )
-    if room == "council" and c.programme and not enquiries:
+    if room == "council" and c.programme and not enquiries and not guests:
         record = next(
             (
                 entry
@@ -478,7 +504,7 @@ def audience(
             "measure": motion if motion in SPECIAL else c.terms[motion],
             "terms": terms,
             "voting_order": members,
-            "committed_votes": required,
+            **({"guest_order": guests} if guests else {"committed_votes": required}),
         }
         if motion == "war":
             data["motion"]["interests"] = war_interests(c)
@@ -487,10 +513,15 @@ def audience(
         elif motion not in SPECIAL and motion not in members:
             data["motion"]["negotiated_with"] = c.people[motion]["name"]
         answer = invoke(
-            SYSTEM + "\n" + DIVISION + "\n" + json.dumps(data, ensure_ascii=False),
-            ballot_schema(members, petition, required),
+            SYSTEM
+            + "\n"
+            + DIVISION
+            + "\n"
+            + (WAR_COUNSEL + "\n" if guests else "")
+            + json.dumps(data, ensure_ascii=False),
+            ballot_schema(members, petition, required, guests=guests),
         )
-        result = unpack_ballot(answer, members, motion, petition)
+        result = unpack_ballot(answer, members, motion, petition, guests)
         if any(result["votes"][r] != v for r, v in required.items()):
             raise ValueError("The vote did not reflect the commitments.")
     elif lobby is not None:
@@ -557,7 +588,7 @@ class Chronicle:
         return "council" if room == "council" else str(c.people[room]["id"])
 
     def record(self, c, room, entry):
-        ids = [c.people[r]["id"] for r in c.members(room)]
+        ids = [c.people[r]["id"] for r in c.witnesses(room, entry.get("measure"))]
         with self.db:
             row = self.db.execute(
                 "INSERT INTO turns VALUES(NULL,?,?,?,?,?,?)",
@@ -619,7 +650,7 @@ class Chronicle:
                     date=day,
                     public=key == "council",
                     ruler=entry.get("ruler", "")[:320],
-                    voices=[(v["name"], v["speech"][:220]) for v in entry.get("voices", [])[:8]],
+                    voices=[(v["name"], v["speech"][:220]) for v in entry.get("voices", [])[:9]],
                 )
                 text = str(memory).casefold()
                 hits = sum(w in text for w in words)
@@ -643,7 +674,7 @@ class Chronicle:
                 "UPDATE turns SET entry=? WHERE seq=?", (json.dumps(entry, ensure_ascii=False), sequence)
             )
 
-    def history(self, c, room, prompt=False):
+    def history(self, c, room, prompt=False, *, motion=None):
         channel = self.channel(c, room)
         # In private someone may recall council sessions they attended. In public
         # exclude private correspondence and sessions unknown to new members.
@@ -655,7 +686,7 @@ class Chronicle:
             AND player=? AND channel IN (?,?) ORDER BY seq DESC LIMIT 80""",
             (c.campaign, c.player_id, *channels),
         )
-        who = {c.people[r]["id"] for r in c.members(room)}
+        who = {c.people[r]["id"] for r in c.witnesses(room, motion)}
         history = []
         for key, day, present, entry in rows:
             if prompt and not who.issubset(json.loads(present)):

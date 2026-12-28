@@ -16,13 +16,15 @@ ENGINE_LABELS = {
 ENGINES = tuple(ENGINE_LABELS)
 
 
-# Only render dialogue in the two known schemas. Never preview a vote, a
+# Only render dialogue in the known schemas. Never preview a vote, a
 # reaction, a tool call or auxiliary model output. Decode escapes incrementally.
 _SPOKEN = re.compile(r'\s*\{\s*"role"\s*:\s*"(\w+)"\s*,\s*"speech"\s*:\s*"')
 _BALLOT = re.compile(
     r'\s*"(\w+)"\s*:\s*\{\s*"vote"\s*:\s*"(?:aye|nay|abstain|[1-8])"\s*,\s*"reason"\s*:\s*"'
 )
-_HEADER = re.compile(r'\s*\{\s*"(lines|ballots)"\s*:\s*([\[{])')
+_GUEST = re.compile(r'\s*"(magnate[123])"\s*:\s*\{\s*"speech"\s*:\s*"')
+_VOTING = re.compile(r'"\s*\}\s*\}\s*,\s*"ballots"\s*:\s*\{')
+_HEADER = re.compile(r'\s*\{\s*"(lines|ballots|counsel)"\s*:\s*([\[{])')
 _FRAGMENT = re.compile(r'(?:[^"\\]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*')
 _SEPARATOR = re.compile(r'"\s*\}\s*,')
 
@@ -32,9 +34,10 @@ def dialogue(raw, members):
     if not head:
         return []
     pos = head.end()
-    pattern = _SPOKEN if head[1] == "lines" else _BALLOT
+    pattern = {"lines": _SPOKEN, "counsel": _GUEST, "ballots": _BALLOT}[head[1]]
     result = []
-    for _ in range(min(8, len(members) * 2)):
+    limit = min(8, len(members) * 2) if pattern == _SPOKEN else len(members)
+    for _ in range(limit):
         speaker = pattern.match(raw, pos)
         if not speaker or speaker[1] not in members:
             break
@@ -44,6 +47,10 @@ def dialogue(raw, members):
         except ValueError:
             break
         result.append((speaker[1], text[:1500]))
+        if pattern == _GUEST and (voting := _VOTING.match(raw, part.end())):
+            pattern = _BALLOT
+            pos = voting.end()
+            continue
         comma = _SEPARATOR.match(raw, part.end())
         if not comma:
             break
@@ -181,7 +188,7 @@ def exchange(proc, prompt, shape, progress, tools=None):
         id=1,
         method="initialize",
         params={
-            "clientInfo": {"name": "envoy_ck3", "version": "0.10.0"},
+            "clientInfo": {"name": "envoy_ck3", "version": "0.10.1"},
             **({"capabilities": {"experimentalApi": True}} if tools else {}),
         },
     )

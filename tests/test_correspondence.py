@@ -14,16 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "companion"))
 
-from bridge import Feed, send_reactions
+from bridge import Feed, resolution_script, send_reactions
 from council import audience
 from courier import Post, script
 from features import configure_stories
 from native import NativeCouncil, Panel
-from politics import war_interests
+from politics import majority, war_interests
 from research import Enquiries, build, parse, permitted, report
 from stream import Preview
 
-from lab.example_court import example, war_court
+from lab.example_court import example, war_assembly, war_court
 
 
 def meeting():
@@ -208,6 +208,133 @@ class Conversations(unittest.TestCase):
         self.assertNotIn("1001", str(facts))
         c.crown.clear()
         self.assertIn("custom", war_interests(c)["ruler_authority"])
+
+    def test_war_guests_speak_first_and_hear_only_their_own_sitting(self):
+        a, c = self.a, war_assembly()
+        seats = c.members("council")
+        guests = c.war_guests()
+        self.assertEqual(len(guests), 3)
+        self.assertEqual(len(c.war_lords()), 5)
+        a.db.record(c, "council", {"ruler": "unwitnessed council"})
+        a.db.record(c, "steward", {"ruler": "unwitnessed pledge"})
+        a.receive("COURT", example())
+        a.input.insert("1.0", "unwitnessed draft")
+        writer = a.writer()
+        a.receive("COURT", c)
+        self.assertNotEqual(a.writer(), writer)
+        self.assertEqual(a.input.text, "")
+        a.plans[c.people["magnate1"]["id"]] = "unwitnessed plan"
+        votes = {r: "aye" if i < 3 else "nay" for i, r in enumerate(seats)}
+        response = {
+            "counsel": {r: {"speech": "Protect the harvest."} for r in guests},
+            "ballots": {r: {"vote": votes[r], "reason": "Weigh the cost."} for r in seats},
+            "reactions": dict.fromkeys(guests + seats, 0),
+        }
+        self.model.return_value = response
+        a.poll()
+        self.settle()
+        prompt, shape = self.model.call_args.args
+        self.assertNotIn("unwitnessed", prompt)
+        data = json.loads(prompt.splitlines()[-1])
+        self.assertEqual(data["motion"]["guest_order"], guests)
+        self.assertEqual(data["motion"]["voting_order"], seats)
+        self.assertNotIn("intelligence", data["situation"])
+        self.assertNotIn("committed_votes", data["motion"])
+        self.assertNotIn("opinions_of_colleagues", prompt.splitlines()[-1])
+        self.assertEqual(list(shape["properties"]), ["counsel", "ballots", "reactions"])
+        self.assertEqual(list(shape["properties"]["ballots"]["properties"]), seats)
+        self.assertEqual([v["role"] for v in a.ballot["voices"]], guests + seats)
+        self.assertEqual(a.ballot["votes"], votes)
+        self.assertFalse(majority(votes))
+        self.assertNotIn("envoy_ballot_magnate", resolution_script(c, "war", votes))
+        self.assertNotIn("REACTION", (self.profile / "run/envoy_inbox.txt").read_text())
+        self.assertIn("Votes 6 · Guests 3", Panel(a).build())
+        a.receive("LOCALE", ["ru"])
+        gui = Panel(a).build()
+        for phrase in ("Голосов 6 · Гостей 3", "Гость совета · без голоса", "Гость · Lady Anne"):
+            self.assertIn(phrase, gui)
+        response["reactions"] = dict.fromkeys(guests + seats, 1)
+        a.dispatch("speak", "I will protect your harvest.")
+        self.settle()
+        self.assertIn("Protect the harvest.", self.model.call_args.args[0])
+        self.assertNotIn("unwitnessed", self.model.call_args.args[0])
+        script = (self.profile / "run/envoy_inbox.txt").read_text()
+        self.assertEqual(script.count("envoy_can_attend_war_council"), 3)
+        self.assertEqual(script.count("ENVOY|REACTION|"), 9)
+        self.assertNotIn("envoy_ballot_magnate", script)
+        self.assertEqual(a.pending[1], set(seats + guests))
+        c.people["guest"] = c.people["magnate1"].copy()
+        memory = str(a.db.recall(c, "guest"))
+        self.assertIn("your harvest", memory)
+        self.assertNotIn("unwitnessed", memory)
+        self.assertNotIn("harvest", str(a.db.recall(c, "peer")))
+        c.people["magnate1"]["id"] = 2004
+        c.magnates[2004] = "New lord"
+        self.assertEqual(a.db.history(c, "council", True, motion="war"), [])
+
+    def test_war_draft_stays_with_invited_listeners(self):
+        a, c = self.a, war_assembly()
+        a.replaying = True
+        a.receive("COURT", c)
+        key = a.writer()
+        a.input.insert("1.0", "For the great lords")
+        a.choose("marshal")
+        self.assertEqual(a.input.text, "")
+        a.input.insert("1.0", "Between us")
+        a.choose("council")
+        self.assertEqual(a.input.text, "For the great lords")
+        a.propose(None)
+        self.assertNotEqual(a.writer(), key)
+        self.assertEqual(a.input.text, "")
+        a.input.insert("1.0", "For sitting members only")
+        a.propose("war")
+        self.assertEqual(a.writer(), key)
+        self.assertEqual(a.input.text, "For the great lords")
+        self.model.return_value = words(*c.members("council"))
+        result = audience(c, "council", "Other business", [], {})
+        self.assertEqual(set(result["reactions"]), set(c.members("council")))
+        self.assertNotIn("Lady Anne", self.model.call_args.args[0])
+
+    def test_war_summons_reject_ineligible_people_and_extra_votes(self):
+        c = war_assembly()
+        seats = c.members("council")
+        votes = dict.fromkeys(seats, "aye")
+        counsel = {r: {"speech": "Wait."} for r in c.war_guests()}
+        reply = {
+            "counsel": counsel,
+            "ballots": {r: {"vote": v, "reason": "Yes."} for r, v in votes.items()},
+            "reactions": dict.fromkeys(c.witnesses("council", "war"), 0),
+        }
+        with self.assertRaises(ValueError):
+            resolution_script(c, "war", dict(votes, magnate1="aye"))
+        for invalid in ({}, dict(counsel, magnate1={"speech": "Wait.", "vote": "nay"})):
+            with self.assertRaises(ValueError):
+                audience(
+                    c,
+                    "council",
+                    "English",
+                    [],
+                    {},
+                    True,
+                    invoke=lambda *_, invalid=invalid: dict(reply, counsel=invalid),
+                    motion="war",
+                )
+        with self.assertRaises(ValueError):
+            send_reactions(self.profile, c, 1, {"magnate1": 1}, votes=votes)
+        with self.assertRaises(ValueError):
+            audience(c, "magnate1", "A private word", [], {})
+        self.assertEqual(c.witnesses("council", "oath"), seats)
+        self.assertEqual(c.witnesses("steward", "war"), ["steward"])
+        c.add("MAGNATE", ["9999", "Fourth"])
+        self.assertNotIn(9999, c.magnates)
+        for cid in (c.player_id, c.enemy["id"], c.people["marshal"]["id"], 2002, 9999):
+            c.people["magnate1"]["id"] = cid
+            c.magnates = {cid: "First", 2002: "Second", 2003: "Third"}
+            if cid == 9999:
+                del c.magnates[cid]
+            self.assertEqual(len(c.war_guests()), 2)
+        c.reason = "settled"
+        self.assertFalse(c.war_guests())
 
     def test_launcher_story_flag(self):
         dest = self.profile / "mod/living/common/scripted_triggers/envoy_features.txt"

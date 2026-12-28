@@ -30,7 +30,7 @@ l_english:
  envoy_muster: "Seasonal musters"
  envoy_truce: "Negotiated truce"
  envoy_war_council: "Call war council"
- envoy_war_tip: "Keep this window open and pause. Hear the vote, then return here to declare war. Defying the council costs 10 base @portrait_punishment_icon! tyranny.\n[DeclareWarInteractionWindow.GetDeclareWarButtonTooltip]"
+ envoy_war_tip: "Keep this window open and pause. Available powerful vassals may advise you. Only councillors vote. Return here to declare war. Defying the council costs 10 base @portrait_punishment_icon! tyranny.\n[DeclareWarInteractionWindow.GetDeclareWarButtonTooltip]"
  envoy_war_called: "War council called. Hear the vote."
  envoy_defied: "Declared war against my counsel"
  envoy_faithful: "Kept the sworn peace"

@@ -201,7 +201,7 @@ def transcript(a, history, width, size):
             turn.append(note(c.player + "    ·    " + a.tr(*MANNERS[e.get("approach", "speak")]), "bold"))
             turn += [note(x) for x in wrap(e["ruler"])]
         if "measure" in e:
-            turn.append(note(a.tr(*MEASURES[e["measure"]]) + "     " + a.tally(e["votes"]), "bold"))
+            turn.append(note(a.tr(*MEASURES[e["measure"]]) + " · " + a.tally(e["votes"]), "bold"))
         for speaker in e.get("voices", []):
             r = speaker["role"]
             vote = e.get("votes", {}).get(r)
@@ -475,9 +475,12 @@ class Panel:
         a, t, c = self.a, self.tr, self.c
         public = a.room == "council"
         meeting = a.room == "meeting"
+        guests = c.war_guests() if public and a.motion == "war" else []
         heading = (
             t("Meeting", "Встреча")
             if meeting
+            else t("War council", "Военный совет")
+            if guests
             else t("Full council", "Общий совет")
             if public
             else c.people[a.room]["name"]
@@ -497,6 +500,9 @@ class Panel:
             )
         )
         who = t("All present", "Все присутствующие") if public else t("Private letter", "Личное письмо")
+        if guests:
+            seats = len(c.members("council"))
+            who = t(f"Votes {seats} · Guests {len(guests)}", f"Голосов {seats} · Гостей {len(guests)}")
         if meeting:
             n = len(c.members(a.room))
             who = t("In private", "Наедине") if n == 1 else t(f"{n} listeners", f"Слушателей — {n}")
@@ -510,7 +516,7 @@ class Panel:
                 15,
                 29,
                 "right",
-                tip=t(*HINTS["room_council" if public else "recent"]),
+                tip=t(*HINTS["war_guests" if guests else "room_council" if public else "recent"]),
             )
         )
         width = self.cw - 62
@@ -695,7 +701,7 @@ class Panel:
                 t("Messengers", "Гонцы"),
                 t("Advance the game to deliver letters.", "Для доставки писем снимите паузу."),
             )
-        by_id = {p["id"]: r for r, p in reversed(list(c.people.items()))}
+        by_id = {p["id"]: r for r, p in reversed(list(c.people.items())) if c.members(r)}
         for _, cid, _, _, phase, days, name in a.post.active(c):
             entry(
                 name,
@@ -784,9 +790,7 @@ class Panel:
                 t("Full council", "Общий совет"),
                 "room_council",
             )
-        unique = {}
-        for r, p in c.people.items():
-            unique.setdefault(str(p["id"]), r)
+        unique = {str(cid): r for cid, r in by_id.items()}
         known = [r for r in unique.values() if c.leverage.get(r)]
         if known:
             section(t("Schemes and hooks", "Схемы и влияние"), self.consequence("dealings"))
@@ -915,7 +919,7 @@ class Panel:
         for r in ("guest", "previous", "older", *RULERS):
             if r in c.contacts:
                 cid, name = c.contacts[r]
-                if cid in seen or any(p["id"] == cid for p in c.people.values()):
+                if cid in seen or any(p["id"] == cid and c.members(r) for r, p in c.people.items()):
                     continue
                 seen.add(cid)
                 scope = f"GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'envoy_addressee', GetPlayer.MakeScope.Var('envoy_{r}').Char.MakeScope ).End"
@@ -1470,24 +1474,30 @@ class Panel:
             )
             if a.promises:
                 row(t("Call a new vote", "Голосуйте снова"), "bold")
-        if (a.motion == "war" or (a.ballot and a.ballot["measure"] == "war")) and (c.crown or c.magnates):
-            tip = t(
-                "Powerful direct vassals can influence advice. Only seated councillors vote, once each. Crown authority affects bargaining. CK3 checks the legality of war.",
-                "Влиятельные прямые вассалы могут повлиять на совет. Голосуют лишь советники, по разу. Власть короны влияет на переговоры. Законность войны проверяет CK3.",
-            )
+        if a.motion == "war" or (a.ballot and a.ballot["measure"] == "war"):
+            tip = t(*HINTS["war_guests"])
             for key, title in (
                 ("ruler", t("Your crown", "Ваша корона")),
                 ("liege", t("Liege’s crown", "Корона сюзерена")),
             ):
                 if key in c.crown and y < self.h - 50:
-                    row(title + " · " + str(c.crown[key]) + "/4", "bold", tip=tip)
-            if c.magnates and y < self.h - 72:
+                    row(title + " · " + str(c.crown[key]) + "/4", "bold", tip=t(*HINTS["crown"]))
+            lords = c.war_lords()
+            if lords and y < self.h - 72:
                 row(t("Powerful vassals", "Влиятельные вассалы"), "bold", tip=tip)
                 seats = {c.people[r]["id"]: r for r in c.members("council")}
-                for cid, name in c.magnates.items():
+                guests = {c.people[r]["id"]: r for r in c.war_guests()}
+                for cid, name in lords.items():
                     if y < self.h - 50:
-                        seat = a.role(seats[cid]) if cid in seats else t("No vote", "Без голоса")
-                        row(name, "P" if cid in seats else "weak", tip=name + " · " + seat + ". " + tip)
+                        if cid in seats:
+                            status, style = a.role(seats[cid]), "high"
+                        elif cid in guests:
+                            status, style = t("Guest", "Гость"), "bold"
+                        else:
+                            status, style = t("Absent", "Нет на совете"), "weak"
+                        person = c.people.get(seats.get(cid) or guests.get(cid), {})
+                        short = person.get("first") or name
+                        row(status + " · " + short, style, tip=name + " · " + status + ". " + tip)
         if not (a.seal or a.motion or a.ballot):
             row(t("Ask the council", "Спросить совет"), "bold")
             for code, en, ru in [

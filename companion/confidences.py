@@ -63,7 +63,7 @@ def confidants(c, subject):
     roles = []
     for r in dict.fromkeys(("spymaster", "spouse", "chancellor", *seats, *c.people)):
         p = c.people.get(r)
-        if not p or p["id"] in seen:
+        if not p or p["id"] in seen or not c.members(r):
             continue
         ties = set(p.get("ties_to_ruler", []))
         if r not in seats and not ties.intersection({"friend", "family"}):

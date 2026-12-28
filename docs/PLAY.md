@@ -142,16 +142,22 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 ### Declaring war
 
 1. Pause. As a landed ruler in the Envoy profile, open the usual **Declare War** interaction and select the cause and target. The final button now says **Call war council** / **Созвать военный совет**. Leave the window open.
-2. The council starts one text debate automatically. Each eligible councillor and spouse gets a voice, with duplicate people counted once. The council sees the defender, current forces, the cause shown by CK3, existing peace oath, current finances and known political ties. It may ask about uncertain allied support or the precise titles at stake.
+2. The council starts one text debate automatically. Any invited vassals speak first. Councillors consider the defender, current forces, the cause shown by CK3 and any existing peace oath. They may ask about uncertain allied support or the precise titles at stake.
 3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Send**. Every spoken argument changes relationships. The opening request with no speech has no opinion cost.
-4. More than half of those present must support the war. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
+4. More than half of the seated voters must support the war. Guests do not affect the threshold. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
 5. Changing the defender, cause, selected title, hook or council can require a new hearing. Keep the game paused. A fresh court dispatch clears the mandate, which otherwise lasts up to 30 days. Reopening the window requires another request. Closing it without declaring incurs no war penalty. CK3 may process the war consequences on the next day.
 
 The war gate covers the ordinary landed player's declaration window, including its confirmation shortcut. Defensive wars, AI declarations, faction ultimatums, script-generated wars, unlanded play and unrelated vanilla decisions remain outside it. CK3 still checks legal causes, costs and eligibility. This requires the hidden process, working access to your selected engine and at least one eligible voter. The launcher attempts to restore a stopped process. Reopen a hearing if needed. Older requests in the log never start paid interactions on their own.
 
 ### Should my vassals have a say?
 
-The war briefing lists up to three powerful direct vassals, ordered by military strength. Hover over a name to see whether they have a seat. A magnate who already sits on your council votes once. An absent lord casts no vote and makes no promise. You can approach them separately before opening the declaration window.
+**Call war council** automatically invites up to three powerful direct vassals who have no seat. The strongest available lords get priority. CK3 checks that each is an available adult. Travellers, commanders in the field, prisoners, your nemesis, the target and anyone fighting you cannot take a guest place. A vassal who dislikes you may still come to object. Formal consultation happens while paused and adds no travel time. Personal meetings and letters keep their own travel rules.
+
+The header counts voters and guests separately. A powerful vassal already on the council keeps one vote and leaves the invitation open for someone else. With five voters and two guests, three votes still carry the motion. If nobody qualifies, your ordinary council hears the case.
+
+Guests hear your arguments on that war and remember them. They can press for guarantees, object to extra burdens and influence the councillors who speak next. Try asking **“Who would guard your lands if I called your men away?”** A guest’s support commits no troops or gold. The opening debate is free. Your own words can change each guest’s opinion, even if you later cancel the declaration. A private appeal stays between you and the councillor.
+
+![In 1066 France, guests from Aquitaine and Auvergne speak before five councillors. The header shows the two counts and the sidebar lists the powerful vassals.](images/war-guests-ru.png)
 
 If CK3 reports Crown Authority, the council considers your laws separately from your liege’s. Low authority encourages bargaining over additional burdens. At higher authority advisers can place more weight on customary obligations. Your own authority does not grant permission to ignore your liege. Envoy leaves military contributions, exemptions, legal war checks and the final declaration to CK3. It does not turn other government systems into feudal monarchies.
 

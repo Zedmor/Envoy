@@ -30,7 +30,7 @@ l_russian:
  envoy_muster: "Сезонные сборы"
  envoy_truce: "Договор о перемирии"
  envoy_war_council: "Созвать военный совет"
- envoy_war_tip: "Поставьте игру на паузу. Оставьте окно открытым, выслушайте совет и вернитесь для объявления войны. За неповиновение совету вы получите 10 ед. @portrait_punishment_icon! тирании до модификаторов.\n[DeclareWarInteractionWindow.GetDeclareWarButtonTooltip]"
+ envoy_war_tip: "Поставьте игру на паузу. Оставьте окно открытым. Свободные влиятельные вассалы могут высказаться. Голосуют только советники. Вернитесь сюда для объявления войны. За неповиновение совету вы получите 10 ед. @portrait_punishment_icon! тирании до модификаторов.\n[DeclareWarInteractionWindow.GetDeclareWarButtonTooltip]"
  envoy_war_called: "Военный совет созван. Выслушайте советников."
  envoy_defied: "Объявлена война вопреки моему совету"
  envoy_faithful: "Мирная клятва сдержана"

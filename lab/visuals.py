@@ -28,7 +28,7 @@ def invented_sessions():
     """Small public examples for the same panels exercised by the private replays."""
     from council import exchange
 
-    from lab.example_court import example, war_court
+    from lab.example_court import example, war_assembly
 
     def vote(court, role):
         seats = court.members("council")
@@ -38,7 +38,10 @@ def invented_sessions():
             court,
             "",
             {
-                "lines": [{"role": r, "speech": "We must keep enough coin in reserve."} for r in seats],
+                "lines": [
+                    {"role": r, "speech": "We must keep enough coin in reserve."}
+                    for r in court.witnesses("council", role)
+                ],
                 "votes": votes,
                 "sponsor": role,
             },
@@ -74,7 +77,7 @@ def invented_sessions():
     review = exchange(
         sealed, "What has changed?", {"lines": [{"role": "chancellor", "speech": "Give the watch time."}]}
     )
-    war = war_court()
+    war = war_assembly()
     war.heir = "Maria"
     war.successor = 111
     grievance = example()
@@ -114,9 +117,7 @@ def samples(profile):
             app.ru = ru
             app.say("Council records", "Записи совета")
             text = Panel(app).build()
-            text = re.sub(
-                r'    visible = "\[And\(GetPlayer.*', '    visible = "[GetPlayer.IsValid]"', text, count=1
-            )
+            text = re.sub(r'    visible = "\[And\(.*', '    visible = "[GetPlayer.IsValid]"', text, count=1)
             text = re.sub(
                 r"^\s*(?:onclick|on_start|on_finish|ontextedited|onreturnpressed) = .*$",
                 "",

@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "companion"))
 from native import paginate
 from stream import MODEL, Preview, dialogue, exchange
 
-from lab.example_court import example
+from lab.example_court import example, war_assembly
 
 
 class TestStream(unittest.TestCase):
@@ -43,6 +43,24 @@ class TestStream(unittest.TestCase):
         )
         self.assertEqual(dialogue(body, ["marshal"]), [("marshal", "The levy is thin.")])
         self.assertEqual(dialogue('{"reactions":{"marshal":1}}', ["marshal"]), [])
+
+    def test_guest_counsel_streams_before_six_votes_without_disclosing_them(self):
+        c = war_assembly()
+        members = c.witnesses("council", "war")
+        raw = json.dumps(
+            {
+                "counsel": {r: {"speech": 'Наши "поля".'} for r in c.war_guests()},
+                "ballots": {r: {"vote": "nay", "reason": "Delay."} for r in c.members("council")},
+                "reactions": dict.fromkeys(members, 1),
+            }
+        )
+        self.assertEqual(dialogue(raw, c.members("council")), [])
+        full = dialogue(raw, members)
+        self.assertEqual(full, [(r, 'Наши "поля".' if r in c.war_guests() else "Delay.") for r in members])
+        for i in range(len(raw)):
+            for j, (r, phrase) in enumerate(dialogue(raw[:i], members)):
+                self.assertEqual(r, members[j])
+                self.assertTrue(full[j][1].startswith(phrase))
 
     def test_cancel_and_identity(self):
         c = example()

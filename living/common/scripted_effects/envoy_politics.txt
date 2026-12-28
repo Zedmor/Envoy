@@ -49,18 +49,6 @@ envoy_read_realm = {
             limit = { is_independent_ruler = no exists = liege }
             liege = { envoy_read_authority = { WHO = liege } }
         }
-        # A small political briefing. These lords are not deemed to be present.
-        ordered_vassal = {
-            limit = {
-                is_ai = yes is_adult = yes is_imprisoned = no
-                is_powerful_vassal_of = scope:envoy_player
-                NOT = { this = scope:envoy_player.var:envoy_opponent }
-            }
-            order_by = current_military_strength
-            max = 3
-            check_range_bounds = no
-            debug_log = "ENVOY|MAGNATE|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
-        }
         debug_log = "ENVOY|CAUSE|[GetVariableSystem.Get('envoy_cause')]"
         var:envoy_opponent = {
             set_variable = { name = envoy_enemy_army value = current_military_strength }
@@ -81,6 +69,29 @@ envoy_read_realm = {
         max = 1
         check_range_bounds = no
         debug_log = "ENVOY|SIBLING|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetID]"
+    }
+}
+
+# Only the declaration window supplies envoy_enemy. Seated lords do not use
+# an invitation. Summon the three strongest remaining lords who can attend.
+envoy_summon_magnates = {
+    ordered_vassal = {
+        limit = {
+            envoy_can_attend_war_council = { HOST = scope:envoy_player }
+        }
+        order_by = current_military_strength
+        max = 3
+        check_range_bounds = no
+        debug_log = "ENVOY|MAGNATE|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
+        if = {
+            limit = { NOT = { exists = scope:envoy_player.var:envoy_magnate1 } }
+            envoy_participant = { ROLE = magnate1 }
+        }
+        else_if = {
+            limit = { NOT = { exists = scope:envoy_player.var:envoy_magnate2 } }
+            envoy_participant = { ROLE = magnate2 }
+        }
+        else = { envoy_participant = { ROLE = magnate3 } }
     }
 }
 

@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "companion"))
 sys.path.insert(0, str(ROOT))
+from bridge import COUNCIL, WAR_GUESTS
 from courier import script
 from research import build, parse
 
@@ -66,6 +67,17 @@ def verify(text, stories):
     brief = text.partition("ENVOYTEST|WAR_BRIEF")[2].partition("ENVOYTEST|BRIEF_END")[0]
     if "ENVOY|CROWN|ruler" not in brief or "ENVOY|MAGNATE|" not in brief:
         raise ValueError("Missing crown law or French magnates in war brief")
+    roster = dict(re.findall(r"ENVOY\|PERSON\|(\w+)\$?\s*\|(\d+)\|", brief))
+    guests = [roster[r] for r in WAR_GUESTS if r in roster]
+    seats = {roster[r] for r in COUNCIL if r in roster}
+    if (
+        not 1 <= len(set(guests)) <= 3
+        or set(guests) & seats
+        or len(guests) != len(set(guests))
+        or guests != re.findall(r"ENVOY\|MAGNATE\|(\d+)\|", brief)
+    ):
+        raise ValueError("Missing or duplicate war guests, or a seated lord took a second place")
+    print(f"Verified {len(guests)} war guests alongside {len(seats)} councillors.")
     if not stories and ("ENVOY|AGENDA|" in text or "ENVOY|PETITION|" in text):
         raise ValueError("Unexpected story event")
     deliveries = re.findall(r"ENVOY\|MAIL\|122111\|(\d+)\|246\|(\w+)\|(\d+)\|", text)

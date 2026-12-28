@@ -2,6 +2,14 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Powerful vassals in 0.10.1
+
+In the 1066 French test, the three strongest powerful vassals already held council seats. Selecting guests after excluding seated members brought in the Duke of Aquitaine and the Count of Auvergne. Five councillors voted. The two guests spoke first.
+
+Using that CK3 snapshot, Astra streamed two Russian exchanges. Aquitaine asked who would defend his lands. When the ruler offered tax relief, the chancellor pointed out that the question of defence was still unanswered. All five councillors opposed the proposed campaign. The test supplied a defender without a stated cause, so speakers asked what justified the war.
+
+In a separate run with France as the player, CK3 applied seven scripted reactions once despite a repeated dispatch. It rejected a new dispatch after the defender changed to a guest and cleared guest references on the next ordinary snapshot. The [screenshot](images/war-guests-ru.png) shows the recorded exchange rendered in CK3 at 1440 × 810. These tests exercised the council directly and did not send a declaration through the war window.
+
 ## Meetings and correspondence in 0.10.0
 
 The [meeting screenshots](PLAY.md#meet-in-person-or-write-a-letter) come from a disposable 1066 campaign with debug mode off. The controller used the signed-in Codex account and Astra. A scripted fixture admitted the guest and drove the controller actions. The test did not click through the right-click invitation dialog.

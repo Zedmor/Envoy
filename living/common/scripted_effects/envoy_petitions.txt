@@ -45,7 +45,7 @@ envoy_agenda = {
         if = { limit = { prestige >= 50 } debug_log = "ENVOY|STATE|can_apologise" }
     }
     else_if = {
-        limit = { is_at_war = yes exists = scope:envoy_ready_marshal_muster }
+        limit = { is_at_war = yes envoy_petition_ready = { ROLE = marshal TERM = muster } }
         envoy_place_business = { ROLE = marshal TERM = muster INDEX = 2 }
     }
     # Prefer a free peace. Solicited tribute remains available to the player
@@ -53,21 +53,21 @@ envoy_agenda = {
     else_if = {
         limit = {
             NOT = { has_variable = envoy_messenger_cooldown }
-            exists = scope:envoy_ready_peer_pact
+            envoy_petition_ready = { ROLE = peer TERM = pact }
         }
         envoy_place_business = { ROLE = peer TERM = pact INDEX = 3 }
     }
     else_if = {
         limit = {
             NOT = { has_variable = envoy_messenger_cooldown }
-            exists = scope:envoy_ready_neighbor_pact
+            envoy_petition_ready = { ROLE = neighbor TERM = pact }
         }
         envoy_place_business = { ROLE = neighbor TERM = pact INDEX = 3 }
     }
     else_if = {
         limit = {
             NOT = { has_variable = envoy_messenger_cooldown }
-            exists = scope:envoy_ready_peer_tribute
+            envoy_petition_ready = { ROLE = peer TERM = tribute }
             gold >= 30
         }
         envoy_place_business = { ROLE = peer TERM = tribute INDEX = 6 }
@@ -75,20 +75,20 @@ envoy_agenda = {
     else_if = {
         limit = {
             NOT = { has_variable = envoy_messenger_cooldown }
-            exists = scope:envoy_ready_neighbor_tribute
+            envoy_petition_ready = { ROLE = neighbor TERM = tribute }
             gold >= 30
         }
         envoy_place_business = { ROLE = neighbor TERM = tribute INDEX = 6 }
     }
     else_if = {
         limit = {
-            exists = scope:envoy_ready_chancellor_reeves
+            envoy_petition_ready = { ROLE = chancellor TERM = reeves }
             any_held_title = { tier = tier_county county_control_baseline < 45 }
         }
         envoy_place_business = { ROLE = chancellor TERM = reeves INDEX = 4 }
     }
     else_if = {
-        limit = { exists = scope:envoy_ready_steward_survey gold < 60 }
+        limit = { envoy_petition_ready = { ROLE = steward TERM = survey } gold < 60 }
         envoy_place_business = { ROLE = steward TERM = survey INDEX = 5 }
     }
     if = {

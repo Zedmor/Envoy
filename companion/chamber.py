@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from bridge import COUNCIL, ROLES, RULERS, TERMS
+from bridge import COUNCIL, ROLES, RULERS, TERMS, WAR_GUESTS
 from politics import POLICIES, SPECIAL, blocs, disposition, dossier, majority
 from stream import ENGINE_LABELS
 
@@ -272,6 +272,8 @@ class Chamber:
         return ru if self.ru else en
 
     def role(self, role):
+        if role in WAR_GUESTS:
+            return self.tr("Invited vassal · no vote", "Гость совета · без голоса")
         if role == "visitor" or role.startswith("pin"):
             return self.tr("Guest", "Гость")
         if role == "spouse" and self.ru and self.court and role in self.court.people:

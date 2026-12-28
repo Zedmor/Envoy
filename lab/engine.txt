@@ -146,9 +146,10 @@ envoy_engine_suite = {
         }
         title:k_france.holder = {
             save_scope_as = envoy_player
+            title:e_byzantium.holder = { save_scope_as = envoy_enemy }
             set_variable = { name = envoy_opponent value = title:e_byzantium.holder }
             debug_log = "ENVOYTEST|WAR_BRIEF"
-            envoy_read_realm = yes
+            envoy_snapshot = { REASON = war }
             debug_log = "ENVOYTEST|BRIEF_END"
             remove_variable = envoy_opponent
         }

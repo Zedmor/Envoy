@@ -20,6 +20,7 @@ def majority(votes):
 def war_interests(c):
     """Separate the ruler's bargaining position from the liege's legal restrictions."""
     seats = {c.people[r]["id"]: r for r in c.members("council")}
+    guests = {c.people[r]["id"]: r for r in c.war_guests()}
     advice = {
         1: "The crown is weak. Seek individual bargains and identify what local lords stand to lose.",
         2: "Consult the great lords about burdens beyond their accustomed obligations.",
@@ -33,11 +34,12 @@ def war_interests(c):
             4: "Check your liege's restrictions on both internal and external wars.",
         }.get(c.crown.get("liege"), "No specific restriction reported."),
         "powerful_direct_vassals": [
-            {"name": name, "council_seat": seats.get(cid)} for cid, name in c.magnates.items()
+            {"name": name, "council_seat": seats.get(cid), "guest": guests.get(cid)}
+            for cid, name in c.war_lords().items()
         ],
         "instruction": (
             "Let a seated magnate argue from their own lands, obligations and interests. "
-            "Others are absent. No absent voice, invented pledge or extra vote. "
+            "A lord without a seat or an invited guest role is absent. No absent voice, invented pledge or extra vote. "
             "Distinguish customary dues from voluntary assistance. No promise of extra coin or men. "
             "The council cannot establish legal permission for war. Never cite numbered authority levels."
         ),
