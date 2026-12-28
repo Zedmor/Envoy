@@ -2,6 +2,17 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Visiting another court in 0.10.2
+
+We ran a disposable Russian campaign in CK3 1.21.2 with debug mode and Envoy stories off. The test used temporary GUI controls to invoke CK3’s menu, option, send and departure actions. CK3 decided acceptance and handled travel. The controls are absent from the play profile.
+
+1. Count Victor asked to meet the Count of Buzău. The score was [**+22** for inviting him](images/meeting-invite-ru.png) and [**+42** for offering to visit](images/meeting-visit-ru.png). Clearing both options in the test disabled Send.
+2. The count agreed to receive Victor. CK3 opened the [travel planner](images/meeting-planner-ru.png), started a regency on departure and paused at the meeting on 26 October 1066. Only the two counts were present. The [homecoming event](images/meeting-home-ru.png) recorded 33 days and five baronies. The return produced no second meeting.
+3. The same count accepted a return invitation and arrived on 27 December. Victor could [invite four more people](images/meeting-listeners-ru.png) at home. The screenshot shows the updated chat rendered in CK3 from that arrival record after the campaign had advanced.
+4. Each visit applied one scripted +1 opinion change. The count’s opinion went from +30 to +31 to +32. A third dispatch after he left had no effect. The test used the actual chat controller and scripted reactions without generating dialogue.
+
+The [observer test](../lab/journey.py) also ran both trips in reverse order, verified both travellers returned home and replayed an arrival after separation. Exactly two meetings opened. Both legs of the test letter took three game days.
+
 ## Powerful vassals in 0.10.1
 
 In the 1066 French test, the three strongest powerful vassals already held council seats. Selecting guests after excluding seated members brought in the Duke of Aquitaine and the Count of Auvergne. Five councillors voted. The two guests spoke first.

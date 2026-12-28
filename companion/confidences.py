@@ -14,6 +14,7 @@ LEVERAGE = {
 }
 # The game's own interaction checks and descriptions remain authoritative.
 INTERACTIONS = {
+    "envoy_meet_interaction": ("Request a meeting", "Попросить о встрече"),
     "sway_interaction": ("Sway", "Склонить к себе"),
     "befriend_interaction": ("Befriend", "Подружиться"),
     "gift_interaction": ("Send gift", "Послать подарок"),

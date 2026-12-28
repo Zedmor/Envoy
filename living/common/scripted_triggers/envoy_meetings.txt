@@ -24,8 +24,23 @@ envoy_has_war_seat = {
     }
 }
 
+# At the scheduled stop the traveller still has a live return leg. Only the
+# invited pair may use this exception, for the day of their actual arrival.
+envoy_meeting_player_ready = {
+    is_landed = yes
+    OR = {
+        is_available_adult = yes
+        AND = {
+            exists = var:envoy_visiting
+            exists = var:envoy_meeting_guest
+            var:envoy_visiting = var:envoy_meeting_guest
+            is_available_travelling_adult = yes
+        }
+    }
+}
+
 envoy_present_guest = {
-    is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no
+    is_ai = yes is_adult = yes is_available_allow_travelling = yes
     is_at_same_location = scope:envoy_host
     NOT = { is_at_war_with = scope:envoy_host }
 }

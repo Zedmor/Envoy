@@ -59,7 +59,9 @@ Offensive war uses a different route. The declaration window checks the defender
 
 ## Meetings, letters and information
 
-[Character interactions](../living/common/character_interactions/envoy_audience.txt) distinguish an invitation from a letter. CK3 scores the invitation and handles travel. A hidden arrival callback checks the host and the original visitor. [Attendance](../living/common/scripted_effects/envoy_meetings.txt) is computed from the invited person, councillors and up to five other pinned candidates. Characters may appear under several offices. Identity determines whether someone has already been counted.
+[Character interactions](../living/common/character_interactions/envoy_audience.txt) distinguish an invitation from a letter. CK3 scores the selected direction of travel. The on-accept effect rechecks eligibility before starting a native round trip. Local meetings skip travel. The player’s own journey opens the travel planner. Only the outbound destination can trigger an [arrival callback](../living/events/envoy_post.txt).
+
+The player owns the conversation in both directions. The saved scope `envoy_host` always refers to that player and `envoy_visitor` to the other speaker. At a stop on the player’s route, CK3 still considers the player travelling. The one-day `envoy_visiting` reference allows [attendance](../living/common/scripted_effects/envoy_meetings.txt) and opinion receipts for that specific encounter. The stationary host must still be available. The additional listeners are nearby councillors and up to five pinned candidates. Character identity prevents a single speaker appearing twice.
 
 The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well.
 

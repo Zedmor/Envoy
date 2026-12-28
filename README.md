@@ -6,13 +6,13 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.10.1 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.10.2 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
 ![The countess, steward and priest discuss a survey in the native meeting. The steward can take it to a vote.](docs/images/meeting-ru.png)
 
-**Try a meeting.** Right-click a character and choose **Request a meeting**. A guest can refuse or need time to travel. Talk privately, or add willing people nearby in the same chat. Ask what they would do about your rents. If a councillor offers a plan, use **To council** to debate the terms.
+**Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or add willing people nearby. If a councillor offers a plan, use **To council** to debate the terms.
 
 **Write instead.** Right-click **Write privately** and advance the game. A courier travels both ways. The reply arrives in the **Inbox**.
 

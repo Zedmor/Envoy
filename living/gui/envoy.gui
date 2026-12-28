@@ -5,6 +5,32 @@ widget = {
     size = { 150 36 }
     allow_outside = yes
     visible = "[GetPlayer.IsValid]"
+    # The traveller can leave on the next tick. Pause at most once per visit,
+    # even if the player resumes before the one-day audience expires.
+    widget = {
+        state = {
+            name = "envoy_stop_on_arrival"
+            trigger_when = "[And(And(GetPlayer.MakeScope.Var('envoy_meeting_guest').IsSet,Not(GetVariableSystem.Exists('envoy_arrival_seen'))),Not(Or(IsManuallyPaused,IsPausedByEvent)))]"
+            on_start = "[GetVariableSystem.Set('envoy_arrival_seen','yes')]"
+            on_start = "[OnPause]"
+            duration = 0.05
+            alpha = 1
+        }
+        state = {
+            name = "envoy_arrived_while_paused"
+            trigger_when = "[And(And(GetPlayer.MakeScope.Var('envoy_meeting_guest').IsSet,Not(GetVariableSystem.Exists('envoy_arrival_seen'))),IsManuallyPaused)]"
+            on_start = "[GetVariableSystem.Set('envoy_arrival_seen','yes')]"
+            duration = 0.05
+            alpha = 1
+        }
+        state = {
+            name = "envoy_leave_meeting"
+            trigger_when = "[And(GetVariableSystem.Exists('envoy_arrival_seen'),Not(GetPlayer.MakeScope.Var('envoy_meeting_guest').IsSet))]"
+            on_start = "[GetVariableSystem.Clear('envoy_arrival_seen')]"
+            duration = 0.05
+            alpha = 1
+        }
+    }
     # CK3 finishes applying starting county values after the lobby on-action.
     state = {
         name = "opening"

@@ -25,9 +25,22 @@ Choose **English** or **Russian** in CK3 settings. The chamber, petitions and ne
 
 ## Meet in person or write a letter
 
-**Request a meeting** / **Попросить о встрече** appears when you right-click a living AI character. CK3 checks availability, diplomatic range and hostility. Opinion, friendship, rivalry, marriage, shyness, distance and differences in rank can affect the answer. Advance the game for the invitation and any journey. The visitor must reach the host. A missed meeting creates no conversation.
+As a landed ruler, right-click a living AI character. **Write privately** / **Написать лично** appears under Diplomacy / Дипломатия. **Request a meeting** / **Попросить о встрече** appears under Personal / Личные. In a private conversation, open **Actions & intrigue** / **Действия и интриги** to request a meeting.
 
-Pause on arrival. Your guest is the first listener. Use **+** on the right to add willing local councillors or pinned guests, and **−** to remove them before speaking. Pin people before the meeting. Envoy lists up to five eligible additional pinned characters and permits eight listeners total. The invitation lasts one game day. Check the names above the composer. Each group has its own history and draft. A one-to-one meeting shares that person's private history. A silent listener can still form an opinion.
+![The two Envoy actions at the top of their categories in CK3's character menu](images/meeting-menu-ru.png)
+
+CK3 checks that both of you are available adults, within diplomatic range and at peace with one another. Opinion, friendship, rivalry, marriage, shyness and rank affect acceptance. Advance time for their answer.
+
+If you are already together, agreement opens the meeting locally. If you are apart, compare the two choices before sending.
+
+| Choice | What happens if they accept |
+|---|---|
+| [**Invite them to me** / **Пригласить к себе**](images/meeting-invite-ru.png) | They travel to your current location. Stay there to receive them. Time away from their court costs 20 points of acceptance. |
+| [**I’ll travel to them** / **Поехать в гости**](images/meeting-visit-ru.png) | CK3 opens the [travel planner](images/meeting-planner-ru.png). Review your route, costs and danger, then depart or cancel. You take on the journey, removing the guest’s travel penalty. Your realm may need a regent. |
+
+Both journeys include a return home. The meeting can open only when both characters are together. If the other person moves away, becomes unavailable or goes to war with you before arrival, the visit can fail. Choosing **Write privately** remains an option when you cannot meet.
+
+Envoy pauses on arrival. Keep the game paused while you talk. Your contact is the first listener. Use **+** on the right to add willing local councillors or pinned guests, and **−** to remove them before speaking. Pin people before the meeting. Envoy lists up to five eligible additional pinned characters and permits eight listeners total. The meeting lasts one game day. Check the names above the composer. Each group has its own history and draft. A one-to-one meeting shares that person's private history. A silent listener can still form an opinion.
 
 Try asking your spouse which tutor would suit a child, or ask the steward why rents are low. In ordinary Codex conversations, the speaker can check family, available tutors, nearby rulers, possible matches, finances or earlier exchanges. A brief status appears during live enquiries. Access depends on who is present. An outsider cannot look up household accounts. A potential match still needs a legal marriage proposal in CK3.
 

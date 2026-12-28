@@ -103,6 +103,23 @@ class Conversations(unittest.TestCase):
         self.assertNotIn("room_meeting", Panel(a).build())
         self.assertEqual(a.input.text, "")
 
+    def test_visit_only_offers_local_listeners_when_available(self):
+        a, c = self.a, self.c
+        c.traveller = "visitor"
+        c.people["steward"]["name"] = "Guillaume (Évreux)"
+        panel = Panel(a).build()
+        self.assertIn("Your guest has arrived", panel)
+        self.assertIn("Choose who joins", panel)
+        self.assertIn('raw_text = "+ Guillaume"', panel)
+        self.assertIn('raw_tooltip = "+ Guillaume (Évreux)', panel)
+        c.traveller = "player"
+        c.here = {"visitor"}
+        panel = Panel(a).build()
+        self.assertIn("You have arrived", panel)
+        self.assertIn("You are alone together", panel)
+        self.assertNotIn("Choose who joins", panel)
+        self.assertNotIn("to invite others", panel)
+
     def test_sponsor_to_ballot_no_transcript_no_automatic_payment(self):
         a, c = self.a, self.c
         self.model.return_value = words("spouse", "steward", offer="steward")
@@ -112,6 +129,8 @@ class Conversations(unittest.TestCase):
         self.assertEqual(a.offer, ("meeting", "steward"))
         inbox = self.profile / "run/envoy_inbox.txt"
         self.assertIn("envoy_willing_listener", inbox.read_text())
+        self.assertIn("envoy_meeting_player_ready = yes", inbox.read_text())
+        self.assertIn("var:envoy_meeting_guest = var:envoy_spouse", inbox.read_text())
         seq = str(a.pending[0])
         for r in c.members("meeting"):
             a.receive("REACTION", [seq, r, "1", "6"])
@@ -133,6 +152,21 @@ class Conversations(unittest.TestCase):
         self.assertNotIn("envoy_sign =", inbox.read_text())
         a.dispatch("confirm", "")
         self.assertIn("envoy_sign =", inbox.read_text())
+
+    def test_visitor_direction_follows_the_person_even_if_they_also_hold_an_office(self):
+        c = self.c
+        self.model.return_value = words("spouse")
+        for traveller, sender, receiver in (
+            ("player", c.player, "Matilda"),
+            ("visitor", "Matilda", c.player),
+        ):
+            c.add("TRAVELLER", [traveller])
+            audience(c, "meeting", "How are you?", [], {})
+            data = json.loads(self.model.call_args.args[0].splitlines()[-1])
+            self.assertEqual(data["visit"], {"travelled_here": sender, "receiving_them": receiver})
+            audience(c, "spouse", "By letter", [], {}, letter=True)
+            data = json.loads(self.model.call_args.args[0].splitlines()[-1])
+            self.assertNotIn("visit", data)
 
     def test_no_guest_vote_no_unheard_offer(self):
         c = self.c

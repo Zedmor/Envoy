@@ -86,6 +86,7 @@ class Court:
     leverage: dict = field(default_factory=dict)
 
     here: set = field(default_factory=set)
+    traveller: str = ""
     invited: set = field(default_factory=set)
     routes: dict = field(default_factory=dict)
     crown: dict = field(default_factory=dict)
@@ -185,6 +186,8 @@ class Court:
             self.crown[values[0]] = int(values[1])
         elif kind == "MAGNATE" and len(values) == 2 and len(self.magnates) < 3:
             self.magnates[token(values[0])] = values[1]
+        elif kind == "TRAVELLER" and values in (["player"], ["visitor"]) and "visitor" in self.here:
+            self.traveller = values[0]
         elif kind == "HERE" and len(values) == 1 and values[0] in self.people:
             self.here.add(values[0])
         elif (
@@ -574,7 +577,7 @@ def send_reactions(
         present = court.members("meeting")
         if set(changes) != set(present):
             raise ValueError("The meeting changed.")
-        attendance = f"""is_available_adult = yes exists = var:envoy_meeting_guest
+        attendance = f"""envoy_meeting_player_ready = yes exists = var:envoy_meeting_guest
             var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
             f"exists = var:envoy_{r} var:envoy_{r} = {{ {'envoy_willing_listener' if i else 'envoy_present_guest'} = yes }}"
             for i, r in enumerate(present)

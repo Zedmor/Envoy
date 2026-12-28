@@ -1,7 +1,57 @@
+# The host scope always owns the Envoy conversation (the player). The visitor
+# scope is the invited character, even when they receive us at their residence.
+envoy_accept_meeting = {
+    if = {
+        limit = {
+            is_alive = yes is_ai = no is_landed = yes is_available_adult = yes
+            exists = scope:envoy_visitor
+            in_diplomatic_range = scope:envoy_visitor
+            scope:envoy_visitor = {
+                is_ai = yes is_available_adult = yes
+                NOT = { is_at_war_with = scope:envoy_host }
+            }
+        }
+        if = {
+            limit = { is_at_same_location = scope:envoy_visitor }
+            envoy_begin_meeting = yes
+        }
+        else_if = {
+            limit = { scope:envoy_visit_them = yes }
+            envoy_travel_to_guest = yes
+        }
+        else_if = {
+            limit = { scope:envoy_invite_here = yes }
+            scope:envoy_visitor = { envoy_travel_to_meeting = yes }
+            send_interface_toast = {
+                type = event_toast_effect_good title = envoy_meet_coming left_icon = scope:envoy_visitor
+            }
+        }
+        # A local audience cannot turn into a trip while awaiting a reply.
+        else = { envoy_missed_meeting = yes }
+    }
+    else = { envoy_missed_meeting = yes }
+}
+
+envoy_missed_meeting = {
+    send_interface_toast = { type = event_toast_effect_bad title = envoy_missed }
+}
+
 envoy_travel_to_meeting = {
     start_travel_plan = {
         destination = scope:envoy_host.location
+        return_trip = yes
+        on_arrival_destinations = all_but_last
         on_arrival_event = envoy_post.1
+    }
+}
+
+envoy_travel_to_guest = {
+    start_travel_plan = {
+        destination = scope:envoy_visitor.location
+        players_use_planner = yes
+        return_trip = yes
+        on_arrival_destinations = all_but_last
+        on_arrival_event = envoy_post.2
     }
 }
 
@@ -26,12 +76,20 @@ envoy_read_meeting = {
     save_scope_as = envoy_host
     if = {
         limit = {
-            is_available_adult = yes
+            envoy_meeting_player_ready = yes
             exists = var:envoy_meeting_guest
             var:envoy_meeting_guest = { envoy_present_guest = yes }
         }
         var:envoy_meeting_guest = { envoy_participant = { ROLE = visitor } }
         debug_log = "ENVOY|HERE|visitor"
+        if = {
+            limit = { exists = var:envoy_visiting var:envoy_visiting = var:envoy_meeting_guest }
+            debug_log = "ENVOY|TRAVELLER|player"
+        }
+        else_if = {
+            limit = { var:envoy_meeting_guest = { is_travelling = yes } }
+            debug_log = "ENVOY|TRAVELLER|visitor"
+        }
         envoy_meeting_attendee = { ROLE = steward }
         envoy_meeting_attendee = { ROLE = marshal }
         envoy_meeting_attendee = { ROLE = chancellor }

@@ -434,6 +434,12 @@ def audience(
 
         data["lookup_rules"] = GUIDANCE
     if room == "meeting":
+        if c.traveller:
+            other = c.people[members[0]]["name"]
+            data["visit"] = {
+                "travelled_here": c.player if c.traveller == "player" else other,
+                "receiving_them": other if c.traveller == "player" else c.player,
+            }
         data["meeting_instructions"] = (
             "Face to face with exactly these guests. Everyone listed hears everything. In a group, let two or three relevant voices exchange short replies. "
             "Answer one another. If the ruler addresses one person, give them the floor. If asked for all opinions, let all speak. "

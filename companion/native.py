@@ -302,6 +302,8 @@ class Panel:
         full = literal(title)
         if action and action.startswith("room_") and action[5:] in self.c.people:
             title = full.split(" (", 1)[0].split(" of ", 1)[0]
+        elif hint == "attend":
+            title = full.split(" (", 1)[0]
         shown, _ = fitted(title, w - 20, 16, 12)
         rows = []
         if wrap and measure(full, 16) > w - 28:
@@ -542,6 +544,22 @@ class Panel:
                 rows.append(note(t("Waiting for the first speaker…", "Ждём ответа…"), "weak"))
             entries.append((c.date, rows[-max(3, (height - 42) // pitch) :], self.names))
         if not entries:
+            if meeting:
+                arrival = {
+                    "player": t("You have arrived", "Вы на месте"),
+                    "visitor": t("Your guest has arrived", "Гость прибыл"),
+                }.get(c.traveller, t("You have the floor", "Вам слово"))
+                invitation = (
+                    t(
+                        "Only those present can hear you. Use + on the right to invite others before speaking.",
+                        "Вас слышат только присутствующие. Чтобы позвать других до беседы, нажмите + справа.",
+                    )
+                    if len(c.available_guests()) > 1
+                    else t(
+                        "You are alone together. Keep the game paused while you talk.",
+                        "Вы наедине. Оставьте игру на паузе во время беседы.",
+                    )
+                )
             entries = [
                 (
                     c.date,
@@ -549,7 +567,7 @@ class Panel:
                         note(
                             t("What shall we discuss?", "Что будем обсуждать?")
                             if public
-                            else t("You have the floor", "Вам слово")
+                            else arrival
                             if meeting
                             else t("A private correspondence", "Личная переписка"),
                             "bold",
@@ -562,10 +580,7 @@ class Panel:
                                     "Напишите совету или внесите предложение. Для личной беседы выберите имя слева.",
                                 )
                                 if public
-                                else t(
-                                    "Only those listed as present hear you. Invite others on the right before you speak.",
-                                    "Вас слышат только присутствующие. До начала беседы можно позвать других из списка справа.",
-                                )
+                                else invitation
                                 if meeting
                                 else t(
                                     "Only this person receives your message. Your tone and words can change their opinion of you.",
@@ -1326,7 +1341,15 @@ class Panel:
                     row(
                         p["name"].split(" (", 1)[0],
                         "P",
-                        tip=p["name"] + " · " + t("Your invited guest", "Ваш собеседник"),
+                        tip=p["name"]
+                        + " · "
+                        + (
+                            t("You travelled to meet them", "Вы приехали на встречу")
+                            if c.traveller == "player"
+                            else t("They travelled to meet you", "Гость приехал на встречу с вами")
+                            if c.traveller == "visitor"
+                            else t("Meeting nearby", "Встреча поблизости")
+                        ),
                     )
                     if len(c.available_guests()) > 1:
                         row(t("Choose who joins", "Кого позвать"), "bold")

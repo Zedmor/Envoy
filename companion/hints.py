@@ -6,8 +6,8 @@ HINTS = {
         "Пригласить или исключить гостя. Новые слова услышат только выбранные люди. Для каждого состава сохраняются свои записи и черновик. До восьми слушателей.",
     ),
     "room_meeting": (
-        "Return to the current face-to-face conversation.",
-        "Вернуться к текущей личной встрече.",
+        "Return to the meeting. Keep the game paused while you talk. The visit lasts one game day.",
+        "Вернуться к личной встрече. Оставьте игру на паузе во время беседы. Встреча длится один игровой день.",
     ),
     "business": (
         "Return to offers, outstanding votes, active schemes or recent conversations. Unsealed offers expire on a fresh court report.",

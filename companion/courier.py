@@ -187,6 +187,7 @@ class Post:
         c.people = {role: p}
         p.pop("opinions_of_colleagues", None)
         c.here.clear()
+        c.traveller = ""
         c.invited.clear()
         c.routes = {role: c.routes[role]}
         c.business = ""

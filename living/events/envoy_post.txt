@@ -10,13 +10,32 @@ envoy_post.1 = {
                 limit = {
                     is_alive = yes is_ai = no is_landed = yes is_available_adult = yes
                     exists = scope:envoy_visitor
+                    root = scope:envoy_visitor
                     scope:envoy_visitor = { envoy_present_guest = yes }
                 }
                 envoy_begin_meeting = yes
             }
-            else = {
-                send_interface_toast = { type = event_toast_effect_bad title = envoy_missed }
-            }
+            else = { envoy_missed_meeting = yes }
         }
+    }
+}
+
+# The player has reached the other court. Preserve the native return route.
+envoy_post.2 = {
+    type = character_event
+    hidden = yes
+    immediate = {
+        if = {
+            limit = {
+                exists = scope:envoy_host
+                this = scope:envoy_host
+                is_ai = no is_landed = yes is_adult = yes is_available_allow_travelling = yes
+                exists = scope:envoy_visitor
+                scope:envoy_visitor = { is_available_adult = yes envoy_present_guest = yes }
+            }
+            set_variable = { name = envoy_visiting value = scope:envoy_visitor days = 1 }
+            envoy_begin_meeting = yes
+        }
+        else = { envoy_missed_meeting = yes }
     }
 }

@@ -1,10 +1,12 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from engine import batch, matrix
+from lab.journey import verify_journey
 from simulate import (
     GAME,
     Effects,
@@ -18,6 +20,47 @@ from simulate import (
 
 
 class Simulation(unittest.TestCase):
+    def test_reciprocal_trips_require_arrival_and_return_with_original_contact(self):
+        def encounter(day):
+            return (
+                f"ENVOY|BEGIN|meeting|126884|100{day}|101|Alex|{day} Jan 1100|10|120|2|1\n"
+                "ENVOY|PERSON|visitor|202|Sarah|5|5|60|1|2|3\nENVOY|HERE|visitor\n"
+                f"ENVOY|TRAVELLER|{'visitor' if day == 12 else 'player'}\nENVOY|END\n"
+            )
+
+        route = (
+            "ENVOYJOURNEY|departure|202\nENVOYJOURNEY|guest_left\n"
+            + encounter(12)
+            + "ENVOYJOURNEY|guest_returned\nENVOYJOURNEY|player_left\n"
+            + encounter(27)
+            + "ENVOYJOURNEY|player_returned\n"
+        )
+        mail = "".join(
+            f"ENVOYJOURNEY|probe|{day}\nENVOY|MAIL|126884|101|227|{phase}|303\n"
+            for day, phase in [
+                (0, "out"),
+                (3, "reading"),
+                (4, "reading"),
+                (8, "delivered"),
+                (9, "delivered"),
+            ]
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "debug.log"
+            log.write_text(mail + route)
+            verify_journey(log)
+            for invalid in (
+                route.replace("guest_left", "player_left"),
+                route.replace("player_returned", "lost"),
+                route.replace("visitor|202", "visitor|404", 1),
+                route.replace("TRAVELLER|player", "TRAVELLER|visitor"),
+                route.replace("ENVOY|HERE|visitor", "", 1),
+                route + encounter(28),
+            ):
+                log.write_text(mail + invalid)
+                with self.assertRaisesRegex(ValueError, "Expected two visits"):
+                    verify_journey(log)
+
     def test_generated_native_suite(self):
         text = batch({"example": "# a marker"}) + matrix()
         self.assertIn("# a marker", text)

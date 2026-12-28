@@ -40,6 +40,31 @@ envoy_meet_interaction = {
             NOT = { is_at_war_with = scope:actor }
         }
     }
+    can_send = {
+        custom_description = {
+            text = envoy_meet_choose
+            OR = {
+                scope:recipient = { is_at_same_location = scope:actor }
+                scope:envoy_invite_here = yes
+                scope:envoy_visit_them = yes
+            }
+        }
+    }
+    options_heading = envoy_meet_where
+    send_options_exclusive = yes
+    send_option = {
+        flag = envoy_invite_here
+        localization = envoy_invite_here
+        current_description = envoy_invite_here_desc
+        is_shown = { scope:recipient = { NOT = { is_at_same_location = scope:actor } } }
+        starts_enabled = { scope:recipient = { NOT = { is_at_same_location = scope:actor } } }
+    }
+    send_option = {
+        flag = envoy_visit_them
+        localization = envoy_visit_them
+        current_description = envoy_visit_them_desc
+        is_shown = { scope:recipient = { NOT = { is_at_same_location = scope:actor } } }
+    }
     ai_accept = {
         base = 12
         opinion_modifier = {
@@ -54,6 +79,7 @@ envoy_meet_interaction = {
         modifier = { add = 20 scope:recipient = { is_spouse_of = scope:actor } desc = envoy_meet_spouse }
         modifier = {
             add = -20
+            scope:envoy_invite_here = yes
             scope:recipient = { NOT = { is_at_same_location = scope:actor } }
             desc = envoy_meet_journey
         }
@@ -70,15 +96,12 @@ envoy_meet_interaction = {
     }
     on_accept = {
         scope:actor = { save_scope_as = envoy_host }
-        scope:recipient = {
-            save_scope_as = envoy_visitor
-            if = {
-                limit = { is_at_same_location = scope:actor }
-                scope:actor = { envoy_begin_meeting = yes }
-            }
-            else = {
-                envoy_travel_to_meeting = yes
-            }
-        }
+        scope:recipient = { save_scope_as = envoy_visitor }
+        scope:actor = { envoy_accept_meeting = yes }
+    }
+    on_decline = {
+        scope:actor = { send_interface_toast = {
+            type = event_toast_effect_bad title = envoy_meet_declined left_icon = scope:recipient
+        } }
     }
 }

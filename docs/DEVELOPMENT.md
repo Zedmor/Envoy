@@ -64,7 +64,7 @@ Use the [installed setup](INSTALL.md). Leave the normal play profile closed duri
 | `python3 simulate.py --control 35 --baseline 50 --months 12` | Read the installed rules and isolate control changes for a county. |
 | `python3 engine.py --no-stories` | Check meetings, live enquiries, courier acknowledgements, voting, war vassals and oath settlement with a pending petition carried into the default launch mode. |
 | `python3 engine.py --case control lab/control.txt` | Run the installed game with `-nographics`, a 1066 start, scripted checks and a temporary test hook. |
-| `python3 engine.py --journey` | Run one year on a separate observer profile. Verify that a distant visitor reaches the right host and that neither courier leg finishes before its third game day. |
+| `python3 engine.py --journey` | Run one year on a separate observer profile. Verify the invited guest’s round trip, a reciprocal visit to the same character, both returns, a missed encounter and both courier timers. |
 | `python3 engine.py --years 12 --timeout 600` | Audit quarterly reports in an isolated hands-off campaign. A stalled or incomplete run fails. |
 
 The headless runner uses the original executable. It checks game effects, including all 729 ballots, and cannot show a GUI. Prefer grouping cases in one process. `--jobs 2` is available for separate test worlds if the memory checks allow it. A hands-off test substitutes the observed ruler for some player checks in its own profile. The ruler remains under game AI control.

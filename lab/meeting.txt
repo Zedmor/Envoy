@@ -1,22 +1,28 @@
 save_scope_as = envoy_host
 primary_spouse ?= {
     if = {
-        limit = { envoy_present_guest = yes }
+        limit = { is_available_adult = yes envoy_present_guest = yes }
         save_scope_as = envoy_visitor
     }
 }
 if = {
     limit = { NOT = { exists = scope:envoy_visitor } }
     random_courtier = {
-        limit = { envoy_present_guest = yes }
+        limit = { is_available_adult = yes envoy_present_guest = yes }
         save_scope_as = envoy_visitor
     }
 }
 if = {
     limit = { exists = scope:envoy_visitor }
-    envoy_begin_meeting = yes
+    save_scope_value_as = { name = envoy_invite_here value = no }
+    save_scope_value_as = { name = envoy_visit_them value = no }
+    envoy_accept_meeting = yes
     if = {
-        limit = { exists = var:envoy_visitor var:envoy_visitor = scope:envoy_visitor }
+        limit = {
+            exists = var:envoy_visitor var:envoy_visitor = scope:envoy_visitor
+            NOT = { exists = current_travel_plan }
+            scope:envoy_visitor = { NOT = { exists = current_travel_plan } }
+        }
         debug_log = "ENVOYTEST|PASS|meeting"
     }
 }

@@ -274,6 +274,8 @@ class Sessions(unittest.TestCase):
         self.assertIn("Weak hook", actions)
         self.assertNotIn("unseen_plot", actions)
         self.assertNotIn("SendPlayerInteraction", actions)
+        self.assertIn("Character.OpenPlayerInteraction('envoy_meet_interaction')", actions)
+        self.assertIn("Character.IsPlayerInteractionValid('envoy_meet_interaction')", actions)
         self.assertIn("GetPlayerInteractionTooltip('sway_interaction')", actions)
         self.assertIn("Character.OpenPlayerInteraction('sway_interaction')", actions)
         self.assertIn("EqualTo_uint32(Character.GetID,'(uint32)1007')", actions)

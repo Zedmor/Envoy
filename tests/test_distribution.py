@@ -65,3 +65,31 @@ class Distribution(unittest.TestCase):
         self.assertLess(text.index("ENVOY|PLOT|forming"), decay)
         self.assertLess(text.index("ENVOY|OPPOSITION|"), decay)
         self.assertLess(text.rindex("var:envoy_grudge >= 5"), decay)
+
+    def test_meeting_requires_consent_in_both_directions(self):
+        common = ROOT / "living/common"
+        menu = (common / "character_interactions/envoy_audience.txt").read_text(encoding="utf-8-sig")
+        letter, meeting = menu.split("envoy_meet_interaction = {")
+        self.assertIn("envoy_open_letter = yes", letter)
+        self.assertIn("auto_accept = no", meeting)
+        self.assertIn("use_diplomatic_range = yes", meeting)
+        self.assertIn("send_options_exclusive = yes", meeting)
+        self.assertEqual(meeting.count("send_option = {"), 2)
+        options, acceptance = meeting.split("ai_accept = {")
+        sending = options.split("can_send = {")[1].split("options_heading")[0]
+        self.assertIn("is_at_same_location = scope:actor", sending)
+        for direction in ("envoy_invite_here", "envoy_visit_them"):
+            self.assertIn("flag = " + direction, options)
+            self.assertIn("scope:" + direction + " = yes", sending)
+        self.assertIn("scope:envoy_invite_here = yes", acceptance)
+        accepted, declined = acceptance.split("on_decline = {")
+        self.assertIn("envoy_accept_meeting = yes", accepted.split("on_accept = {")[1])
+        self.assertNotIn("envoy_accept_meeting", declined)
+        travel = (common / "scripted_effects/envoy_meetings.txt").read_text(encoding="utf-8-sig")
+        self.assertEqual(travel.count("start_travel_plan = {"), 2)
+        self.assertEqual(travel.count("return_trip = yes"), 2)
+        self.assertEqual(travel.count("on_arrival_destinations = all_but_last"), 2)
+        self.assertIn("players_use_planner = yes", travel)
+        self.assertIn("destination = scope:envoy_host.location", travel)
+        self.assertIn("destination = scope:envoy_visitor.location", travel)
+        self.assertNotIn("set_location", travel)
