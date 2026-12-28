@@ -1,4 +1,4 @@
-"""Read only final-answer text deltas from an ephemeral Codex app-server turn."""
+"""Select one dialogue provider for this session. Preview only in-character text."""
 
 import json
 import os
@@ -8,6 +8,7 @@ import threading
 from pathlib import Path
 
 MODEL = "gpt-6.3-astra"
+ENGINES = ("codex", "claude")
 
 
 # Only render dialogue in the two known schemas. Never preview a vote, a
@@ -46,20 +47,34 @@ def dialogue(raw, members):
 
 
 class Preview:
-    def __init__(self, court, room):
+    def __init__(self, court, room, engine="codex"):
+        if engine not in ENGINES:
+            raise ValueError("Unknown dialogue engine.")
+        self.engine = engine
         self.identity = (court.campaign, court.ticket, court.player_id, room)
         self.members = court.members(room)
         self.latest = ""
-        self.process = None
+        self.abort = None
         self.cancelled = False
 
     def __call__(self, prompt, shape):
-        return request(prompt, shape, self.update, self)
+        if self.cancelled:
+            raise RuntimeError("The audience ended.")
+        if self.engine == "claude":
+            import claude_api
+
+            result = claude_api.request(prompt, shape, self)
+        else:
+            result = request(prompt, shape, self.update, self)
+        if self.cancelled:
+            raise RuntimeError("The audience ended.")
+        return result
 
     def cancel(self):
         self.cancelled = True
-        if self.process is not None and self.process.poll() is None:
-            self.process.kill()
+        abort = self.abort
+        if abort:
+            abort()
 
     def update(self, raw):
         # Only the worker writes this reference. The UI reads one immutable
@@ -67,7 +82,7 @@ class Preview:
         self.latest = raw
 
     def read(self, court, room):
-        if (court.campaign, court.ticket, court.player_id, room) != self.identity:
+        if self.cancelled or (court.campaign, court.ticket, court.player_id, room) != self.identity:
             return []
         return dialogue(self.latest, self.members)
 
@@ -103,7 +118,7 @@ def run_server():
         "-c",
         'sandbox_mode="read-only"',
     ]
-    for name in ("OPENAI_API_KEY", "CODEX_API_KEY"):
+    for name in ("OPENAI_API_KEY", "CODEX_API_KEY", "ANTHROPIC_API_KEY"):
         os.environ.pop(name, None)
     os.chdir("/tmp")
     os.execv(cmd[0], cmd)
@@ -123,10 +138,11 @@ def request(prompt, shape, progress, preview=None):
         text=True,
         encoding="utf-8",
         errors="replace",
+        env={k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"},
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
     ) as proc:
         if preview:
-            preview.process = proc
+            preview.abort = proc.kill
             if preview.cancelled:
                 proc.kill()
                 raise RuntimeError("The audience ended.")
@@ -136,6 +152,8 @@ def request(prompt, shape, progress, preview=None):
             return exchange(proc, prompt, shape, progress)
         finally:
             watchdog.cancel()
+            if preview:
+                preview.abort = None
             proc.stdin.close()
             try:
                 proc.wait(timeout=1)
@@ -148,7 +166,7 @@ def exchange(proc, prompt, shape, progress):
         proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
         proc.stdin.flush()
 
-    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.4"}})
+    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.5"}})
     thread = turn = None
     body = ""
     item = None

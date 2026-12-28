@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Player guide](PLAY.md) · [Development](DEVELOPMENT.md)
 
-The game owns the court, money, relationships and decisions. A hidden Windows Python process turns selected game reports into dialogue and renders the reply inside CK3. It runs the model client through WSL. The player only interacts with CK3.
+The game owns the court, money, relationships and decisions. A hidden Windows Python process turns selected game reports into dialogue and renders the reply inside CK3. The selected engine runs through Codex in WSL or the Anthropic Messages API from Windows. The player only interacts with CK3.
 
 ## Follow one letter through the system
 
@@ -11,7 +11,7 @@ sequenceDiagram
     actor Player
     participant Game as CK3
     participant Bridge as Windows controller
-    participant Agent as Codex in WSL
+    participant Agent as Selected dialogue engine
     participant DB as Local chronicle
     Player->>Game: Consult council
     Game-->>Bridge: CASE and current court ticket via debug.log
@@ -45,7 +45,7 @@ The first hearing costs one model turn. A persuasion or intimidation round costs
 | [app.py](../companion/app.py) and [native.py](../companion/native.py) | Run the session, private audiences and formal votes. Render the chamber, writing controls and event hearings. The native controller uses a Tcl event loop. |
 | [envoy_letters.txt](../living/common/scripted_effects/envoy_letters.txt) and [confidences.py](../companion/confidences.py) | Select recent contacts, report known facts, decide who can be consulted and list permitted native interaction dialogs. |
 | [annotations.py](../companion/annotations.py) and [hints.py](../companion/hints.py) | Resolve names against a recorded roster, match bilingual resource terms and supply hover help. |
-| [council.py](../companion/council.py) and [stream.py](../companion/stream.py) | Build prompts, define schemas, run a Codex turn, expose speech fragments, validate the result and store witnessed history. |
+| [council.py](../companion/council.py) and [stream.py](../companion/stream.py) | Build prompts, define schemas, run a dialogue turn, expose speech fragments, validate the result and store witnessed history. |
 | [politics.py](../companion/politics.py) | Calculate political interests, blocs, skill checks, party-specific knowledge, majority and response effects. |
 | [deliberation.py](../companion/deliberation.py) and [rulings.py](../companion/rulings.py) | Track an event independently of a formal motion. Forecast each choice, write guarded effects and match the game's response. |
 
@@ -83,12 +83,18 @@ The play and visual lab launchers use `-filewatcher` with debug mode off. On CK3
 
 ## Privacy and boundaries
 
-**What goes to Codex.** Each generated turn can include what you typed, the date, ruler and realm reports, the people present, their political and personal details, eligible proposals and relevant memories. Consulting an event adds its visible text and replies. The bridge selects data from reports. It does not upload a save file. Avoid putting unrelated personal information into dialogue.
+**What goes to the selected provider.** Each generated turn can include what you typed, the date, ruler and realm reports, the people present, their political and personal details, eligible proposals and relevant memories. Consulting an event adds its visible text and replies. The bridge selects data from reports. It does not upload a save file. Avoid putting unrelated personal information into dialogue.
 
 **Who knows what.** The local chronicle separates campaigns, player characters and private channels by character identity. A private audience can recall council sessions its participants witnessed. A full council prompt excludes private exchanges. Up to ten recent eligible records and two older witnessed commitments, threats or decisions can enter a prompt. A private commitment can constrain a council ballot without disclosing the private transcript.
 
 **Where it stays.** The profile contains plain-text dialogue in `audiences.sqlite3`, debug logs and generated panel files. Keep the entire profile private. The launcher clears live panels at startup and the controller clears them on a normal exit. SQLite history lives outside a CK3 save, so loading an earlier save of the same campaign can preserve later dialogue. Back up both together. A different player character gets a separate history.
 
-**How the model runs.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
+**Codex by default.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
+
+**Optional Claude engine.** The separate launcher selects Claude for the whole session. [launch.py](../companion/launch.py) removes the Anthropic API key from the game's launch environment and passes it only to the selected companion. A masked prompt accepts a session key when the Windows environment does not supply one. Envoy never writes the key to a file. The launcher keeps the companion environment in memory to support restarts. No Claude Code credentials are read.
+
+[claude_api.py](../companion/claude_api.py) sends the selected context over HTTPS directly to the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with a fixed model, no tools and the same structured reply fields. It removes the unsupported array upper bound from the [wire schema](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules) and retains the local speech count check. Only text deltas enter the preview. A reply requires the expected model, a complete stream, a normal end of turn and the expected field structure. The same political validation and CK3 guards apply to both providers.
+
+**Changing engines.** Exit the game and choose the other launcher. There is no automatic fallback or cross-provider retry. Both launchers use the same chronicle. A new provider can therefore receive earlier relevant exchanges that the current participants witnessed. A separate campaign has a separate history.
 
 **What the model can decide.** The model writes character speech and constrained votes, reactions and offers. Ruler and listener traits, office, culture, date, known facts, commitments and political rules shape each response. Period dialogue is an interpretation and can include mistakes. Generated prose never becomes executable script. Only known actions and checked values can enter generated effects. The HUD can run local scripts with debug mode off. Treat the checkout and profile as trusted code and avoid untrusted overrides.

@@ -304,7 +304,9 @@ class Chamber:
             self.stats.append((k, v))
         self.frame(root, BRASS, height=1)
         bottom = self.frame(root, INK, "bottom", padx=17, pady=6)
-        self.label(bottom, "CODEX    /    ASTRA  6.3", DIM, 11, "bold").pack(side="right")
+        self.label(
+            bottom, "Claude Sonnet 5.6" if self.engine == "claude" else "Codex · Astra 6.3", DIM, 11, "bold"
+        ).pack(side="right")
         self.status = self.label(bottom, "", SEA, 12, wraplength=780)
         self.status.pack(side="left")
         side = self.frame(root, PANEL, "left", "y", width=223)

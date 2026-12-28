@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.9.4 playtest** · Tested on Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.9.5 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -46,11 +46,18 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 ## Before installing
 
-This is a source playtest for **Windows and WSL Ubuntu**. It needs a local CK3 installation, Python on both sides, and a ChatGPT sign-in through Codex with access to **gpt-6.3-astra**. Model availability depends on your account. There is no provider fallback. The project is free. AI turns use your own subscription allowance.
+This source playtest needs **Windows and WSL Ubuntu**, a local CK3 installation and Python on both sides. [Choose your dialogue engine at launch](docs/INSTALL.md#choose-your-engine). The mod is free. Requests use your own account.
+
+| Launcher | Engine | Access |
+| --- | --- | --- |
+| Play Envoy | Codex · GPT-6.3 Astra (default) | ChatGPT sign-in through Codex in WSL |
+| Play Envoy - Claude | Claude Sonnet 5.6 (experimental) | Your own Anthropic API key, billed separately |
+
+The same engine handles letters, votes and hearings until you exit. Envoy never retries on a different provider. We tested Astra live and Claude with simulated API responses in CK3. Live Anthropic access remains unverified.
 
 Envoy runs with **debug mode off** in a separate game profile. The launcher enables CK3's file watcher for live council updates. The mod changes the checksum. Start a fresh non-Ironman campaign. Keep your normal campaigns in their original profile.
 
-A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to Codex. Game files and login credentials stay out of this repository. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
+A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to your chosen provider. Both launchers use the same local campaign history. That includes earlier exchanges generated with the other engine. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
 
 ### Quick start for an existing setup
 
@@ -71,4 +78,4 @@ See [future gameplay ideas](IDEAS.md) and the [automated checks](.github/workflo
 
 The [illustrated case study](docs/PLAYTEST.md) shows a real test campaign, including accelerated seasonal checks. [Development notes](docs/DEVELOPMENT.md) explain which tests run without a game or model. [Distribution notes](docs/PUBLISHING.md) explain the source release and Workshop considerations.
 
-Envoy is an independent fan project. Crusader Kings III and its game content belong to their respective owners. Paradox Interactive and OpenAI do not sponsor or endorse this project. The installer builds the required overrides locally. No game installation, DLC or Codex subscription is included.
+Envoy is an independent fan project. Crusader Kings III and its game content belong to their respective owners. Paradox Interactive, OpenAI and Anthropic do not sponsor or endorse this project. The installer builds the required overrides locally. No game installation, DLC, subscription or API credit is included.

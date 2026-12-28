@@ -8,7 +8,7 @@
 
 ## Speak to your court
 
-1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for Codex. Leave your normal Steam campaigns in their original profile.
+1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for your [chosen dialogue engine](INSTALL.md#choose-your-engine). Leave your normal Steam campaigns in their original profile.
 2. Play a landed ruler and pause the game. Use **Call council** / **Малый совет** at the top of the screen to open or resume the chamber. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
 3. Choose **Full council** / **Общий совет** or a name on the left. To write to another living AI character, use **Find a character** / **Найти персонажа**, inspect their sheet and choose **Send a private message** / **Личное письмо**. The diplomacy menu also offers **Write privately** where available. Formal agreements have their own eligibility rules.
 4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Switching rooms keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
@@ -48,8 +48,8 @@ A question mark beside a vote means you heard it in private. A councillor who re
 
 ## Consult the council before replying
 
-1. Pause when a letter or character event arrives. Click **Consult council** / **Спросить совет** above the upper-right corner of the event. Ignoring the button uses no Codex allowance.
-2. The council sees the event description, the signature on a letter and the available replies. Each seated member can recommend a reply or abstain. Watch the discussion as it streams. The tally appears after the complete round passes validation. This reading uses one Codex request and carries no opinion cost.
+1. Pause when a letter or character event arrives. Click **Consult council** / **Спросить совет** above the upper-right corner of the event. Ignoring the button uses no model allowance.
+2. The council sees the event description, the signature on a letter and the available replies. Each seated member can recommend a reply or abstain. Watch the discussion as it streams. The tally appears after the complete round passes validation. This reading uses one model request and carries no opinion cost.
 3. Optionally select a reply in the hearing. Selecting it just highlights your position. Choose **Persuade** / **Убедить** to appeal to goodwill and rights, or **Intimidate** / **Запугать** to warn dissenters. This starts one more round. Expect a change of 1–2 opinion per councillor for a year and lasting effects on political memory. Threats can win support while increasing fear and grievances. The council records the argument separately from the ruling.
 4. Use **Back to event** / **К событию** and check CK3's own effect tooltips before giving your answer there. You can choose a minority reply. Read the relationship forecast first. The hearing cannot sign an agreement or click the reply for you. Opening the same hearing again in the same session restores it while the event and court stay unchanged.
 
@@ -100,14 +100,14 @@ After any response, further petitions wait at least 60 days. After a hearing or 
 
 *Three ayes out of six fall short of a majority. A private appeal could change the next ballot.*
 
-The chamber also refreshes on entry, quarterly, after signing and in a new audience. Pausing keeps its facts stable while Astra responds. Closing the panel leaves CK3 running. You can reopen the same debate from the top bar.
+The chamber also refreshes on entry, quarterly, after signing and in a new audience. Pausing keeps its facts stable while a reply is being generated. Closing the panel leaves CK3 running. You can reopen the same debate from the top bar.
 
 ### What reaches your table
 
 - A councillor with a serious grievance or a place in the opposition can request **public amends**. The petitioner must accept and the council must give a majority. You cannot compel forgiveness by overruling them. Supporters lose up to eight grievance and two fear, gain three trust and one respect, and leave the opposition. Dissenters keep their position. The six-month cooldown begins when you apologise.
 - An organised challenge requires at least two participants to carry their grievances into the following season. Grievances normally fade by one each quarter. Vengeful councillors cool more slowly. Opponents can accept amends even when they routinely resist other measures.
 - After grievances, the agenda prioritises a wartime muster, a free truce, paid peace, a watch in a weak county and a survey for a poor court, subject to eligibility. Paid peace can be negotiated directly at 15 gold. A foreign petition for payment needs at least 30 gold in your treasury. Hearing the delegation through CK3 gives six months free of new foreign petitions. Ordinary private diplomacy stays available.
-- CK3 checks the agenda after loading, each quarter, when your realm is attacked, after a council-authorised declaration and on an automatic chamber update. No Codex call is made for showing, deferring or refusing a petition. Text generation begins when you hear a case, speak, give the floor, request a vote or call a war council. Optional war and debt hearings are separate. CK3 displays the conversation, votes and the consequences you authorise.
+- CK3 checks the agenda after loading, each quarter, when your realm is attacked, after a council-authorised declaration and on an automatic chamber update. No model call is made for showing, deferring or refusing a petition. Text generation begins when you hear a case, speak, give the floor, request a vote or call a war council. Optional war and debt hearings are separate. CK3 displays the conversation, votes and the consequences you authorise.
 
 ## Council politics
 
@@ -119,7 +119,7 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 4. More than half of those present must support the war. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
 5. Changing the defender, cause, selected title, hook or council can require a new hearing. Keep the game paused. A fresh court dispatch clears the mandate, which otherwise lasts up to 30 days. Reopening the window requires another request. Closing it without declaring incurs no war penalty. CK3 may process the war consequences on the next day.
 
-The war gate covers the ordinary landed player's declaration window, including its confirmation shortcut. Defensive wars, AI declarations, faction ultimatums, script-generated wars, unlanded play and unrelated vanilla decisions remain outside it. CK3 still checks legal causes, costs and eligibility. This requires the hidden process, your Codex sign-in and at least one eligible voter. The launcher attempts to restore a stopped process. Reopen a hearing if needed. Older requests in the log never start paid interactions on their own.
+The war gate covers the ordinary landed player's declaration window, including its confirmation shortcut. Defensive wars, AI declarations, faction ultimatums, script-generated wars, unlanded play and unrelated vanilla decisions remain outside it. CK3 still checks legal causes, costs and eligibility. This requires the hidden process, working access to your selected engine and at least one eligible voter. The launcher attempts to restore a stopped process. Reopen a hearing if needed. Older requests in the log never start paid interactions on their own.
 
 ### Political choices
 
@@ -153,4 +153,4 @@ The court checks eligibility before discussion and again when you sign. A signed
 
 Smarter Kingdoms reviews the liege, strongest eligible direct vassal, fellow vassal and neighboring sovereign of the top realm. War or debt prompts defense. Low funds or income prompt rebuilding. A bold or ambitious lord who dislikes a liege can challenge them. Others consolidate. These plans adjust building priorities, independence, claimant and liberty faction scores, defensive marriage interest and defensive war objectives. CK3 makes the final decisions. Distant rulers continue using ordinary AI. The selected ruler's plan also informs their own conversation.
 
-Nearby AI rulers review public works every quarter. They need at least 30 gold, a relevant councillor with opinion of at least −10, and no current programme. War favors musters. Rebuilding favors a survey. Consolidation favors a watch where baseline control is below 45. They pay the same five gold and accept the same costs. Their decrees inform subsequent audiences. These background choices use CK3 rules and consume no Codex requests. One model call simulates the different voices in each conversation or vote.
+Nearby AI rulers review public works every quarter. They need at least 30 gold, a relevant councillor with opinion of at least −10, and no current programme. War favors musters. Rebuilding favors a survey. Consolidation favors a watch where baseline control is below 45. They pay the same five gold and accept the same costs. Their decrees inform subsequent audiences. These background choices use CK3 rules and consume no model requests. One model call simulates the different voices in each conversation or vote.

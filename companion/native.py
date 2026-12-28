@@ -19,7 +19,7 @@ from deliberation import Hearing
 from hints import HINTS
 from politics import POLICIES, SPECIAL, blocs, disposition, dossier, majority
 from rulings import forecast
-from stream import Preview
+from stream import ENGINES
 
 HOME = Path(__file__).resolve().parent
 
@@ -397,10 +397,27 @@ class Panel:
             return t(*HINTS[self.a.ballot["measure"]])
         return ""
 
+    def engine_label(self, x, y, width):
+        claude = self.a.engine == "claude"
+        title = "Claude Sonnet 5.6" if claude else "Codex · Astra 6.3"
+        tip = (
+            self.tr(
+                "This session uses the Anthropic API. Dialogue and relevant history go to Claude. API usage is billed separately.",
+                "Сеанс использует API Anthropic. Диалоги и связанные с ними воспоминания передаются Claude. За запросы взимается отдельная плата.",
+            )
+            if claude
+            else self.tr(
+                "This session uses Codex. Dialogue and relevant history use your ChatGPT allowance.",
+                "Сеанс использует Codex. Диалоги и связанные с ними воспоминания расходуют лимит ChatGPT.",
+            )
+        )
+        self.add(label(x, y, width, title, "weak", 14, 19, tip=tip))
+
     def header(self):
         c, t = self.c, self.tr
         self.add(plate(0, 0, self.w, 55, "Light"))
-        self.add(label(22, 9, 230, t("Council chamber", "Малый совет"), "bold", 21, 36))
+        self.add(label(22, 3, 230, t("Council chamber", "Малый совет"), "bold", 21, 28))
+        self.engine_label(23, 31, 230)
         self.add(
             label(268, 10, self.w - 816, c.player + "    ·    " + c.date, "high", 17, 34, names=self.names)
         )
@@ -1807,7 +1824,8 @@ class AdvicePanel(Panel):
         case = d.case or {"title": "", "replies": {}}
         self.busy |= bool(self.a.seal)
         self.add(plate(0, 0, 1160, 63, "Light"))
-        self.add(label(22, 6, 860, t("Counsel before answering", "Совет перед ответом"), "bold", 23, 30))
+        self.add(label(22, 6, 626, t("Counsel before answering", "Совет перед ответом"), "bold", 23, 30))
+        self.engine_label(666, 13, 226)
         self.add(label(23, 35, 875, case["title"], "high", 17, 23))
         self.button(
             916,
@@ -2332,7 +2350,7 @@ class NativeCouncil(Council):
 
     def inference(self, c, room):
         self.partial = []
-        self.preview = Preview(c, room)
+        self.preview = super().inference(c, room)
         return self.preview
 
     def poll(self):
@@ -2379,6 +2397,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pid", type=int)
     parser.add_argument("--lab", action="store_true")
+    parser.add_argument("--engine", choices=ENGINES, default="codex")
     args = parser.parse_args()
     profile = HOME / ("lab" if args.lab else "play")
     pid = args.pid or int((profile / "game.pid").read_text())
@@ -2392,7 +2411,7 @@ def main():
     if not handle:
         return
     root = tk.Tcl()
-    app = NativeCouncil(root, profile)
+    app = NativeCouncil(root, profile, args.engine)
     try:
         while api.WaitForSingleObject(ctypes.c_void_p(handle), 80) == 258:
             root.eval("update")

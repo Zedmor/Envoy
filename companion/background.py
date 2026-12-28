@@ -1,5 +1,6 @@
 """Launch Envoy with normal game settings. Keep lab tests muted and in the background."""
 
+import argparse
 import ctypes as ct
 import os
 import subprocess
@@ -8,9 +9,15 @@ import time
 from ctypes import wintypes as wt
 from pathlib import Path
 
+from launch import ENGINES, companion_environment
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "support"))
-exe, *options = sys.argv[1:]
+parser = argparse.ArgumentParser(allow_abbrev=False)
+parser.add_argument("--engine", choices=ENGINES, default="codex")
+parser.add_argument("exe")
+args, options = parser.parse_known_args()
+exe = args.exe
 lab = "-nosound" in options
 wide = lab and os.getenv("ENVOY_TEST_WIDE") == "1"
 mute_marker = HERE / "lab-muted-ck3"
@@ -18,6 +25,7 @@ adjust_audio = lab or mute_marker.exists()
 if adjust_audio:
     from pycaw.pycaw import AudioUtilities
 native_play = not lab or os.getenv("ENVOY_LAB_COUNCIL") == "1"
+profile = HERE / ("lab" if lab else "play")
 if native_play:
     # Only one game can safely write this profile's log and command queue.
     mutex = ct.windll.kernel32.CreateMutexW(
@@ -25,16 +33,20 @@ if native_play:
     )
     if ct.windll.kernel32.GetLastError() == 183:
         raise SystemExit(0)
+    from app import russian_settings
     from bridge import write_run
     from native import EMPTY, NO_HEARING, hearing_target, target
 
-    profile = HERE / ("lab" if lab else "play")
+    ru = (profile / "pdx_settings.txt").is_file() and russian_settings(profile)
+    child_env = companion_environment(args.engine, ru)
     write_run(profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
     write_run(profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
     write_run(target(profile), EMPTY)
     write_run(hearing_target(profile), NO_HEARING)
     log = profile / "logs/debug.log"
     modified = log.stat().st_mtime_ns if log.exists() else 0
+else:
+    os.environ.pop("ANTHROPIC_API_KEY", None)
 
 user = ct.windll.user32
 user.SetProcessDPIAware()
@@ -112,11 +124,14 @@ while game.poll() is None:
             [
                 str(Path(sys.executable).with_name("pythonw.exe")),
                 str(HERE / "native.py"),
+                "--engine",
+                args.engine,
                 "--pid",
                 str(game.pid),
                 *(["--lab"] if lab else []),
             ],
             cwd=HERE,
+            env=child_env,
         )
     if lab:
         user.EnumWindows(arrange, 0)

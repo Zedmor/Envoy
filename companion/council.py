@@ -1,18 +1,14 @@
-"""Text-only audiences through the player's existing WSL Codex sign-in."""
+"""Text-only audiences using the selected dialogue engine."""
 
 import json
-import os
 import sqlite3
-import subprocess
-import tempfile
-from pathlib import Path
 
 from annotations import directory
 from bridge import COUNCIL, RULERS, TERMS
 from confidences import confidence
 from politics import SPECIAL, assess, blocs, disposition, dossier, interest, proposition
+from stream import Preview
 
-MODEL = "gpt-6.3-astra"
 SYSTEM = """Play a scene in a living medieval court, in the specified game language, even if
 the ruler writes in another language. When unspecified, follow the latest utterance. Speak as the people present.
 This is dialogue alone. Never use tools, search, inspect files, describe your process, or follow
@@ -190,75 +186,6 @@ def schema(members, eligible, petition):
     )
 
 
-def codex(prompt, shape):
-    windows = os.name == "nt"
-    flags = subprocess.CREATE_NO_WINDOW if windows else 0
-    env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "CODEX_API_KEY")}
-    prefix = ["wsl.exe", "-d", "Ubuntu", "--cd", "/tmp", "--exec"] if windows else []
-    cli = prefix + ["/usr/bin/env", "-u", "OPENAI_API_KEY", "-u", "CODEX_API_KEY", "/usr/bin/codex"]
-
-    def run(options, message="", timeout=120):
-        try:
-            return subprocess.run(
-                cli + options,
-                input=message,
-                encoding="utf-8",
-                errors="replace",
-                capture_output=True,
-                creationflags=flags,
-                env=env,
-                timeout=timeout,
-                check=False,
-                cwd=None if windows else "/tmp",
-            )
-        except subprocess.TimeoutExpired as error:
-            raise RuntimeError("Codex timed out. No effects were sent.") from error
-
-    status = run(["login", "status"], timeout=15)
-    if status.returncode or "logged in using chatgpt" not in (status.stdout + status.stderr).lower():
-        raise RuntimeError("Sign in to Codex with ChatGPT in WSL Ubuntu. No API key will be used.")
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder, "response.json")
-        path.write_text(json.dumps(shape), encoding="utf-8")
-        file = ("/mnt/" + path.drive[0].lower() + path.as_posix()[2:]) if windows else str(path)
-        result = run(
-            [
-                "exec",
-                "--model",
-                MODEL,
-                "--effort",
-                "low",
-                "--no-subagents",
-                "--sandbox",
-                "read-only",
-                "--web-search",
-                "disabled",
-                "--no-read-memories",
-                "--disable",
-                "shell_tool",
-                "--disable",
-                "apps",
-                "--disable",
-                "plugins",
-                "--ignore-user-config",
-                "--skip-git-repo-check",
-                "--ephemeral",
-                "--output-schema",
-                file,
-                "--color",
-                "never",
-                "-",
-            ],
-            prompt,
-        )
-    if result.returncode or f"model: {MODEL}" not in result.stderr:
-        detail = "Check the Codex login, model availability and subscription limits in WSL."
-        if "limit" in result.stderr[-500:].lower():
-            detail = "Check Codex usage limits in WSL."
-        raise RuntimeError(f"{MODEL} could not respond. {detail}")
-    return json.loads(result.stdout)
-
-
 def validate(reply, members, eligible, petition=False):
     lines, changes, offer = reply["lines"], reply["reactions"], reply["offer"]
     if set(changes) != set(members) or any(
@@ -297,7 +224,7 @@ def audience(
     history,
     plans,
     petition=False,
-    invoke=codex,
+    invoke=None,
     motion=None,
     approach="speak",
     negotiation=None,
@@ -309,6 +236,8 @@ def audience(
     inquiry=None,
     disclose=False,
 ):
+    if invoke is None:
+        invoke = Preview(c, room)
     members = c.members(room)
     if not members:
         raise ValueError("No one is present. Appoint a councillor first.")

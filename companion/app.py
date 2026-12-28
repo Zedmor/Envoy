@@ -20,8 +20,10 @@ from bridge import (
     write_run,
 )
 from chamber import Chamber
-from council import Chronicle, audience, codex, exchange
+from claude_api import ClaudeError
+from council import Chronicle, audience, exchange
 from politics import APPROACHES, MEMORY, SPECIAL, majority
+from stream import ENGINES, Preview
 
 HOME = Path(__file__).resolve().parent
 
@@ -32,7 +34,10 @@ def russian_settings(profile):
 
 
 class Council(Chamber):
-    def __init__(self, root, profile):
+    def __init__(self, root, profile, engine="codex"):
+        if engine not in ENGINES:
+            raise ValueError("Unknown dialogue engine.")
+        self.engine = engine
         self.root, self.profile = root, profile
         self.db, self.feed = Chronicle(profile), Feed(profile)
         self.court, self.room, self.plans = None, "council", {}
@@ -275,13 +280,13 @@ class Council(Chamber):
         return "break"
 
     def inference(self, c, room):
-        return codex
+        return Preview(c, room, self.engine)
 
     def send(self, petition=False, opening=False):
         if self.task or not self.court or self.pending or self.order:
             self.say(
-                "Waiting for CK3 or Codex. Keep the game paused.",
-                "Ожидаем CK3 или Codex. Поставьте игру на паузу.",
+                "Waiting for CK3 or a reply. Keep the game paused.",
+                "Ожидаем CK3 или ответа. Поставьте игру на паузу.",
             )
             return
         if self.seal:
@@ -404,6 +409,8 @@ class Council(Chamber):
                     self.offer = None
             if result["offer"] != "none" and (room == "council" or not (self.ballot or self.tabled)):
                 self.offer = room, result["offer"]
+        except ClaudeError as exc:
+            self.say(*exc.messages)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             self.status.configure(text=str(exc)[:180])
         self.render()

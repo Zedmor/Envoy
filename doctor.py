@@ -1,5 +1,6 @@
 """Check prerequisites and render CK3 overrides in a temporary folder."""
 
+import argparse
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,7 @@ def works(command):
     return result.returncode == 0
 
 
-def main():
+def main(engine="codex"):
     failures = []
 
     def check(ok, item, hint):
@@ -59,11 +60,21 @@ def main():
         "WSL Ubuntu bridge",
         "Envoy launches Ubuntu by name.",
     )
-    check(
-        works(["wsl.exe", "-d", "Ubuntu", "--cd", "/tmp", "--exec", "/usr/bin/codex", "login", "status"]),
-        "Codex login in WSL Ubuntu",
-        "Install /usr/bin/codex and sign in with ChatGPT.",
-    )
+    if engine == "claude":
+        check(
+            works(["python.exe", "-I", "-c", "import http.client, ssl; ssl.create_default_context()"]),
+            "Windows HTTPS support for Claude",
+            "Check your Windows Python SSL installation.",
+        )
+        print("INFO Claude needs your own Anthropic API key at launch. API usage is billed separately.")
+    else:
+        check(
+            works(
+                ["wsl.exe", "-d", "Ubuntu", "--cd", "/tmp", "--exec", "/usr/bin/codex", "login", "status"]
+            ),
+            "Codex login in WSL Ubuntu",
+            "Install /usr/bin/codex and sign in with ChatGPT.",
+        )
     check(
         (GAME.parent / "binaries/ck3.exe").is_file(),
         "CK3 executable",
@@ -81,9 +92,11 @@ def main():
     else:
         check(False, "CK3 templates", "Check CK3_GAME and wslpath.")
     if not failures:
-        print("Setup checks passed. No model request was made. Check Astra access in a hearing.")
+        print("Setup checks passed. No model request was made. Check model access in a hearing.")
     return int(bool(failures))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", choices=("codex", "claude"), default="codex")
+    raise SystemExit(main(parser.parse_args().engine))

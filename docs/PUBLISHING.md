@@ -4,13 +4,13 @@
 
 ## Current channel
 
-[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. The game, DLC, Windows Python, WSL and a Codex account are separate requirements. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
+[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. The installer needs CK3, Windows Python and WSL. AI dialogue requires a player’s own Codex sign-in or a separately billed Anthropic API key. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
 
 Review sections 5 and 6 of the [Paradox User Agreement](https://legal.paradoxplaza.com/eula?locale=en) before distributing new material. These cover user content, free non-commercial distribution and sharing game footage or screenshots. Keep ownership notices clear and review the rights to any third-party material. The model service has its own account and usage conditions. These notes are a release plan, without any claim of approval from Paradox, Valve or OpenAI.
 
 ## Why GitHub first
 
-The [CK3 Steam Workshop](https://steamcommunity.com/app/1158310/workshop/) lets players subscribe to game content. [Valve's Workshop implementation guide](https://partner.steamgames.com/doc/features/workshop/implementation) explains item downloads and installation. A subscription alone cannot set up the Windows controller, resolve WSL paths, authenticate a player's own Codex account or create the required per-installation overrides.
+The [CK3 Steam Workshop](https://steamcommunity.com/app/1158310/workshop/) lets players subscribe to game content. [Valve's Workshop implementation guide](https://partner.steamgames.com/doc/features/workshop/implementation) explains item downloads and installation. A subscription alone cannot set up the Windows controller, resolve WSL paths, configure the player's AI provider or create the required per-installation overrides.
 
 A future Workshop edition could offer a self-contained gameplay module with a tested standalone path. It would need working defaults without the bridge, clear dependency and compatibility notes, and tests that a player never gets stuck at a required hearing. The current source package has no Workshop release.
 

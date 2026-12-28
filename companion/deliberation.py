@@ -5,6 +5,7 @@ import re
 import time
 
 from bridge import number, send_reactions, token
+from claude_api import ClaudeError
 from council import audience, exchange
 from politics import MEMORY
 from rulings import allies, forecast, prepare
@@ -170,7 +171,7 @@ class Hearing:
         self.method = method
         self.error = ""
         self.page = 0
-        self.preview = Preview(c, "council")
+        self.preview = Preview(c, "council", a.engine)
         self.job = a.executor.submit(
             audience,
             c,
@@ -238,6 +239,8 @@ class Hearing:
                     a.profile, a.court, seq, answer["reactions"], answer["outcomes"], require_council=True
                 )
                 a.pending = (seq, set(answer["reactions"]), time.monotonic())
+        except ClaudeError as exc:
+            self.error = a.tr(*exc.messages)
         except (RuntimeError, ValueError, TypeError, KeyError, OSError, IndexError):
             self.error = a.tr(
                 "The council could not complete this hearing.", "Совет не смог завершить обсуждение."

@@ -4,14 +4,15 @@
 
 The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows, Windows Python 3.12 and Ubuntu in WSL. The launcher uses `-filewatcher` for live GUI updates with debug mode off. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
 
-## 1. Check the two Python installations
+## Check the two Python installations
 
 | Where | What you need | How Envoy uses it |
 | --- | --- | --- |
 | Windows | Steam and a working CK3 installation. Start the unmodified game once, apply your preferred display, audio and language settings, then close it. | Supplies the game, current GUI templates and initial settings. |
 | Windows | Python 3.11+ with Tcl/Tk, SQLite, `python.exe` and `pythonw.exe` on PATH. | Runs the hidden controller. A separate conversation window is unnecessary. |
 | WSL | A distribution named `Ubuntu` with `/usr/bin/python3` version 3.11+, Git and Windows interop. | Generates local overrides and runs the Codex bridge. Other distro names need code changes. |
-| WSL | Codex CLI at `/usr/bin/codex`, signed in with your own ChatGPT account. | Generates dialogue using `gpt-6.3-astra`. Your account must have access to that exact model. |
+| WSL, default engine | Codex CLI at `/usr/bin/codex`, signed in with your own ChatGPT account. | Generates dialogue using `gpt-6.3-astra`. Your account must have access to that exact model. |
+| Windows, optional engine | A personal Anthropic API key with access to `claude-sonnet-5-6`. | Generates dialogue through Anthropic's separately billed Messages API. |
 
 From Windows PowerShell, check `wsl.exe --list --verbose`. If you need Ubuntu, use `wsl.exe --install -d Ubuntu`, finish the prompts, and restart Windows if requested. In Ubuntu, install the local helpers.
 
@@ -24,7 +25,11 @@ python.exe -c "import tkinter, sqlite3; print(tkinter.Tcl().eval('info patchleve
 
 Pillow lets the installer measure CK3's installed typeface. The panel uses estimated character widths when Pillow is absent. Tcl/Tk in Ubuntu is useful for the [offline tests](DEVELOPMENT.md).
 
-## 2. Check Codex in Ubuntu
+## Choose your engine
+
+Deployment installs both launchers. The choice lasts until you quit CK3. Look under the chamber title or at the top of a hearing to confirm which engine is active. Switching launchers keeps the same local saves and history. **The next request can share relevant earlier exchanges with the newly chosen provider.** Use a separate campaign if you want to keep histories apart.
+
+### Codex in Ubuntu (default)
 
 Follow the [Codex CLI installation guide](https://developers.openai.com/codex/cli/) and choose **Sign in with ChatGPT**. Check the exact executable used by the bridge.
 
@@ -36,9 +41,20 @@ command -v codex
 
 If the CLI is installed elsewhere, make it available at the expected path and check that it works when launched from Windows. The launcher uses a noninteractive shell environment. A shell alias alone will have no effect. Keep login files in your own WSL account. Envoy has no field for an OAuth token or an API key.
 
-**Check model access before starting a long campaign.** A successful login does not establish Astra access. Access and usage limits can vary. There is no alternate model. A failed model request can prevent a war council from completing.
+**Check model access before starting a long campaign.** A successful login does not establish Astra access. Access and usage limits can vary. A failed request with either engine can prevent a war council from completing. No automatic provider switch occurs.
 
-## 3. Build the profile
+### Claude Sonnet 5.6 (experimental)
+
+Use your own [Anthropic API key](https://platform.claude.com/docs/en/manage-claude/api-keys). [Anthropic bills API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Envoy does not access Claude Code login credentials. The Claude launcher needs no Codex installation. The profile installer still uses Ubuntu in WSL.
+
+1. In the build steps below use `python3 doctor.py --engine claude` and `python3 deploy.py`. The doctor checks Windows HTTPS support offline. It cannot verify a key, credit balance or model access.
+2. In Windows Explorer open `%LOCALAPPDATA%\CK3Envoy` and double-click **Play Envoy - Claude.cmd**. Alternatively run `python3 deploy.py --start --engine claude` from the checkout. The ordinary **Play Envoy** shortcut continues to use Astra.
+3. Enter the API key in the masked launch prompt. Envoy keeps it in memory for this session. Cancel to exit before the game starts. If the Windows launcher environment already has `ANTHROPIC_API_KEY`, the prompt is skipped. Keep credentials out of command lines, in-game letters, screenshots, mod files and issue reports.
+4. Pause a test campaign and send one private question. Requests including votes and hearings can incur charges. If access fails, check the key, model availability and billing in the Anthropic Console. Quit the game before changing credentials or switching engines.
+
+We verified the Claude path using simulated API streams with a real CK3 campaign. A live Anthropic response still needs verification.
+
+## Build the profile
 
 Open Ubuntu in WSL. Keep CK3 closed and Steam running.
 
@@ -55,7 +71,7 @@ export CK3_GAME='/mnt/d/SteamLibrary/steamapps/common/Crusader Kings III/game'
 python3 doctor.py
 ```
 
-The doctor checks both Python environments, Codex login status, CK3 files and template compatibility. It generates a disposable profile and spends no model allowance. Resolve any `FAIL` before proceeding. To build and launch, run
+The doctor checks both Python environments, your selected engine's prerequisites, CK3 files and template compatibility. It generates a disposable profile and spends no model allowance. Resolve any `FAIL` before proceeding. To build and launch with Codex, run
 
 ```sh
 python3 deploy.py --start
@@ -63,12 +79,12 @@ python3 deploy.py --start
 
 Omit `--start` to install without launching. Envoy creates two local mods and loads them in the isolated profile. It reads the installed game and writes its overrides to the profile. No Steam launcher playset is required.
 
-## 4. Start your first audience
+## Start your first audience
 
 1. Start a new game with a landed ruler who has at least one councillor. Pause after the map loads.
 2. Click **Call council** or **Малый совет** near the top. Open the reports to check your realm. Viewing reports is free.
 3. In **Full council**, try **Rents and taxes**. This makes a real request against your subscription and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
-4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd**. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
+4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd** for Astra or **Play Envoy - Claude.cmd** for Claude. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
 
 The play launcher keeps your profile's own resolution and volume. The shortcut launches CK3 directly. You can leave Steam’s launch options unchanged. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
 
@@ -87,7 +103,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 
 ## Update, roll back or remove
 
-With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. From the source checkout in WSL, run
+With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. For a Claude installation, use `python3 doctor.py --engine claude` in the check below. From the source checkout in WSL, run
 
 ```sh
 git pull --ff-only

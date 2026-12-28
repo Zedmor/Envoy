@@ -18,7 +18,7 @@ python -m ruff format --line-length 108 --check .
 python -m coverage run -m unittest discover -s tests -v
 python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
-python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/confidences.py,*/council.py,*/hints.py,*/native.py,*/stream.py" --fail-under=80
+python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
 ```
 
@@ -77,6 +77,12 @@ ENVOY_LAB_COUNCIL=1 WSLENV="ENVOY_LAB_COUNCIL:$WSLENV" python3 deploy.py --lab -
 ```
 
 This lab uses a small window and a separate 1066 campaign. Set `ENVOY_TEST_ENGLISH=1` for English settings or `ENVOY_TEST_WIDE=1` for the wide layout. Dialogue in this lab uses the real subscription. Test a long name, a multiline message, a 2–8 option hearing, a cancelled signature, a private appeal and a change of court while busy. Verify actual opinion, prestige and treasury values after each confirmation. Check the profile's logs locally and keep raw data private.
+
+### Dialogue engines
+
+The default launcher selects Codex. For the optional engine, run `python3 doctor.py --engine claude`. A local setup check never calls the model. [Claude transport tests](../tests/test_claude.py) supply synthetic event streams at the HTTPS boundary, including partial Cyrillic dialogue, private letters, votes, hearing choices, refused requests and cancellation. The same tests check that a letter stays out of a later public prompt and an error never retries on Codex.
+
+For an authorised live Claude check, use a disposable campaign, your own API key and the Claude launcher. Allow for separately billed API use. Verify that a partial response shows only speech, that a completed letter changes the intended character's opinion once, and that a failed request leaves the draft available. Do not commit live prompts or server responses.
 
 ### Correspondence checks
 

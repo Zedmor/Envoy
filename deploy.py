@@ -195,7 +195,7 @@ def configure(profile, source, lab):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.9.4"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.9.5"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
@@ -257,11 +257,26 @@ def configure(profile, source, lab):
     reply.write_text('debug_log = "ENVOY|IDLE"\n', encoding="utf-8-sig")
 
 
+def write_launchers(home, pythonw, exe, command):
+    for title, files in [
+        ("Play Envoy", ["background.py", exe, *command]),
+        ("Play Envoy - Claude", ["background.py", "--engine", "claude", exe, *command]),
+        ("Council only", ["native.py"]),
+    ]:
+        line = subprocess.list2cmdline([windows_path(home / files[0]).replace("/", "\\"), *files[1:]])
+        (home / (title + ".cmd")).write_text(f'@echo off\nstart "" "{pythonw}" {line}\n', newline="\r\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab", action="store_true", help="Use the separate smoke-test profile")
     parser.add_argument("--start", action="store_true", help="Launch CK3 after deployment")
+    parser.add_argument(
+        "--engine", choices=("codex", "claude"), default="codex", help="Engine for --start only"
+    )
     args = parser.parse_args()
+    if args.engine == "claude" and not args.start:
+        parser.error("--engine claude requires --start. Both play launchers are installed by default.")
     user = local_path(
         subprocess.check_output(
             ["cmd.exe", "/d", "/c", "echo %USERPROFILE%"], cwd="/mnt/c", text=True
@@ -277,14 +292,7 @@ if __name__ == "__main__":
     command = game_options(profile, args.lab)
     if not args.lab:
         pythonw = windows_path(Path(shutil.which("pythonw.exe"))).replace("/", "\\")
-        for title, files in [
-            ("Play Envoy", ["background.py", exe, *command]),
-            ("Council only", ["native.py"]),
-        ]:
-            line = subprocess.list2cmdline([windows_path(home / files[0]).replace("/", "\\"), *files[1:]])
-            (home / (title + ".cmd")).write_text(
-                f'@echo off\nstart "" "{pythonw}" {line}\n', newline="\r\n"
-            )
+        write_launchers(home, pythonw, exe, command)
     argv = subprocess.list2cmdline(command)
     print(profile, argv)
     if args.start:
@@ -293,9 +301,18 @@ if __name__ == "__main__":
             return "'" + value.replace("'", "''") + "'"
 
         if args.lab:
-            subprocess.run(["python.exe", windows_path(home / "background.py"), exe, *command], check=True)
+            subprocess.run(
+                [
+                    "python.exe",
+                    windows_path(home / "background.py"),
+                    "--engine",
+                    args.engine,
+                    exe,
+                    *command,
+                ],
+                check=True,
+            )
             raise SystemExit(0)
-        launch = (
-            f"Start-Process -FilePath {quote_ps(windows_path(home / 'Play Envoy.cmd'))} -WindowStyle Hidden"
-        )
+        launcher = "Play Envoy - Claude.cmd" if args.engine == "claude" else "Play Envoy.cmd"
+        launch = f"Start-Process -FilePath {quote_ps(windows_path(home / launcher))} -WindowStyle Hidden"
         subprocess.run(["powershell.exe", "-NoProfile", "-Command", launch], check=True)
