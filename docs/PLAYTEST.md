@@ -1,8 +1,40 @@
-# Three decisions that turned two advisers against their count
+# Envoy in live campaigns
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
-This is a case study from an isolated English CK3 1.21.2 campaign with Envoy 0.9.3. It follows Count Victor on 15 September 1066. The lab provided 600 extra gold to make the contract event available. The conclusions concern how the council responds to decisions. The treasury is artificial.
+## Fifteen gold for peace
+
+In an isolated Russian CK3 1.21.2 campaign with Envoy 0.9.4, Count Victor had twenty gold. Kegen would accept fifteen for a year of mutual peace. Victor wanted three years. Kegen ruled out both an alliance and the longer term.
+
+![Kegen sets out the price and duration of the truce in a private letter](images/private-terms-ru.png)
+
+Victor took the offer to the council. Before calling the vote he sounded out his chancellor, Mayor Grigore. The mayor leaned against it. Five gold would be a poor reserve. The private answer appeared beside the pending motion.
+
+![The chancellor gives a tentative private answer before the council votes](images/sound-out-ru.png)
+
+Grigore voted **for** the truce in public. The panel flagged the change. The motion still lost 2–4. We stopped before signing. A private indication gives you a reason to ask a follow-up question, and a promise requires a separate conversation.
+
+![Two votes for the truce, four against and a warning that the chancellor changed sides](images/truce-division-ru.png)
+
+### Returning to an offer
+
+In a second campaign, Victor had seventeen gold. We asked the spymaster about Kegen in confidence and returned to the offer. The game confirmed a +1 opinion change with the spymaster for the consultation. The inbox still had one pending offer.
+
+![The inbox separates Kegen's proposed truce from the two recent private conversations](images/inbox-ru.png)
+
+This time two supported the terms, three opposed them and one abstained. Victor needed two more supporters. The inbox linked all four people he could still approach, including the abstainer. We withdrew the motion. The accounts still showed seventeen gold. We asked Kegen again and forced a fresh court report in the lab. The pending terms disappeared and the earlier letters remained readable.
+
+![Two votes short of a majority with direct links to each potential supporter](images/voting-inbox-ru.png)
+
+### Testing intrigue
+
+In an English campaign we opened [the game's Sway confirmation](PLAY.md#turn-a-letter-into-action) from Kegen's thread. CK3 assessed the scheme as hard with a twelve-month phase. We then gave the lab ruler a weak hook and an active Sway scheme by script. The panel showed both facts and CK3 disabled a second attempt. After the ruler explicitly shared the facts, the spymaster recommended saving the favour. Only the spymaster received a reaction for that conversation.
+
+We inspected the chamber in English and Russian at 1440 × 810 and in Russian at 5120 × 1440 with 130% scaling. The wide screenshots show the chamber area. Temporary lab controls invoked game callbacks with debug mode off, leaving the desktop free. Those checks cover panel rendering, the send path, receipts and selected interactions. Physical typing, Enter, mouse-wheel scrolling, hover behaviour and all the remaining interaction dialogs still need hands-on testing.
+
+## Three decisions that turned two advisers against their count
+
+This earlier case study comes from an isolated English CK3 1.21.2 campaign with Envoy 0.9.3. It follows Count Victor on 15 September 1066. The lab provided 600 extra gold to make the contract event available. The conclusions concern how the council responds to decisions. The treasury is artificial.
 
 ## 1. Defying the majority
 

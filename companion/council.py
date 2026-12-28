@@ -7,7 +7,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from annotations import directory
 from bridge import COUNCIL, RULERS, TERMS
+from confidences import confidence
 from politics import SPECIAL, assess, blocs, disposition, dossier, interest, proposition
 
 MODEL = "gpt-6.3-astra"
@@ -40,7 +42,12 @@ decrees_in_force are established deeds. A decree is already enacted by its named
 if someone previously said otherwise. If asked, acknowledge the order in the past tense and
 distinguish it from ongoing work. Private policy is merely an intention. Never claim mere words
 have moved men or coin. Speak for no absent person.
-Private audience: only that person speaks. In council everyone hears. Give the two or three most
+A private letter is heard only by its recipient. Return exactly one speech in a private exchange. Use their exact age, station and circumstances.
+Children use age-appropriate words. An infant or a person unable to speak can only react through
+a gesture or a brief observation, never a political argument. Prisoners can speak about confinement
+but cannot act as free people. Distant recipients exchange letters and cannot see the ruler's court.
+Never assume a correspondent holds land, office, or military command.
+In council everyone hears. Give the two or three most
 relevant voices a brief exchange, answering each other by name where natural. If all are asked,
 let all present speak. If one is addressed, give them the floor. Use 1-3 sentences per speech.
 One short rejoinder per speaker is welcome if it settles a specific point. At most eight speeches.
@@ -78,6 +85,12 @@ personal address separately from the vote. When no address is given, score all r
 Do not claim a vote enacts anything. The ruler may hear other proposals or withhold the seal.
 Committed votes are private direction. Justify each in terms of public knowledge. Never disclose
 a private conversation, or speculate about a bargain, a threat or anyone else's intended vote."""
+
+SOUNDING = """You are privately asked about the proposed motion before the public vote.
+Give a candid or guarded answer consistent with your interests and traits. Explain what you stand
+to gain or lose. Name an objection or a condition if appropriate. Set inclination to the position
+you indicate to the ruler, or unbound if you hedge. You may bluff if your character has a reason.
+This is not a pledge. No vote has taken place. Speak only for yourself."""
 
 CANVASS = """The ruler privately seeks your support for the precise public motion shown.
 Answer from personal interests, the stated argument, your past vote and the reported response to the ruler's manner.
@@ -166,6 +179,8 @@ def schema(members, eligible, petition):
     return obj(
         lines={
             "type": "array",
+            "minItems": 1,
+            "maxItems": min(8, 2 * len(members)),
             "items": obj(role={"type": "string", "enum": members}, speech={"type": "string"}),
         },
         reactions=obj(
@@ -290,13 +305,31 @@ def audience(
     commitments=None,
     language=None,
     case=None,
+    sounding=None,
+    inquiry=None,
+    disclose=False,
 ):
     members = c.members(room)
     if not members:
         raise ValueError("No one is present. Appoint a councillor first.")
     eligible = {r: TERMS[c.terms[r]] for r in members if r in c.terms}
+    if inquiry:
+        if room == "council" or any((motion, petition, case, lobby, sounding)):
+            raise ValueError("A confidential enquiry needs one private listener.")
+        brief = confidence(c, room, inquiry, disclose)
+        eligible = {}
     if motion and room != "council":
         raise ValueError("A vote requires the full council.")
+    if sounding:
+        if room not in c.members("council") or petition or motion or lobby or case:
+            raise ValueError("Sound out a single councillor before voting.")
+        if sounding in SPECIAL:
+            terms = proposition(c, sounding)
+        elif sounding in c.terms and (sounding in COUNCIL or negotiation == (c.ticket, sounding)):
+            terms = TERMS[c.terms[sounding]]
+        else:
+            raise ValueError("The proposal has expired.")
+        eligible = {}
     if lobby is not None:
         if (
             petition
@@ -411,9 +444,36 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if inquiry:
+        data["in_confidence_about"] = brief
+        data["instructions_for_confidant"] = (
+            "Only the adviser hears this question. The subject is absent. Their letters were not forwarded. "
+            "Give one concrete check the ruler could make, name the risk and distinguish evidence from suspicion. "
+            "Take account of personal loyalty and your own interests. You may decline or advise caution. "
+            "Shared leverage is a report, not authority to use it. Do not invent secrets, names of agents, plots, "
+            "actions taken, or a certainty of success. If a previous exchange contains advice, remember it as advice."
+        )
     if petition and c.petitioner and (room == c.petitioner or motion in (c.petitioner, "redress")):
         data["scheduled_petition"] = {"speaker": c.people[c.petitioner]["name"], "matter": c.business}
-    if case is not None:
+    if sounding:
+        data["prospective_motion"] = {
+            "terms": terms,
+            "proposer": c.people[sounding]["name"] if sounding in c.people else c.player,
+        }
+        shape = schema(members, {}, False)
+        options = ["aye", "nay", "unbound"]
+        shape["properties"]["inclination"] = {"type": "string", "enum": options}
+        shape["required"].append("inclination")
+        result = validate(
+            invoke(SYSTEM + "\n" + SOUNDING + "\n" + json.dumps(data, ensure_ascii=False), shape),
+            members,
+            {},
+            False,
+        )
+        if result.get("inclination") not in options:
+            raise ValueError("No valid indication.")
+        result["proposal"] = c.terms.get(sounding, sounding)
+    elif case is not None:
         if room != "council" or motion or lobby or not case["replies"]:
             raise ValueError("Invalid event hearing.")
         choices = list(case["replies"]) + ["abstain"]
@@ -490,6 +550,8 @@ def audience(
             SYSTEM + "\n" + json.dumps(data, ensure_ascii=False), schema(members, eligible, petition)
         )
         result = validate(answer, members, eligible, petition)
+    if inquiry:
+        result["confidence"] = {"subject": brief["name"], "disclosed": brief.get("shared_by_ruler", [])}
     result["outcomes"] = outcomes
     result["approach"] = manner
     return result
@@ -520,10 +582,35 @@ class Chronicle:
                     self.channel(c, room),
                     c.date,
                     json.dumps(ids),
-                    json.dumps(entry, ensure_ascii=False),
+                    json.dumps(dict(entry, _roster=directory(c)), ensure_ascii=False),
                 ),
             )
         return row.lastrowid
+
+    def recent(self, c):
+        return [
+            (key, day)
+            for key, day, _ in self.db.execute(
+                """SELECT channel, day, MAX(seq) FROM turns
+            WHERE campaign=? AND player=? GROUP BY channel ORDER BY MAX(seq) DESC LIMIT 30""",
+                (c.campaign, c.player_id),
+            )
+        ]
+
+    def reaction(self, c, sequence, role, change):
+        # These receipts belong only to the player-facing record.
+        with self.db:
+            row = self.db.execute(
+                "SELECT present,entry FROM turns WHERE seq=? AND campaign=? AND player=?",
+                (sequence, c.campaign, c.player_id),
+            ).fetchone()
+            if not row or c.people[role]["id"] not in json.loads(row[0]):
+                return
+            entry = json.loads(row[1])
+            entry.setdefault("_receipts", {}).setdefault(role, change)
+            self.db.execute(
+                "UPDATE turns SET entry=? WHERE seq=?", (json.dumps(entry, ensure_ascii=False), sequence)
+            )
 
     def history(self, c, room, prompt=False):
         channel = self.channel(c, room)
@@ -540,9 +627,11 @@ class Chronicle:
         for key, day, present, entry in rows:
             if prompt and not who.issubset(json.loads(present)):
                 continue
-            history.append(
-                dict(date=day, meeting="council" if key == "council" else "private", **json.loads(entry))
-            )
+            stored = json.loads(entry)
+            if prompt:
+                stored.pop("_roster", None)
+                stored.pop("_receipts", None)
+            history.append(dict(date=day, meeting="council" if key == "council" else "private", **stored))
             if prompt and len(history) >= 10:
                 # Reach beyond the recent conversation only for witnessed decisions,
                 # threats and promises. Never put a private pledge in the public transcript.
@@ -551,6 +640,8 @@ class Chronicle:
                     if not who.issubset(json.loads(present)):
                         continue
                     event = json.loads(entry)
+                    event.pop("_roster", None)
+                    event.pop("_receipts", None)
                     if (
                         "sealed" in event
                         or "commitment" in event
@@ -575,7 +666,13 @@ class Chronicle:
 def exchange(c, message, answer):
     return {
         "ruler": message,
+        **({"confidence": answer["confidence"]} if "confidence" in answer else {}),
         "approach": answer.get("approach", "speak"),
+        **(
+            {"inclination": answer["inclination"], "proposal": answer["proposal"]}
+            if "inclination" in answer
+            else {}
+        ),
         **({"advice": answer["advice"], "matter": answer["matter"]} if "advice" in answer else {}),
         **(
             {"commitment": answer["commitment"], "appeal": answer["appeal"]}

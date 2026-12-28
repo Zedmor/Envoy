@@ -43,6 +43,8 @@ The first hearing costs one model turn. A persuasion or intimidation round costs
 | [background.py](../companion/background.py) | Launch CK3, protect each profile with a Windows mutex and start the hidden controller after log activity. Allow up to two restarts. |
 | [bridge.py](../companion/bridge.py) | Parse complete game reports into a `Court`. Generate bounded script commands and replace files atomically. |
 | [app.py](../companion/app.py) and [native.py](../companion/native.py) | Run the session, private audiences and formal votes. Render the chamber, writing controls and event hearings. The native controller uses a Tcl event loop. |
+| [envoy_letters.txt](../living/common/scripted_effects/envoy_letters.txt) and [confidences.py](../companion/confidences.py) | Select recent contacts, report known facts, decide who can be consulted and list permitted native interaction dialogs. |
+| [annotations.py](../companion/annotations.py) and [hints.py](../companion/hints.py) | Resolve names against a recorded roster, match bilingual resource terms and supply hover help. |
 | [council.py](../companion/council.py) and [stream.py](../companion/stream.py) | Build prompts, define schemas, run a Codex turn, expose speech fragments, validate the result and store witnessed history. |
 | [politics.py](../companion/politics.py) | Calculate political interests, blocs, skill checks, party-specific knowledge, majority and response effects. |
 | [deliberation.py](../companion/deliberation.py) and [rulings.py](../companion/rulings.py) | Track an event independently of a formal motion. Forecast each choice, write guarded effects and match the game's response. |
@@ -54,6 +56,20 @@ The installer copies Envoy's own scripts and reads the user's installed template
 For a consulted event, the native handler checks that the selected option remains valid and its text still matches the stored label. Its row number selects `run/envoy_answer_0.txt` through `envoy_answer_7.txt`. The script checks the player, campaign, court ticket, case identifier and current seats. It consumes the identifier before applying changes. The original `EventOption.Select` still handles the vanilla consequences. There is no model command for choosing a reply.
 
 Offensive war uses a different route. The declaration window checks the defender and the selected cause before it enables CK3's own send action. An accepted mandate gives the player an opportunity to declare. The [war rules](PLAY.md#declaring-war) describe which wars are outside the gate.
+
+## Correspondence and privacy
+
+The installer adds a letter action to the installed character sheet. The scripted GUI checks that the sender is a landed player and the recipient is a living AI character. CK3 remembers up to three recent addressees. The council, other ruler contacts and current guest all resolve to stable character IDs, so a change of office cannot hand a private conversation to the new officeholder.
+
+The chamber borrows the **unsaved text buffer** behind `GetPresetSaveName`. The native edit box binds it to one draft per campaign, ruler and recipient. An inquiry also includes the subject's ID. Closing the chamber restores the previous string. The bridge never selects or saves a game-rule preset. Send and Enter use the same one-use command. The game frames the body in a `WORDS` record. A validated turn acknowledges the matching draft, leaving a newer edit or a failed request available to retry.
+
+The controller stores the speaker roster and confirmed opinion receipts with the exchange in local SQLite. It removes both fields before composing prompts. It formats up to twelve exchanges on the visible page from the latest eighty in that channel. After stripping embedded markup it inserts character IDs and icons from an allowlist. Ambiguous names stay plain. Long messages wrap with room for the icons.
+
+An inbox entry points to a current offer, a pending council motion or a conversation. It carries no authority to act. A private sounding records an inclination. Only a later pledge can constrain a fresh ballot. A new court report invalidates pending private terms. Changed seats also invalidate the old vote and its signature.
+
+The game reports only category flags for hooks, secrets the ruler already knows and the ruler's own schemes. They live separately from ordinary character records. A confidential question sends a restricted public description of its subject to one adviser. The optional disclosure switch adds the displayed flags for one turn. Switching listeners or changing the facts clears the switch. An adviser can remember past disclosures in their own private channel. The source letter, secret contents and agent lists are never copied into the question.
+
+**Actions & intrigue** checks the displayed character's ID, then uses CK3's `IsPlayerInteractionShown` and `IsPlayerInteractionValid`. A player's click calls `OpenPlayerInteraction` and marks the court for refresh. CK3 owns targeting, costs, acceptance and execution. Model output cannot launch a dialog or send an interaction.
 
 ## Keeping the interface responsive
 

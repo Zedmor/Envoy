@@ -3,20 +3,13 @@ envoy_audience_interaction = {
     icon = scroll_scales
     desc = envoy_audience_interaction_desc
     auto_accept = yes
-    use_diplomatic_range = yes
+    use_diplomatic_range = no
     is_shown = {
         scope:actor = { is_ai = no is_landed = yes }
-        scope:recipient = {
-            is_ai = yes
-            is_adult = yes
-            is_imprisoned = no
-            OR = { is_landed = yes is_councillor_of = scope:actor is_courtier_of = scope:actor }
-        }
+        scope:recipient = { is_alive = yes is_ai = yes }
     }
     on_accept = {
-        scope:actor = {
-            set_variable = { name = envoy_invited value = scope:recipient days = 30 }
-            envoy_snapshot = { REASON = private }
-        }
+        scope:recipient = { save_scope_as = envoy_addressee }
+        scope:actor = { envoy_open_letter = yes }
     }
 }

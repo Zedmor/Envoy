@@ -1,0 +1,169 @@
+"""Hover explanations shared by the two in-game council views."""
+
+HINTS = {
+    "business": (
+        "Return to offers, outstanding votes, active schemes or recent conversations. Unsealed offers expire on a fresh court report.",
+        "Вернитесь к предложениям, голосованиям, схемам и беседам. Незаключённые сделки действуют до обновления сведений о дворе.",
+    ),
+    "aside": (
+        "Remove these terms from the inbox. No payment or opinion change. You can negotiate again.",
+        "Убрать предложение из списка. Платы и изменения мнения нет. Условия можно обсудить заново.",
+    ),
+    "effects": (
+        "Opinion modifiers confirmed by CK3 for one year. Existing limits and other modifiers affect the total.",
+        "Игра подтвердила изменения мнения на год. Итог зависит от пределов и других модификаторов.",
+    ),
+    "profile": (
+        "View traits, personal history and the terms this person can offer.",
+        "Показать черты, отношения и доступные условия соглашения.",
+    ),
+    "dealings": (
+        "See your leverage and open a CK3 interaction. Review the game's own requirements, costs and risks before sending.",
+        "Показать ваши рычаги влияния и открыть взаимодействия CK3. Перед отправкой проверьте условия, расходы и риски в игре.",
+    ),
+    "confidants": (
+        "Choose a single adviser to discuss this person. Your private correspondence stays sealed. Choosing alone has no effect.",
+        "Обсудите этого человека наедине с выбранным советником. Переписка останется у вас. Сам выбор ни на что не влияет.",
+    ),
+    "disclose": (
+        "Only the next message shares the listed facts with this adviser. Secret contents and agent names stay hidden. Earlier disclosures can be remembered.",
+        "Передать перечисленные сведения советнику только в следующем письме. Содержание тайн и имена агентов останутся скрытыми. О прежних признаниях собеседник может помнить.",
+    ),
+    "close": (
+        "Return to the map. Your draft stays in this conversation until you quit CK3.",
+        "Вернуться к карте. Черновик сохранится в этой беседе до выхода из игры.",
+    ),
+    "find": (
+        "Open the character finder. Inspect a living character and choose Send a private message.",
+        "Найдите живого персонажа, откройте его портрет и нажмите «Личное письмо».",
+    ),
+    "recent": (
+        "Reopen this correspondence. Only this person hears your words.",
+        "Вернуться к переписке. Письмо прочтёт только этот человек.",
+    ),
+    "room_council": (
+        "Everyone seated here hears your words. You can discuss strategy or put a proposal to a vote.",
+        "Вас услышат все члены совета. Обсудите планы или внесите предложение на голосование.",
+    ),
+    "rooms": (
+        "Scroll to see your council, rulers and recent contacts. Choose a name for private correspondence.",
+        "Прокрутите список советников, правителей и недавних собеседников. Выберите имя для личной переписки.",
+    ),
+    "messages": (
+        "Scroll down for earlier exchanges. Select an underlined name to inspect that person.",
+        "Прокрутите вниз к предыдущим беседам. Нажмите на подчёркнутое имя, чтобы открыть сведения о персонаже.",
+    ),
+    "earlier": ("Read the previous twelve exchanges.", "Открыть двенадцать более ранних бесед."),
+    "later": ("Read the next twelve exchanges.", "Открыть двенадцать более поздних бесед."),
+    "latest": ("Return to the most recent exchange.", "Вернуться к последней беседе."),
+    "reports": (
+        "Toggle the political report. Read about factions, the succession and foreign rulers without taking a turn.",
+        "Открыть или закрыть донесения о группировках, престолонаследии и соседях. Время не пройдёт.",
+    ),
+    "return": (
+        "Return to the conversation. Reading the ledger costs nothing.",
+        "Вернуться к беседе. Просмотр записей бесплатный.",
+    ),
+    "domain": (
+        "Compare the treasury, monthly balance, soldiers and county control to the last recorded decree.",
+        "Сравнить казну, месячный баланс, войска и контроль с записями при последнем указе.",
+    ),
+    "county_next": ("Show the next seven counties.", "Показать следующие семь графств."),
+    "county_prev": ("Show the previous seven counties.", "Показать предыдущие семь графств."),
+    "auto": (
+        "Toggle automatic hearings when you enter a war or fall into debt. Plus means enabled.",
+        "Созывать совет при вступлении в войну или появлении долга. Плюс означает, что слушания включены.",
+    ),
+    "floor": (
+        "Invite someone to raise a concern. Listening alone has no opinion cost.",
+        "Предоставить слово собеседнику. Само слушание не изменит мнение.",
+    ),
+    "manner": (
+        "Cycle through plain speech, persuasion, intimidation and deceit. Threats can breed fear and grievance. A detected lie costs trust.",
+        "Сменить тон. Доступны прямая речь, убеждение, запугивание и обман. Угрозы вызывают страх и обиду. Разоблачённая ложь подрывает доверие.",
+    ),
+    "sound": (
+        "Privately ask how they might vote and why. Their answer is tentative. Asking can change their opinion.",
+        "Наедине спросить, как и почему советник намерен голосовать. Ответ ни к чему не обязывает. Вопрос может изменить мнение о вас.",
+    ),
+    "leaning": (
+        "An informal answer. They can change their mind before the vote.",
+        "Предварительный ответ. Советник может передумать до голосования.",
+    ),
+    "vote": (
+        "Call the vote now without sending the draft. A majority requires more than half of all seats present. Review the result before acting.",
+        "Голосовать сейчас, не отправляя черновик. Для большинства нужно больше половины присутствующих. Прежде чем действовать, изучите итог.",
+    ),
+    "solicit": (
+        "Your next message asks for a commitment. One appeal per voter. Return to the council and call another vote.",
+        "Следующим письмом попросите обещать голос. Одна просьба на советника. Затем вернитесь к совету и проведите новое голосование.",
+    ),
+    "submit": (
+        "Put these exact terms before the council. No money changes hands yet.",
+        "Передать условия на обсуждение совета. Деньги пока остаются у вас.",
+    ),
+    "topic_rents": (
+        "Ask immediately about rents and the cost to your subjects. Everyone reacts.",
+        "Сразу спросить о доходах и последствиях для подданных. Отреагируют все члены совета.",
+    ),
+    "topic_safety": (
+        "Ask immediately about allies, defence and reserves. Everyone reacts.",
+        "Сразу спросить о союзниках, обороне и запасах. Отреагируют все члены совета.",
+    ),
+    "topic_review": (
+        "Ask immediately what has changed since the accord. Everyone reacts.",
+        "Сразу обсудить перемены со дня договора. Отреагируют все члены совета.",
+    ),
+    "war": (
+        "Seek leave to declare this war. Defying a refusal costs 10 base tyranny. You still send the declaration in CK3.",
+        "Запросить согласие на войну. Вопреки отказу вы получите 10 базовой тирании. Объявить войну нужно в окне игры.",
+    ),
+    "succession": (
+        "Supporters give the heir +15 opinion, opponents −10 for three years. Defiance costs 5 base tyranny. Succession law stays unchanged.",
+        "На три года мнение сторонников о наследнике +15, противников −10. За неповиновение совету 5 базовой тирании. Закон не изменится.",
+    ),
+    "oath": (
+        "Swear to avoid declaring war for a year. Keeping your word earns +8 opinion, breaking it costs 20.",
+        "Дать клятву год не объявлять войн. Сдержите слово и получите +8 к мнению. Нарушение стоит 20.",
+    ),
+    "redress": (
+        "An apology costs 50 prestige and needs both the petitioner's support and a majority.",
+        "Извинение стоит 50 престижа. Нужны согласие просителя и большинство голосов.",
+    ),
+    "Trust": (
+        "How far your word is believed. An exposed lie can undermine later appeals.",
+        "Насколько верят вашему слову. Разоблачённая ложь осложнит новые просьбы.",
+    ),
+    "Respect": (
+        "How much weight your judgement carries. Failed threats can diminish respect.",
+        "Насколько ценят ваши суждения. Неудачная угроза может лишить вас уважения.",
+    ),
+    "Fear": (
+        "Fear can secure support under pressure while leaving a lasting grievance.",
+        "Страх может принести голос под давлением, но оставить обиду.",
+    ),
+    "Grievance": (
+        "Accumulated resentment can bring opponents together. Heeding counsel helps repair relations.",
+        "Обиды могут сплотить противников. Внимание к советам помогает восстановить отношения.",
+    ),
+    "prev": ("Read the previous page of advice.", "Прочесть предыдущую страницу обсуждения."),
+    "next": ("Read the next page of advice.", "Прочесть следующую страницу обсуждения."),
+    "retry": (
+        "Ask again about this event. No event answer is chosen.",
+        "Ещё раз обсудить событие. Ответ останется за вами.",
+    ),
+    "back": (
+        "Return to the original event to make your decision.",
+        "Вернуться к событию и принять решение.",
+    ),
+    "pick": (
+        "Preview who will feel heard or slighted. Only your answer in the event counts.",
+        "Узнайте, кто почувствует поддержку или обиду. Решение принимается в окне события.",
+    ),
+    "write": (
+        "Write up to 420 characters here. Enter sends to the named audience. Switching conversations keeps your draft.",
+        "Введите до 420 знаков. Enter отправит сообщение указанным адресатам. При смене беседы черновик сохранится.",
+    ),
+    "busy": ("Wait for the current exchange to finish.", "Дождитесь завершения беседы."),
+    "unavailable": ("Unavailable at this stage.", "Сейчас недоступно."),
+}

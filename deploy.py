@@ -34,6 +34,29 @@ def game_options(profile, lab):
     return options
 
 
+def character_window(text):
+    """Let the player write to the character on the sheet, including distant courtiers."""
+    marker = 'name = "character_window"'
+    if text.count(marker) != 1 or "envoy_write_letter" in text:
+        raise ValueError("Unsupported character window. Check the installed CK3 version.")
+    scope = "GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'envoy_addressee', CharacterWindow.GetCharacter.MakeScope ).End"
+    gui = "GetScriptedGui('envoy_correspond')"
+    button = f"""
+    button_standard = {{
+        name = "envoy_write_letter"
+        parentanchor = top|right
+        position = {{ 228 105 }}
+        size = {{ 220 35 }}
+        text = "envoy_write"
+        tooltip = "envoy_audience_interaction_desc"
+        visible = "[And(Not(GameHasMultiplePlayers), And(GetPlayer.IsLandedRuler, And(CharacterWindow.GetCharacter.IsAlive, Not(CharacterWindow.GetCharacter.IsPlayer))))]"
+        enabled = "[{gui}.IsValid( {scope} )]"
+        onclick = "[{gui}.Execute( {scope} )]"
+    }}
+"""
+    return text.replace(marker, marker + button)
+
+
 def war_window(text):
     """Gate the original send action, including its keyboard shortcut, in this window only."""
     text = text.replace("size = { 640 965 }", "size = { 640 780 }", 1)
@@ -165,13 +188,14 @@ def configure(profile, source, lab):
     for mod_id, name in (("smarter", "Smarter Kingdoms"), ("living", "Living Characters")):
         mod = profile / "mod" / mod_id
         if mod_id == "living":
+            (mod / "gui/event_window_widgets/envoy_speech.gui").unlink(missing_ok=True)
             (mod / "events/envoy.txt").unlink(missing_ok=True)
         for path in (ROOT / mod_id).rglob("*"):
             if path.is_file():
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.9.3"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.9.4"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
@@ -181,6 +205,10 @@ def configure(profile, source, lab):
         else:
             (mod / "common/scripted_guis/envoy_visits.txt").unlink(missing_ok=True)
             install_events(GAME, mod)
+            sheet = "gui/window_character.gui"
+            (mod / sheet).write_text(
+                character_window((GAME / sheet).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
+            )
             war = "gui/interaction_declare_war.gui"
             (mod / war).write_text(
                 war_window((GAME / war).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"

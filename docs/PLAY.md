@@ -10,16 +10,41 @@
 
 1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for Codex. Leave your normal Steam campaigns in their original profile.
 2. Play a landed ruler and pause the game. Use **Call council** / **Малый совет** at the top of the screen to open or resume the chamber. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
-3. Choose **Full council** / **Общий совет** or click a name under a portrait to speak in private. The left column also lists rulers you can approach. Right-click an eligible character on the map and choose **Seek a private audience** to invite them.
-4. Click the manner button to cycle through plain speech, persuasion, intimidation and deception. Choose **Speak** / **Говорить** to open the writing event. Write up to 420 characters or choose a preset question, then confirm with **Speak** / **Сказать**. **Remain silent** cancels. **Give the floor** asks the other side to start. The tax, war readiness and review buttons send a question immediately.
-5. Watch the debate unfold. The latest lines follow the current speaker in batches roughly half a second apart. In the finished transcript, use the arrows for pages and **Earlier** / **Later** for other conversations with the same audience. Full names that need shortening have hover text.
+3. Choose **Full council** / **Общий совет** or a name on the left. To write to another living AI character, use **Find a character** / **Найти персонажа**, inspect their sheet and choose **Send a private message** / **Личное письмо**. The diplomacy menu also offers **Write privately** where available. Formal agreements have their own eligibility rules.
+4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Switching rooms keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
+5. Watch replies arrive in batches. Scroll over the conversation for earlier exchanges and over the left column for more people. Each exchange reads from top to bottom, newest exchange first. The history loads twelve exchanges at a time, up to eighty per room. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
 6. **Reports & accounts** / **Отчёты и казна** opens the political and foreign reports. **Domain and accounts** / **Владения и казна** shows gold, income, troop counts and actual and baseline county control, with comparisons from your last active agreement where available.
 
-![Russian writing event with a text field, presets and a cancel option](images/native-write.png)
+![A split vote with the original conversation below and a separate list of councillors](images/council-vote-ru.png)
 
 *Write your own question, for example “If I spend five gold on the watch, which county benefits and how long until our rents recover?”*
 
 Choose **English** or **Russian** in CK3 settings. The chamber, petitions and new replies follow the language CK3 applies, even if you write in the other language. Follow any restart prompt from CK3. Past conversations stay in their original language.
+
+## Ask in confidence
+
+1. Start in the private letter of the person you want to discuss. Choose **Ask in confidence** / **Спросить наедине**. Choose one adviser from the list. It includes your council and available adult friends or close relatives in the current roster. Red indicates a strained relationship. Choosing an adviser sends nothing.
+2. The addressee changes to the adviser. The line above the composer names both people. Ask a question of your own, or use a quick question on the right to send it immediately. Only the adviser reacts. Your original correspondent never receives the question.
+3. By default the adviser sees public circumstances and their own memories. **Share in next letter** / **Сообщить в письме** adds the listed facts about hooks, known secrets and schemes to one message. Check the list first. These disclosures can be remembered. Secret contents, agent identities and the original private letter are never automatically forwarded.
+4. **Return to letter** / **Вернуться к письму** takes you back to your correspondent. You decide what to repeat. A suspicious adviser can misjudge motives. Treat advice as advice, even when it sounds confident.
+
+![The spymaster advises preserving a favour. The transcript records which facts the ruler shared.](images/confidant-en.png)
+
+## Turn a letter into action
+
+![Kegen agrees to a year of peace for fifteen gold. The letter shows the confirmed opinion change and the inbox contains one offer.](images/letter-inbox-ru.png)
+
+- **Actions & intrigue** / **Действия и интриги** shows the ruler's known leverage and a choice of actions for this person. CK3 supplies visibility, requirements and tooltips. Depending on the character and rules, you may arrange a marriage, offer guardianship, call an ally, discuss ransom, send a gift, start a personal scheme, recruit an agent, fabricate a hook or pursue blackmail. The game handles the interaction. A line of dialogue cannot spend a hook, begin a scheme or accept terms.
+- **Inbox** / **Входящие** brings together proposed agreements, the current vote, people you can still approach, intrigue records and recent conversations with available contacts. Its count covers unresolved motions and private offers. **Set aside** removes an offer locally with no payment or opinion change. Pending offers expire on a fresh court report or restart. Your transcript survives. Return to the same person to negotiate again.
+- **Sound out** / **Узнать мнение** appears in a councillor's private thread after you propose a measure and before the vote. It sends one question and can affect their opinion. Their answer is tentative. If they vote differently, the council panel flags it. After the vote you can seek a firmer commitment through **Seek vote**.
+
+A question mark beside a vote means you heard it in private. A councillor who reserves judgement has made no pledge. See [the truce negotiations](PLAYTEST.md#fifteen-gold-for-peace) for an example of someone changing their mind.
+
+**Reading the record.** A small opinion icon under a message shows the change CK3 confirmed. A name is linked when the record identifies one character unambiguously. Unfamiliar names and ambiguous references can remain plain text. Icons mark resources and concepts in both languages. A reference to inhabitants uses the people icon. It provides no estimate of total population.
+
+![A known hook and active Sway scheme. CK3 disables another Sway attempt.](images/dealings-en.png)
+
+![The game's original Sway confirmation with the target, projected difficulty and phase length](images/sway-en.png)
 
 ## Consult the council before replying
 
@@ -48,7 +73,7 @@ Two councillors who backed the same rejected answer and have both been dismissed
 
 ### Which events qualify?
 
-This covers the standard character and letter windows with two to eight listed options in landed single-player games. Unavailable replies keep their original place in CK3 and are excluded from recommendations. If fewer than two replies are possible, the hearing skips generation. Separate activity, court, scheme and custom windows have their own interfaces. Envoy petitions and the writing event use their existing controls. The council sees the displayed text and public reports. It cannot read hidden outcomes or the full effects behind a tooltip.
+This covers the standard character and letter windows with two to eight listed options in landed single-player games. Unavailable replies keep their original place in CK3 and are excluded from recommendations. If fewer than two replies are possible, the hearing skips generation. Separate activity, court, scheme and custom windows have their own interfaces. Envoy petitions use their own event controls. Close the chamber before opening a hearing. The council sees the displayed text and public reports. It cannot read hidden outcomes or the full effects behind a tooltip.
 
 ## Petitions and votes
 
@@ -66,7 +91,7 @@ When a petition is ready, CK3 displays a character event. It names the petitione
 
 After any response, further petitions wait at least 60 days. After a hearing or refusal, the same person waits a year before repeating that request. A proposal can lapse if the applicant, terms or target county change. An independently proposed motion remains available when eligible.
 
-1. To raise a proposal yourself, select a motion in the right column. **Vote** / **Голосовать** asks for a vote without a speech. **Speak** lets you argue your case. Only completed, validated answers count.
+1. To raise a proposal yourself, select a motion in the right column. **Vote** / **Голосовать** asks for a vote without a speech. To argue for it, send a message with the motion selected. This also calls the vote. Only completed, validated answers count.
 2. Review each vote. Select a dissenter's name, choose **Seek vote** / **Просить голос**, select your tone and speak. The appeal is private. Each voter can be approached once per open ballot. A yes or no pledge binds the next vote. A voter can also decline to commit.
 3. Return to the full council and call another vote. A further vote without a new appeal requires a new argument. For a private offer, choose **To council** / **На совет** to put only its terms before the voters.
 4. The sponsoring officer must agree. Choose **Review terms** / **К печати** and then **Sign** or **Cancel**. Signing an ordinary accord gives supporters +2 opinion and dissenters −3 for one year. Overruling costs 5 base tyranny. **Cancel** or **Withdraw** adds no cost and leaves earlier reactions to your speeches intact. Special votes display their own consequences. A new season or a change of audience can invalidate outstanding terms.
@@ -90,7 +115,7 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 
 1. Pause. As a landed ruler in the Envoy profile, open the usual **Declare War** interaction and select the cause and target. The final button now says **Call war council** / **Созвать военный совет**. Leave the window open.
 2. The council starts one text debate automatically. Each eligible councillor and spouse gets a voice, with duplicate people counted once. The council sees the defender, current forces, the cause shown by CK3, existing peace oath, current finances and known political ties. It may ask about uncertain allied support or the precise titles at stake.
-3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Speak**. Every spoken argument changes relationships. The opening request with no speech has no opinion cost.
+3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Send**. Every spoken argument changes relationships. The opening request with no speech has no opinion cost.
 4. More than half of those present must support the war. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
 5. Changing the defender, cause, selected title, hook or council can require a new hearing. Keep the game paused. A fresh court dispatch clears the mandate, which otherwise lasts up to 30 days. Reopening the window requires another request. Closing it without declaring incurs no war penalty. CK3 may process the war consequences on the next day.
 
@@ -104,7 +129,7 @@ The war gate covers the ordinary landed player's declaration window, including i
 | Persuasion | Cycle through plain speech, persuasion, intimidation or deception. Ruler skills and traits face the listener's abilities, boldness and political history. A threat can force an aye at the cost of resentment. Someone who sees through a deception votes against it. |
 | Opposition | Open **Reports & accounts** / **Отчёты и казна**. Shared priorities, mutual opinions and grievances connect councillors. Two willing, aggrieved colleagues can start organising on a quarterly check. Address their complaints before the next check. If opposition becomes public, the ruler loses 25 prestige, the organisers give −10 opinion and eligible vassals gain faction interest for a year. The opposition resists proposals. This is a court challenge, without automatic assassinations or civil war. |
 | Promises and succession | Vote to recognise the current heir. Supporters gain +15 opinion of the heir and opponents −10 for three years. CK3's inheritance law still decides who inherits. A majority can witness a binding one-year peace vow. The next quarterly review after expiry rewards the original living witnesses with +8 opinion. Declaring an offensive war through the council before expiry costs −20 with those witnesses. Only explicit oaths, vote commitments and listed contracts are binding. |
-| Diplomacy | Invite a foreign ruler through **Seek a private audience**. A willing eligible peer or independent counterpart can negotiate a three-year truce. Take the terms to a public vote. The private transcript stays between you. The reports panel shows soldiers, wars and treaties. A sufficiently skilled spymaster with few grievances can report a suspected strategy tracked by Smarter Kingdoms. |
+| Diplomacy | Invite a foreign ruler through **Write privately**. A willing eligible peer or independent counterpart can negotiate a three-year truce. Take the terms to a public vote. The private transcript stays between you. The reports panel shows soldiers, wars and treaties. A sufficiently skilled spymaster with few grievances can report a suspected strategy tracked by Smarter Kingdoms. |
 
 Authorising a war without a majority costs 10 base tyranny when the war starts. Dissenters get −12 opinion for two years in that case, or −3 for one year when the majority supported war. Supporters get +2 for a year. A broken oath adds a separate penalty. Forcing an ordinary accord or recognition vote without a majority costs 5 base tyranny. A sponsor's refusal still blocks their programme.
 

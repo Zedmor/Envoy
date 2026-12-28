@@ -90,7 +90,7 @@ def patch_event(text, name):
     size = "GetDataModelSize(EventWindowData.GetOptions)"
     visible = "And(EventWindow.IsOnTop, And(GetPlayer.IsLandedRuler, Not(GameHasMultiplePlayers)))"
     visible = f"And({visible},And(GreaterThan_int32({size}, '(int32)1'),LessThanOrEqualTo_int32({size}, '(int32){MAX_CHOICES}')))"
-    visible = f"And({visible},And(Not(GetPlayer.MakeScope.Var('envoy_composing').IsSet), Not(GetPlayer.MakeScope.Var('envoy_petition_open').IsSet)))"
+    visible = f"And({visible},And(Not(GetVariableSystem.Exists('envoy_panel')), Not(GetPlayer.MakeScope.Var('envoy_petition_open').IsSet)))"
     widget = f"""
     button_standard = {{
         name = "envoy_consult"

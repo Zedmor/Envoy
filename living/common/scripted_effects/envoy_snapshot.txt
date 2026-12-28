@@ -21,6 +21,7 @@ envoy_snapshot = {
     remove_variable = envoy_tmp_realm_expenses
     debug_log = "ENVOY|LANG|[Localize('envoy_locale')]"
     debug_log = "ENVOY|IDENTITY|[THIS.Char.GetCulture.GetNameNoTooltip]|[THIS.Char.GetFaith.GetAdjectiveNoTooltip]|[THIS.Char.GetAge]"
+    debug_log = "ENVOY|FIRST|player|[THIS.Char.GetFirstNameNoTooltip]"
     envoy_traits = { ROLE = player }
     envoy_skills = { ROLE = player }
     envoy_read_realm = yes
@@ -104,7 +105,22 @@ envoy_snapshot = {
             envoy_person = { ROLE = neighbor }
         }
     }
-    var:envoy_invited ?= { envoy_person = { ROLE = guest } }
+    var:envoy_invited ?= {
+        if = {
+            limit = { is_alive = yes is_ai = yes }
+            envoy_participant = { ROLE = guest }
+            if = { limit = { is_imprisoned = yes } debug_log = "ENVOY|BOND|guest|imprisoned" }
+            if = { limit = { is_adult = no } debug_log = "ENVOY|BOND|guest|child" }
+            if = { limit = { is_landed = no } debug_log = "ENVOY|BOND|guest|unlanded" }
+            if = { limit = { is_courtier_of = scope:envoy_player } debug_log = "ENVOY|BOND|guest|courtier" }
+        }
+    }
+    var:envoy_previous ?= {
+        if = { limit = { is_alive = yes is_ai = yes } debug_log = "ENVOY|CONTACT|previous|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]" }
+    }
+    var:envoy_older ?= {
+        if = { limit = { is_alive = yes is_ai = yes } debug_log = "ENVOY|CONTACT|older|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]" }
+    }
     save_scope_as = envoy_signer
     if = {
         limit = { has_variable = envoy_ticket }
@@ -152,40 +168,46 @@ envoy_check_term = {
 envoy_person = {
     if = {
         limit = { is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no NOT = { this = scope:envoy_player } }
-        save_scope_as = envoy_speaker
-        scope:envoy_player = {
-            set_variable = { name = envoy_$ROLE$ value = scope:envoy_speaker days = 100 }
-            var:envoy_$ROLE$ = { save_scope_as = envoy_speaker }
-        }
-        if = {
-            limit = { is_landed = yes }
-            if = { limit = { is_at_war = yes } debug_log = "ENVOY|CONFLICT| $ROLE$ " }
-        }
-        set_variable = { name = envoy_tmp_troops value = current_military_strength }
-        set_variable = { name = envoy_tmp_greed value = ai_greed }
-        set_variable = { name = envoy_tmp_bold value = ai_boldness }
-        set_variable = { name = envoy_tmp_honor value = ai_honor }
-        debug_log = "ENVOY|PERSON| $ROLE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_troops').GetValue|0]|[THIS.Var('envoy_tmp_greed').GetValue|0]|[THIS.Var('envoy_tmp_bold').GetValue|0]|[THIS.Var('envoy_tmp_honor').GetValue|0]"
-        remove_variable = envoy_tmp_troops
-        remove_variable = envoy_tmp_greed
-        remove_variable = envoy_tmp_bold
-        remove_variable = envoy_tmp_honor
-        if = { limit = { has_character_modifier = envoy_survey } debug_log = "ENVOY|EDICT| $ROLE$ |survey" }
-        if = { limit = { has_character_modifier = envoy_muster } debug_log = "ENVOY|EDICT| $ROLE$ |muster" }
-        if = { limit = { has_character_modifier = envoy_reeves } debug_log = "ENVOY|EDICT| $ROLE$ |reeves" }
-        debug_log = "ENVOY|BIO| $ROLE$ |[THIS.Char.GetCulture.GetNameNoTooltip]|[THIS.Char.GetFaith.GetAdjectiveNoTooltip]|[THIS.Char.GetAge]"
-        if = { limit = { is_female = yes } debug_log = "ENVOY|FEMALE| $ROLE$ " }
-        if = { limit = { is_close_family_of = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |family" }
-        if = { limit = { has_relation_friend = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |friend" }
-        if = { limit = { has_relation_rival = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |rival" }
-        if = {
-            limit = { exists = primary_title }
-            debug_log = "ENVOY|TITLE| $ROLE$ |[THIS.Char.GetPrimaryTitle.GetNameNoTierNoTooltip]"
-        }
-        envoy_skills = { ROLE = $ROLE$ }
-        envoy_read_politics = { ROLE = $ROLE$ }
-        envoy_traits = { ROLE = $ROLE$ }
+        envoy_participant = { ROLE = $ROLE$ }
     }
+}
+
+envoy_participant = {
+    save_scope_as = envoy_speaker
+    scope:envoy_player = {
+        set_variable = { name = envoy_$ROLE$ value = scope:envoy_speaker days = 100 }
+        var:envoy_$ROLE$ = { save_scope_as = envoy_speaker }
+    }
+    if = {
+        limit = { is_landed = yes }
+        if = { limit = { is_at_war = yes } debug_log = "ENVOY|CONFLICT| $ROLE$ " }
+    }
+    set_variable = { name = envoy_tmp_troops value = current_military_strength }
+    set_variable = { name = envoy_tmp_greed value = ai_greed }
+    set_variable = { name = envoy_tmp_bold value = ai_boldness }
+    set_variable = { name = envoy_tmp_honor value = ai_honor }
+    debug_log = "ENVOY|PERSON| $ROLE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_troops').GetValue|0]|[THIS.Var('envoy_tmp_greed').GetValue|0]|[THIS.Var('envoy_tmp_bold').GetValue|0]|[THIS.Var('envoy_tmp_honor').GetValue|0]"
+    remove_variable = envoy_tmp_troops
+    remove_variable = envoy_tmp_greed
+    remove_variable = envoy_tmp_bold
+    remove_variable = envoy_tmp_honor
+    if = { limit = { has_character_modifier = envoy_survey } debug_log = "ENVOY|EDICT| $ROLE$ |survey" }
+    if = { limit = { has_character_modifier = envoy_muster } debug_log = "ENVOY|EDICT| $ROLE$ |muster" }
+    if = { limit = { has_character_modifier = envoy_reeves } debug_log = "ENVOY|EDICT| $ROLE$ |reeves" }
+    debug_log = "ENVOY|FIRST| $ROLE$ |[THIS.Char.GetFirstNameNoTooltip]"
+    debug_log = "ENVOY|BIO| $ROLE$ |[THIS.Char.GetCulture.GetNameNoTooltip]|[THIS.Char.GetFaith.GetAdjectiveNoTooltip]|[THIS.Char.GetAge]"
+    if = { limit = { is_female = yes } debug_log = "ENVOY|FEMALE| $ROLE$ " }
+    if = { limit = { is_close_family_of = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |family" }
+    if = { limit = { has_relation_friend = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |friend" }
+    if = { limit = { has_relation_rival = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |rival" }
+    if = {
+        limit = { exists = primary_title }
+        debug_log = "ENVOY|TITLE| $ROLE$ |[THIS.Char.GetPrimaryTitle.GetNameNoTierNoTooltip]"
+    }
+    envoy_skills = { ROLE = $ROLE$ }
+    envoy_read_politics = { ROLE = $ROLE$ }
+    envoy_read_confidences = { ROLE = $ROLE$ }
+    envoy_traits = { ROLE = $ROLE$ }
 }
 
 envoy_assess_council = {

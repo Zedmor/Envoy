@@ -107,7 +107,6 @@ envoy_deliver_petition = {
             has_variable = envoy_business
             var:envoy_petitioner = { is_alive = yes is_imprisoned = no }
             NOR = {
-                has_variable = envoy_composing
                 has_variable = envoy_mandate
                 has_variable = envoy_opponent
                 has_variable = envoy_petition_open

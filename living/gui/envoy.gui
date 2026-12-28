@@ -27,14 +27,27 @@ widget = {
         duration = 3
         next = "listening"
     }
+    widget = {
+        state = {
+            name = "envoy_release"
+            trigger_when = "[And(GetVariableSystem.Exists('envoy_writer'),Or(Not(GetVariableSystem.Exists('envoy_panel')),Not(GetPlayer.IsValid)))]"
+            on_start = "[GetVariableSystem.Set(GetVariableSystem.Get('envoy_writer'),GetGameRules.GetPresetSaveName)]"
+            on_start = "[AccessGameRules.OnPresetSaveNameChange(GetVariableSystem.Get('envoy_saved_label'))]"
+            on_start = "[GetVariableSystem.Clear('envoy_writer')]"
+            on_start = "[GetVariableSystem.Clear('envoy_saved_label')]"
+            on_start = "[GetVariableSystem.Clear('envoy_submit')]"
+            duration = 0.05
+            alpha = 1
+        }
+    }
     button_standard = {
         name = "envoy_open"
-        visible = "[Not(GetVariableSystem.Exists('envoy_consulting'))]"
+        visible = "[And(Not(GetVariableSystem.Exists('envoy_consulting')),Or(Not(GetVariableSystem.Exists('envoy_panel')), IsGameViewOpen('character')))]"
         size = { 150 34 }
         text = "envoy_request"
         tooltip = "envoy_request_desc"
+        onclick = "[CloseGameView('character')]"
         onclick = "[GetVariableSystem.Set('envoy_panel','yes')]"
         onclick = "[GetScriptedGui('envoy_call').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
-        onclick = "[GetVariableSystem.Clear('envoy_writing')]"
     }
 }

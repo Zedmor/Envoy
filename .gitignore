@@ -35,3 +35,4 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+**/window_character.gui

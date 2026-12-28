@@ -56,7 +56,7 @@ envoy_read_realm = {
         order_by = age
         max = 1
         check_range_bounds = no
-        debug_log = "ENVOY|SIBLING|[THIS.Char.GetNameNoTooltip]"
+        debug_log = "ENVOY|SIBLING|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetID]"
     }
 }
 

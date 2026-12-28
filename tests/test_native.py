@@ -214,6 +214,15 @@ class NativeTests(unittest.TestCase):
         self.assertEqual("".join(rows).replace(" ", ""), clean.replace(" ", ""))
         self.assertTrue(all(measure(row, 16) <= 674 for row in rows))
 
+    def test_resource_dense_lines_leave_room_for_every_icon(self):
+        from annotations import decorate
+
+        for text in ("Gold, troops, levies, taxes, prestige. ", "Золото, войско, налоги, престиж. "):
+            wrapped = lines(text * 12, 474, 18, resources=True)
+            self.assertEqual(" ".join(wrapped), (text * 12).strip())
+            for line in wrapped:
+                self.assertLessEqual(measure(decorate(line, resources=True), 18), 474)
+
     def test_layout_matrix(self):
         panels = dict(samples(self.profile))
         self.assertEqual(len(panels), 42)
@@ -232,3 +241,120 @@ class NativeTests(unittest.TestCase):
                 ):
                     self.assertLessEqual(measure(shown, int(size)), int(width))
         self.assertIn("raw_tooltip", panels["en-long"])
+
+    def test_scroll_history_speakers_and_drafts_follow_the_person(self):
+        a = self.controller()
+        c = a.court
+        for i in range(15):
+            a.db.record(
+                c,
+                "council",
+                {"voices": [{"name": "Robert", "role": "marshal", "speech": f"Exchange {i}."}]},
+            )
+        gui = Panel(a).build()
+        self.assertEqual(gui.count("scrollarea = {"), 2)
+        self.assertIn("Exchange 14.", gui)
+        self.assertNotIn("Exchange 2.", gui)
+        self.assertLess(gui.index("Exchange 14."), gui.index("Exchange 13."))
+        self.assertIn("envoy_draft_1234_101_council", gui)
+        self.assertIn("onreturnpressed", gui)
+        self.assertNotIn("SavePreset(", gui)
+        self.assertNotIn("envoy_receipt", gui)
+        a.dispatch("earlier", "")
+        self.assertIn("Exchange 2.", Panel(a).build())
+        a.dispatch("latest", "")
+        a.dispatch("room_marshal", "")
+        self.assertIn("envoy_draft_1234_101_1001", Panel(a).build())
+        replacement = copy.deepcopy(c)
+        replacement.reason = "sync"
+        replacement.people["marshal"]["id"] = 2000
+        replacement.ticket += 1
+        a.receive("COURT", replacement)
+        self.assertEqual(a.room, "council")
+        gui = Panel(a).build()
+        self.assertIn("#ONCLICK:CHARACTER,1001 ", gui)
+        self.assertNotIn("#ONCLICK:CHARACTER,2000 ", gui)
+        self.assertNotIn("_roster", str(a.db.history(c, "council", prompt=True)))
+
+    def test_eligibility_and_duplicate_people_in_private_letters(self):
+        a = self.controller()
+        c = copy.deepcopy(a.court)
+        c.reason = "private"
+        c.add("CONTACT", ["previous", "842", "Lady Vera"])
+        c.add("CONTACT", ["older", "882", "Duke James"])
+        c.add("PERSON", ["guest", "1982", "Daughter", "95", "0", "0", "1", "0", "1"])
+        c.add("BIO", ["guest", "West", "Eastern", "5"])
+        c.add("BOND", ["guest", "child"])
+        c.add("BOND", ["guest", "unlanded"])
+        a.receive("COURT", c)
+        self.assertEqual(a.room, "guest")
+        gui = Panel(a).build()
+        self.assertIn("envoy_draft_1234_101_1982", gui)
+        self.assertIn("Age 5", gui)
+        self.assertIn("envoy_previous", gui)
+        self.assertIn("envoy_older", gui)
+        self.assertNotIn("To council", gui)
+        c = copy.deepcopy(c)
+        c.people["guest"] = c.people["marshal"].copy()
+        a.receive("COURT", c)
+        self.assertEqual(a.room, "marshal")
+        self.assertEqual(Panel(a).build().count('raw_text = "Robert"'), 1)
+
+    def test_resource_and_character_markup_is_allowlisted(self):
+        from annotations import Names, decorate, directory
+        from native import label
+
+        c = example()
+        c.add("FIRST", ["steward", "Ада"])
+        c.add("FIRST", ["marshal", "Якоб"])
+        c.add("FIRST", ["chancellor", "Robert"])
+        c.add("SIBLING", ["Harald", "765"])
+        names = Names(directory(c))
+        rich = decorate("У Якоба 27 золотых и 12 воинов. Harald and Robert", names, True)
+        for expected in (
+            "#ONCLICK:CHARACTER,1001 ",
+            "#TOOLTIP:CHARACTER,1001 ",
+            "#L Якоба#!",
+            "@gold_icon!",
+            "@soldier_icon!",
+            "#ONCLICK:CHARACTER,765 ",
+        ):
+            self.assertIn(expected, rich)
+        self.assertNotIn("#L Robert", rich)
+        self.assertNotIn("#L Якоб", names.link("Якобсон"))
+        self.assertNotIn("#ONCLICK", Names([("3", "Ada", None)]).link("Ada"))
+        self.assertIn("@popular_opinion_icon!", decorate("population", resources=True))
+        bad = label(0, 0, 880, '#ONCLICK:CHARACTER,7 @fake! [GetPlayer] { " }', names=names, resources=True)
+        for token in ("#ONCLICK", "@fake!", "[GetPlayer]"):
+            self.assertNotIn(token, bad)
+
+    def test_dimensions_and_bilingual_help(self):
+        from native import chamber_size
+
+        a = self.controller()
+        for mode, resolution, scale, expected in [
+            ("windowed", "1440x810", 0.9, (1536, 840)),
+            ("fullscreen", "5120x1440", 1.3, (1700, 952)),
+            ("fullscreen", "1280x780", 1, (1220, 720)),
+        ]:
+            (self.profile / "pdx_settings.txt").write_text(
+                f'"display_mode"={{value="{mode}"}} "{mode}_resolution"={{value="{resolution}"}} "scale"={{value="{scale}"}}'
+            )
+            self.assertEqual(chamber_size(self.profile), expected)
+        for locale, tip in [("ru", "Введите до 420"), ("en", "Write up to 420")]:
+            a.receive("LOCALE", [locale])
+            gui = Panel(a).build()
+            self.assertIn(tip, gui)
+            self.assertIn("raw_tooltip", gui)
+            self.assertIn("@gold_icon!", gui)
+            self.assertEqual(
+                gui.count("button_standard = {"),
+                len(
+                    re.findall(
+                        r'button_standard = \{(?:(?!button_standard).)*?raw_tooltip = "[^"]+"',
+                        gui,
+                        re.DOTALL,
+                    )
+                ),
+            )
+            self.assertIn("IsGameViewOpen('character')", gui)

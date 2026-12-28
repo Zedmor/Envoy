@@ -1,47 +1,5 @@
 namespace = envoy_audience
 
-envoy_audience.1 = {
-    type = character_event
-    title = envoy_letter_title
-    desc = envoy_letter_body
-    theme = diplomacy
-    left_portrait = root
-    immediate = { set_variable = { name = envoy_composing days = 3 } }
-    widget = {
-        gui = "envoy_speech"
-        container = "dynamic_birth_name"
-        controller = {
-            type = text
-            data = {
-                key = envoy_letter_content
-                default = envoy_letter_blank
-                default = envoy_letter_terms
-                default = envoy_letter_counsel
-            }
-        }
-        setup_scope = { root = { save_scope_as = text_target } }
-    }
-    option = {
-        name = envoy_letter_send
-        if = {
-            limit = { has_variable = envoy_letter_content }
-            debug_log = "ENVOY|WORDS|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|[THIS.Var('envoy_letter_content').GetFlagName]|ENDWORDS"
-        }
-        else = {
-            debug_log = "ENVOY|WORDS|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|[THIS.Char.GetLocalizedText('envoy_letter_content')]|ENDWORDS"
-        }
-    }
-    option = {
-        name = envoy_letter_cancel
-        debug_log = "ENVOY|NATIVE|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|"
-    }
-    after = {
-        if = { limit = { has_variable = envoy_letter_content } remove_variable = envoy_letter_content }
-        if = { limit = { has_variable = envoy_composing } remove_variable = envoy_composing }
-        envoy_finish_dispatch = yes
-    }
-}
-
 # The speaker and request belong to this event, not to a later agenda.
 envoy_audience.2 = {
     type = character_event

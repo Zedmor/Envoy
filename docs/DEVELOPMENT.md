@@ -18,7 +18,7 @@ python -m ruff format --line-length 108 --check .
 python -m coverage run -m unittest discover -s tests -v
 python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
-python -m coverage report --include="*/app.py,*/bridge.py,*/council.py,*/native.py,*/stream.py" --fail-under=80
+python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/confidences.py,*/council.py,*/hints.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
 ```
 
@@ -77,6 +77,20 @@ ENVOY_LAB_COUNCIL=1 WSLENV="ENVOY_LAB_COUNCIL:$WSLENV" python3 deploy.py --lab -
 ```
 
 This lab uses a small window and a separate 1066 campaign. Set `ENVOY_TEST_ENGLISH=1` for English settings or `ENVOY_TEST_WIDE=1` for the wide layout. Dialogue in this lab uses the real subscription. Test a long name, a multiline message, a 2–8 option hearing, a cancelled signature, a private appeal and a change of court while busy. Verify actual opinion, prestige and treasury values after each confirmation. Check the profile's logs locally and keep raw data private.
+
+### Correspondence checks
+
+Use the [fifteen-gold negotiation](PLAYTEST.md#fifteen-gold-for-peace) as a reference. Dialogue and votes will vary across runs.
+
+| Exercise | What to verify |
+| --- | --- |
+| Write in council, switch to a private letter, then return | The drafts differ. Test Enter and Send separately. A successful submission clears only the original text. A failed generation leaves the draft recoverable. |
+| Read a busy thread at compact and wide scales | Scroll the people list and the conversation independently. Follow a linked name and return. Check long labels, icon spacing, hover help and the thirteenth exchange. |
+| Seek advice on a private offer | The adviser alone gets a reaction. Only explicitly selected facts appear in the question. The private offer remains in the inbox. Test the prompt with a mock in [test_sessions.py](../tests/test_sessions.py). |
+| Sound out a councillor, call a vote and seek a pledge | Check the displayed majority and remaining contacts. The pledge requires another ballot. Change a seat before ratification and verify the old signature cannot be used. |
+| Open Sway from a letter | Confirm that CK3 targets the correct character. Cancel and verify no scheme starts. An existing scheme should prevent another attempt where CK3 disallows it. |
+
+For diagnosis, follow the court ticket through `BEGIN`, `NATIVE` or `WORDS` and the resulting `REACTION` records. A repeated callback must consume the command once. Keep raw logs local. They contain the letters themselves.
 
 ## Extending the mod
 

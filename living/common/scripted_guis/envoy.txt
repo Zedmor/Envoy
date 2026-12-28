@@ -24,7 +24,6 @@ envoy_auto_sync = {
             limit = {
                 is_landed = yes is_ai = no
                 NOR = {
-                    has_variable = envoy_composing
                     has_variable = envoy_petition_open
                     has_variable = envoy_mandate
                     has_variable = envoy_opponent
@@ -89,12 +88,23 @@ envoy_war_authorized = {
     }
 }
 
+envoy_correspond = {
+    scope = character
+    saved_scopes = { envoy_addressee }
+    is_valid = {
+        is_ai = no is_landed = yes
+        scope:envoy_addressee = { is_alive = yes is_ai = yes }
+    }
+    effect = { envoy_open_letter = yes }
+}
+
 envoy_speak = {
     scope = character
     effect = {
         if = {
-            limit = { is_ai = no is_landed = yes has_variable = envoy_ticket NOT = { has_variable = envoy_composing } }
-            trigger_event = { id = envoy_audience.1 }
+            limit = { is_ai = no is_landed = yes has_variable = envoy_ticket }
+            debug_log = "ENVOY|WORDS|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|[GetVariableSystem.Get('envoy_body')]|ENDWORDS"
+            envoy_finish_dispatch = yes
         }
     }
 }
@@ -141,6 +151,18 @@ envoy_consult = {
             set_variable = { name = envoy_case_id value = { value = { 100000 999999 } round = yes } days = 2 }
             debug_log = "ENVOY|CASE|[THIS.Var('envoy_ticket').GetValue|0]/[THIS.Var('envoy_case_id').GetValue|0]|~|[GetVariableSystem.Get('envoy_count')]|~|[GetVariableSystem.Get('envoy_subject')]|~|[GetVariableSystem.Get('envoy_account')]|~|[GetVariableSystem.Get('envoy_opt_0')]|~|[GetVariableSystem.Get('envoy_opt_1')]|~|[GetVariableSystem.Get('envoy_opt_2')]|~|[GetVariableSystem.Get('envoy_opt_3')]|~|[GetVariableSystem.Get('envoy_opt_4')]|~|[GetVariableSystem.Get('envoy_opt_5')]|~|[GetVariableSystem.Get('envoy_opt_6')]|~|[GetVariableSystem.Get('envoy_opt_7')]|ENDCASE"
             envoy_finish_dispatch = yes
+        }
+    }
+}
+
+# A native interaction may alter a scheme or hook even while the game is paused.
+# Re-read the court once at the next idle opening. Never send the interaction.
+envoy_note_action = {
+    scope = character
+    effect = {
+        if = {
+            limit = { is_ai = no is_landed = yes has_variable = envoy_fresh }
+            remove_variable = envoy_fresh
         }
     }
 }

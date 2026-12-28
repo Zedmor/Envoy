@@ -122,7 +122,8 @@ class EventTests(unittest.TestCase):
             self.assertNotIn("EventOption.Select", gui)
             self.assertIn("Not(GameHasMultiplePlayers)", gui)
             self.assertIn("envoy_petition_open", gui)
-            self.assertIn("envoy_composing", gui)
+            self.assertIn("envoy_panel", gui)
+            self.assertNotIn("envoy_composing", gui)
             with self.assertRaises(ValueError):
                 patch_event(gui, name)
             with self.assertRaises(ValueError):

@@ -148,7 +148,7 @@ def exchange(proc, prompt, shape, progress):
         proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
         proc.stdin.flush()
 
-    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.3"}})
+    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.4"}})
     thread = turn = None
     body = ""
     item = None

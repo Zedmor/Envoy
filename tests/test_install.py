@@ -35,6 +35,7 @@ class InstallTests(unittest.TestCase):
             '"language"={value="l_russian"}\n"display_mode"={value="fullscreen"}\n"volume.vca:/Music"={value=0.500000 }\n'
         )
         files = {
+            "gui/window_character.gui": 'window = { name = "character_window" }',
             "common/scripted_modifiers/00_building_modifiers.txt": "\n".join(
                 f"ai_{k}_modifier = {{\n}}"
                 for k in ("economical_building_preference", "military_context", "control_baseline_building")
@@ -98,6 +99,9 @@ class InstallTests(unittest.TestCase):
             ["mod/smarter.mod", "mod/living.mod"],
         )
         mod = p / "mod/living"
+        self.assertEqual(
+            (mod / "gui/window_character.gui").read_text().count('name = "envoy_write_letter"'), 1
+        )
         self.assertIn('supported_version="1.21.*"', (mod / "descriptor.mod").read_text())
         self.assertEqual((mod / "gui/envoy_event_types.gui").read_text().count(NOTICE + SELECT), 3)
         self.assertEqual((mod / "gui/event_windows/letter_event.gui").read_text().count(NOTICE + SELECT), 1)

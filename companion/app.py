@@ -46,6 +46,7 @@ class Council(Chamber):
         self.released = False
         self.last_petition = 0
         self.draft = {}
+        self.private_offers = {}
         self.reset_motion()
         self.setup(root, profile)
         self.poll()
@@ -53,6 +54,11 @@ class Council(Chamber):
 
     def reset_motion(self):
         self.motion = self.ballot = None
+        self.tabled = None
+        self.leanings = {}
+        self.sounding = False
+        self.inquiry = None
+        self.disclose = False
         self.confirming = False
         self.soliciting = False
         self.promises = {}
@@ -136,6 +142,7 @@ class Council(Chamber):
         if not self.offer or self.pending or self.task or self.seal:
             return
         role = self.offer[1]
+        self.private_offers.pop(role, None)
         if role not in COUNCIL:
             self.negotiate = (self.court.ticket, role)
         self.choose("council")
@@ -191,7 +198,12 @@ class Council(Chamber):
     def choose(self, room):
         if self.task or self.seal or self.order or not self.court or self.pending:
             return
-        self.motion = None
+        if self.room == "council":
+            self.tabled = self.motion
+        self.motion = self.tabled if room == "council" else None
+        self.sounding = False
+        self.inquiry = None
+        self.disclose = False
         self.soliciting = False
         if (
             room == "council"
@@ -202,6 +214,8 @@ class Council(Chamber):
             self.motion = self.ballot["sponsor"]
         self.draft[self.key()] = self.input.get("1.0", "end-1c")
         self.room = room
+        if room in self.private_offers and not (self.ballot or self.tabled):
+            self.offer = (room, room)
         self.input.delete("1.0", "end")
         self.input.insert("1.0", self.draft.get(self.key(), ""))
         self.render()
@@ -320,7 +334,12 @@ class Council(Chamber):
             negotiation=self.negotiate,
             lobby=copy.deepcopy(self.ballot) if self.soliciting else None,
             commitments=dict(self.promises) if motion else None,
+            sounding=self.tabled if self.sounding else None,
+            inquiry=self.inquiry,
+            disclose=self.disclose,
         )
+        self.sounding = False
+        self.disclose = False
         self.task = job, c, room, message, petition
 
     def finish(self):
@@ -342,13 +361,17 @@ class Council(Chamber):
             result = job.result()
             entry = exchange(c, "" if petition else message, result)
             seq = self.db.record(c, room, entry)
-            self.offer = None
-            if "commitment" in result:
+            if room == "council":
+                self.offer = None
+            if "inclination" in result:
+                self.leanings[room] = result["inclination"]
+            elif "commitment" in result:
                 self.promises[room] = result["commitment"]
                 self.canvassed.add(room)
                 self.soliciting = False
             elif "votes" in result:
                 self.promises.clear()
+                self.tabled = None
                 self.motion = None
                 self.ballot = entry
                 if result["sponsor"] in SPECIAL or (
@@ -357,7 +380,7 @@ class Council(Chamber):
                     self.motion = result["sponsor"]
                 elif result["sponsor"] not in COUNCIL:
                     self.offer = ("council", result["sponsor"])
-            else:
+            elif room == "council":
                 self.reset_motion()
             if not petition:
                 send_reactions(
@@ -371,13 +394,23 @@ class Council(Chamber):
                 if "votes" in result:
                     preview_vote(self.profile, c, seq, result["votes"])
                 self.say("The court awaits your reply.", "Совет ждёт ответа.")
-            if result["offer"] != "none":
+            if room != "council" and room == result["offer"]:
+                self.private_offers[room] = c.terms[room]
+            elif room != "council" and not (
+                self.inquiry or "commitment" in result or "inclination" in result
+            ):
+                self.private_offers.pop(room, None)
+                if self.offer and self.offer[0] == room:
+                    self.offer = None
+            if result["offer"] != "none" and (room == "council" or not (self.ballot or self.tabled)):
                 self.offer = room, result["offer"]
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             self.status.configure(text=str(exc)[:180])
         self.render()
 
     def receive(self, kind, value):
+        if kind in ("RESET", "COURT", "SIGNED", "REFUSED", "STALE"):
+            self.private_offers.clear()
         if kind == "RESET":
             self.court = self.offer = self.pending = self.seal = None
             self.reset_motion()
@@ -401,7 +434,12 @@ class Council(Chamber):
             self.released = c.reason == "authorised"
             self.offer = self.pending = self.seal = None
             self.reset_motion()
-            if not same or c.reason == "audience" or self.room not in c.people:
+            if (
+                not same
+                or c.reason == "audience"
+                or self.room not in c.people
+                or old.people[self.room]["id"] != c.people[self.room]["id"]
+            ):
                 self.room = "council"
             if c.reason == "private" and "guest" in c.people:
                 self.room = next(
@@ -478,6 +516,8 @@ class Council(Chamber):
                         if memory:
                             person["memory"] = dict(zip(MEMORY, map(int, memory), strict=True))
             if self.pending and str(self.pending[0]) == seq:
+                if role in self.pending[1] and role in self.court.people:
+                    self.db.reaction(self.court, int(seq), role, int(_change))
                 self.pending[1].discard(role)
                 if not self.pending[1]:
                     self.pending = None

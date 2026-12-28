@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from confidences import LEVERAGE
 from politics import MEMORY, majority, proposition, response
 
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
@@ -63,6 +64,7 @@ class Court:
     successor: int = 0
     heir_age: int = 0
     sibling: str = ""
+    sibling_id: int = 0
     cause: str = ""
     enemy: dict = field(default_factory=dict)
     states: set = field(default_factory=set)
@@ -77,6 +79,8 @@ class Court:
     district: str = ""
     locale: str = ""
     request: tuple = ()
+    contacts: dict = field(default_factory=dict)
+    leverage: dict = field(default_factory=dict)
 
     def accepts_request(self):
         codes = {"redress": 1, "muster": 2, "pact": 3, "tribute": 6, "reeves": 4, "survey": 5}
@@ -111,7 +115,15 @@ class Court:
         return members
 
     def add(self, kind, values):
-        if kind == "PERSON":
+        if kind == "LEVER":
+            role, fact = values
+            if role in self.people and fact in LEVERAGE:
+                self.leverage.setdefault(role, set()).add(fact)
+        elif kind == "CONTACT":
+            slot, cid, name = values
+            if slot in ("previous", "older"):
+                self.contacts[slot] = (token(cid), name)
+        elif kind == "PERSON":
             role, cid, name, opinion, gold, troops, greed, boldness, honor = values
             if role in ROLES:
                 self.people[role] = {
@@ -181,6 +193,10 @@ class Court:
             self.successor, self.heir_age = token(values[0]), int(number(values[1]))
         elif kind == "SIBLING":
             self.sibling = values[0]
+            self.sibling_id = token(values[1]) if len(values) > 1 else 0
+        elif kind == "FIRST":
+            person = self.identity if values[0] == "player" else self.people[values[0]]
+            person["first"] = values[1]
         elif kind == "SKILLS":
             person = self.identity if values[0] == "player" else self.people[values[0]]
             person["skills"] = dict(

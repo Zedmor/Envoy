@@ -117,7 +117,12 @@ def samples(profile):
             text = re.sub(
                 r'    visible = "\[And\(GetPlayer.*', '    visible = "[GetPlayer.IsValid]"', text, count=1
             )
-            text = re.sub(r"^\s*(?:onclick|on_start|on_finish) = .*$", "", text, flags=re.MULTILINE)
+            text = re.sub(
+                r"^\s*(?:onclick|on_start|on_finish|ontextedited|onreturnpressed) = .*$",
+                "",
+                text,
+                flags=re.MULTILINE,
+            )
             yield ("ru" if ru else "en") + "-" + case, text
 
     try:

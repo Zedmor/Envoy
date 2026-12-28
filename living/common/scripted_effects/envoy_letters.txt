@@ -1,0 +1,64 @@
+# Remember only character references. The private transcript is kept per person by the bridge.
+envoy_open_letter = {
+    if = {
+        limit = {
+            is_landed = yes is_ai = no
+            scope:envoy_addressee = { is_alive = yes is_ai = yes }
+        }
+        if = {
+            limit = {
+                exists = var:envoy_invited
+                NOT = { var:envoy_invited = scope:envoy_addressee }
+            }
+            if = {
+                limit = {
+                    exists = var:envoy_previous
+                    NOT = { var:envoy_previous = scope:envoy_addressee }
+                }
+                set_variable = { name = envoy_older value = var:envoy_previous }
+            }
+            set_variable = { name = envoy_previous value = var:envoy_invited }
+        }
+        set_variable = { name = envoy_invited value = scope:envoy_addressee }
+        envoy_snapshot = { REASON = private }
+    }
+}
+
+# Read only the ruler's own leverage, schemes and already known facts.
+# Never enumerate hidden enemies, secret contents, agents or scheme progress.
+envoy_read_confidences = {
+    if = {
+        limit = { scope:envoy_player = { has_strong_hook = scope:envoy_speaker } }
+        debug_log = "ENVOY|LEVER| $ROLE$ |strong_hook"
+    }
+    else_if = {
+        limit = { scope:envoy_player = { has_hook = scope:envoy_speaker } }
+        debug_log = "ENVOY|LEVER| $ROLE$ |weak_hook"
+    }
+    if = {
+        limit = { has_hook = scope:envoy_player }
+        debug_log = "ENVOY|LEVER| $ROLE$ |hook_on_me"
+    }
+    if = {
+        limit = { any_secret = { is_known_by = scope:envoy_player } }
+        debug_log = "ENVOY|LEVER| $ROLE$ |known_secret"
+    }
+    scope:envoy_player = {
+        if = {
+            limit = { any_scheme = { exists = scheme_target_character scheme_target_character = scope:envoy_speaker scheme_type = sway } }
+            debug_log = "ENVOY|LEVER| $ROLE$ |sway"
+        }
+        if = {
+            limit = { any_scheme = { exists = scheme_target_character scheme_target_character = scope:envoy_speaker scheme_type = befriend } }
+            debug_log = "ENVOY|LEVER| $ROLE$ |befriend"
+        }
+        if = {
+            limit = { any_scheme = { exists = scheme_target_character scheme_target_character = scope:envoy_speaker scheme_type = fabricate_hook } }
+            debug_log = "ENVOY|LEVER| $ROLE$ |fabricate_hook"
+        }
+        if = {
+            limit = { any_scheme = { exists = scheme_target_character scheme_target_character = scope:envoy_speaker is_scheme_category = hostile } }
+            debug_log = "ENVOY|LEVER| $ROLE$ |hostile_scheme"
+        }
+    }
+}
