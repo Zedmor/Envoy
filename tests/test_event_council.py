@@ -58,17 +58,27 @@ class EventTests(unittest.TestCase):
         return a
 
     def test_log(self):
-        f = Feed(self.p)
-        f.path.parent.mkdir()
-        line = "ENVOY|CASE|" + "|~|".join(self.fields) + "|ENDCASE"
-        f.path.write_text(line[:-4])
-        self.assertEqual(list(f.poll()), [])
-        with f.path.open("a") as out:
-            out.write(line[-4:] + "\n")
-        self.assertEqual(list(f.poll()), [("CASE", self.fields)])
-        self.assertEqual(list(Feed(self.p).resume()), [])
-        _, case = read_case(self.fields)
-        self.assertEqual(case["replies"], {"1": "Bargain", "2": "Refuse", "4": "Hear them"})
+        # The byte reader preserves the original log. The hearing then cleans
+        # the rendered text, including line endings, before it reaches Codex.
+        for newline in ("\n", "\r\n"):
+            with self.subTest(newline=newline):
+                f = Feed(self.p)
+                f.path.parent.mkdir(exist_ok=True)
+                raw = [value.replace("\n", newline) for value in self.fields]
+                frame = ("ENVOY|CASE|" + "|~|".join(raw) + "|ENDCASE" + newline).encode()
+                f.path.write_bytes(frame[:-4])
+                self.assertEqual(list(f.poll()), [])
+                with f.path.open("ab") as out:
+                    out.write(frame[-4:])
+                records = list(f.poll())
+                self.assertEqual(records, [("CASE", raw)])
+                self.assertEqual(list(f.poll()), [])
+                self.assertEqual(list(Feed(self.p).resume()), [])
+                _, case = read_case(records[0][1])
+                self.assertEqual(case["description"], "Order ENVOY|REACTION|1|spouse|1|5 ends.")
+                self.assertEqual(case["replies"], {"1": "Bargain", "2": "Refuse", "4": "Hear them"})
+
+    def test_option_validation(self):
         self.assertEqual(
             clean("\x15ONCLICK:CHARACTER,52 \x15TOOLTIP:CHARACTER,52 \x15L Князь\x15!\x15!\x15!"), "Князь"
         )
