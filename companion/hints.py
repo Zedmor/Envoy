@@ -131,13 +131,21 @@ HINTS = {
         "An informal answer. They can change their mind before the vote.",
         "Предварительный ответ. Советник может передумать до голосования.",
     ),
+    "motions": (
+        "Choose a matter for a formal vote. You can speak first. Ordinary offers need only your approval.",
+        "Выберите вопрос для голосования. Сначала можно выступить. Для обычных предложений достаточно вашего согласия.",
+    ),
+    "division": (
+        "More than half of all seated voters must support the motion. Abstentions count towards the total. Guests have no vote.",
+        "Нужно больше половины голосов советников. Воздержавшиеся входят в общее число. Гости не голосуют.",
+    ),
     "vote": (
         "Call the vote now without sending the draft. A majority requires more than half of all seats present. Review the result before acting.",
         "Голосовать сейчас, не отправляя черновик. Для большинства нужно больше половины голосов советников. Прежде чем действовать, изучите итог.",
     ),
     "solicit": (
         "Your next message asks for a commitment. One appeal per voter. Return to the council and call another vote.",
-        "Следующим письмом попросите обещать голос. Одна просьба на советника. Затем вернитесь к совету и проведите новое голосование.",
+        "Попросите советника поддержать вас. К каждому можно обратиться один раз. Затем вернитесь в совет и проведите новое голосование.",
     ),
     "submit": (
         "Put these exact terms before the council. No money changes hands yet.",

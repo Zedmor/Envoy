@@ -15,13 +15,17 @@
 5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. Scroll over the conversation for earlier exchanges and over the left column for more people. Each exchange reads from top to bottom, newest exchange first. The history loads twelve exchanges at a time, up to eighty per conversation. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
 6. **Reports & accounts** / **Отчёты и казна** opens the political and foreign reports. **Domain and accounts** / **Владения и казна** shows gold, income, troop counts and actual and baseline county control, with comparisons from your last active agreement where available.
 
-![A split vote with the original conversation below and a separate list of councillors](images/council-vote-ru.png)
+![The council chamber with portraits of the six people who will hear the first question.](images/assembly-ru.png)
+
+The opening portraits show who can hear you. The left column also lists people you can write to privately. Select a row to change the conversation. The signed number beside the portrait is that person's opinion of you. Hover over the row for the full name and office.
+
+The right side separates **Ask the council** from **Motions**. The first sends a question. A motion opens a formal discussion and lets you choose when to vote. You can approve ordinary offers directly in chat.
 
 *Write your own question, for example “If I spend five gold on the watch, which county benefits and how long until our rents recover?”*
 
 Choose **English** or **Russian** in CK3 settings. The chamber, petitions and new replies follow the language CK3 applies, even if you write in the other language. Follow any restart prompt from CK3. Past conversations stay in their original language.
 
-![The full council, private contacts and composer inside CK3](images/council-letters-ru.png)
+![A private letter to Countess Elena with her traits, trust and opinion on the right and the courier time above the draft.](images/private-study-ru.png)
 
 ## Meet in person or write a letter
 

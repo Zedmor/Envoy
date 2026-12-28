@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "companion"))
 from app import russian_settings
 from bridge import Feed
-from native import NativeCouncil, Panel, lines, literal, measure
+from native import NativeCouncil, Panel, Speech, face, lines, literal, measure
 
 from lab.example_court import example
 from lab.visuals import samples
@@ -243,6 +243,70 @@ class NativeTests(unittest.TestCase):
                     self.assertLessEqual(measure(shown, int(size)), int(width))
         self.assertIn("raw_tooltip", panels["en-long"])
 
+    def test_opening_portraits_match_the_audience(self):
+        a = self.controller()
+        c = a.court
+        for room in ("council", "spouse"):
+            a.choose(room)
+            panel = Panel(a)
+            panel.record()
+            gui = "".join(panel.parts)
+            self.assertIn('name = "envoy_assembly"', gui)
+            self.assertIn("councilchamber.dds" if room == "council" else "study.dds", gui)
+            portraits = re.findall(r'name = "envoy_likeness_(\w+)_\d+"', gui)
+            self.assertEqual(portraits, c.members(room))
+            for role in portraits:
+                self.assertIn(f"EqualTo_uint32(Character.GetID,'(uint32){c.people[role]['id']}')", gui)
+        for role, cid in (("marshal }", 1001), ("guest", True), ("marshal", -1), ("marshal", 2**32)):
+            self.assertEqual(face(role, cid, 1, 1, 25), "")
+
+    def test_stream_keeps_the_latest_speaker_and_history_keeps_every_word(self):
+        panel = Panel(self.controller())
+        speech = " ".join(f"word{i}" for i in range(320))
+        turns = [
+            Speech("steward", "Ada", "Steward", "Earlier reply."),
+            Speech("marshal", "Robert", "Marshal", speech),
+        ]
+
+        def display(height):
+            return "".join(panel.exchange_cards(turns, panel.names, "Speaking…", 610, 17, height))
+
+        live = display(390)
+        self.assertNotIn("Earlier reply.", live)
+        self.assertIn("envoy_likeness_marshal_1001", live)
+        self.assertIn("Speaking…", live)
+        self.assertNotIn("word0 ", live)
+        self.assertIn("word319", live)
+        full = display(None)
+        self.assertIn("Earlier reply.", full)
+        self.assertEqual(re.findall(r"word\d+", full), speech.split())
+
+    def test_split_ballot_shows_required_votes_and_links_to_voters(self):
+        a = self.controller()
+        votes = dict(zip(a.court.members("council"), ["aye", "aye", "aye", "nay", "nay", "abstain"]))
+        a.ballot = {"sponsor": "steward", "measure": "survey", "votes": votes}
+        panel = Panel(a)
+        gui = panel.build()
+        self.assertIn("Support 3 of 6 · Need 4", gui)
+        self.assertIn("No majority", gui)
+        self.assertFalse(any(x.startswith("propose_") for x in panel.actions.values()))
+        self.assertEqual(gui.count(f"e{panel.rev}_room_marshal'"), 2)
+        a.dispatch("room_marshal", "")
+        self.assertEqual(a.room, "marshal")
+        self.assertEqual(a.ballot["votes"], votes)
+        a.court.routes["marshal"] = 2
+        private = Panel(a).build()
+        self.assertIn("Last vote", private)
+        self.assertIn("Survey the demesne", private)
+        self.assertNotIn("Call a muster", private)
+        self.assertIn("Courier · 2 days each way", private)
+        a.dispatch("solicit", "")
+        appeal = Panel(a).build()
+        self.assertIn("A private appeal", appeal)
+        self.assertNotIn("Courier · 2 days each way", appeal)
+        a.dispatch("room_council", "")
+        self.assertIn("Support 3 of 6 · Need 4", Panel(a).build())
+
     def test_scroll_history_speakers_and_drafts_follow_the_person(self):
         a = self.controller()
         c = a.court
@@ -255,6 +319,7 @@ class NativeTests(unittest.TestCase):
         gui = Panel(a).build()
         self.assertEqual(gui.count("scrollarea = {"), 2)
         self.assertIn("Exchange 14.", gui)
+        self.assertIn("envoy_likeness_marshal_1001", gui.split('name = "envoy_messages"')[1])
         self.assertNotIn("Exchange 2.", gui)
         self.assertLess(gui.index("Exchange 14."), gui.index("Exchange 13."))
         self.assertIn("envoy_draft_1234_101_council", gui)
@@ -275,6 +340,7 @@ class NativeTests(unittest.TestCase):
         gui = Panel(a).build()
         self.assertIn("#ONCLICK:CHARACTER,1001 ", gui)
         self.assertNotIn("#ONCLICK:CHARACTER,2000 ", gui)
+        self.assertNotIn("envoy_likeness_marshal_2000", gui.split('name = "envoy_messages"')[1])
         self.assertNotIn("_roster", str(a.db.history(c, "council", prompt=True)))
 
     def test_eligibility_and_duplicate_people_in_private_letters(self):
@@ -299,7 +365,11 @@ class NativeTests(unittest.TestCase):
         c.people["guest"] = c.people["marshal"].copy()
         a.receive("COURT", c)
         self.assertEqual(a.room, "marshal")
-        self.assertEqual(Panel(a).build().count('raw_text = "Robert"'), 1)
+        panel = Panel(a)
+        gui = panel.build()
+        self.assertIn("Robert", gui)
+        self.assertEqual(list(panel.actions.values()).count("room_marshal"), 1)
+        self.assertNotIn("room_guest", panel.actions.values())
 
     def test_resource_and_character_markup_is_allowlisted(self):
         from annotations import Names, decorate, directory

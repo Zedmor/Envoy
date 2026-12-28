@@ -2,6 +2,24 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## The council chamber in 0.13.0
+
+In a disposable 1066 campaign, the count asked how to save 150 gold for a duchy without squeezing the villages. We watched Astra’s answer stream into CK3 in Russian. The steward recommended patience. Countess Elena suggested developing the county, even if collections fell at first. The steward could not promise that growth would cover the loss.
+
+We checked his figures. The paused top bar still showed +1.4. CK3’s script reported 1.34007 income, 0.58337 expenses and a balance of 0.75670. The council displayed +0.76. The steward estimated about 177 months to go from 16 to 150. At full precision the treasury would cross the target on the 178th monthly payment. The chamber tooltip identifies the source and warns of a possible discrepancy.
+
+We then put the five-gold survey to a vote. The steward himself opposed it and the marshal was the only supporter. No money changed hands.
+
+![The survey falls short with one supporter. Four of the six votes were needed.](images/chamber-ballot-ru.png)
+
+We reopened the ballot at the smaller size, selected the chancellor, chose **Seek vote** and returned to the council. The same six votes were still on screen. His ordinary letter showed a three-day journey each way. In the appeal, the sidebar showed the survey and his vote against it.
+
+![The chancellor’s private appeal in the compact layout. His previous vote against the survey appears beside him.](images/private-appeal-ru.png)
+
+We inspected the 1536 × 840 and 1220 × 710 logical layouts in a muted 1440 × 810 CK3 window with extra stories off. The controller supplied text and actions. English labels were replayed against the same Russian campaign. We did not test physical mouse or keyboard input in this pass.
+
+Earlier screenshots show the [meeting](images/meeting-ru.png), [split vote](images/council-vote-ru.png) and [letters](images/council-letters-ru.png) before the redesign.
+
 ## Does a conversation earn its place in play? 0.12.0
 
 ### Russian council in the running game

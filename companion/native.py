@@ -7,13 +7,14 @@ import re
 import secrets
 import tkinter as tk
 import traceback
+from dataclasses import dataclass
 from pathlib import Path
 
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
 from app import Council
 from bargains import DUTIES, FORMS, WORKS, choices
-from bridge import COUNCIL, RULERS, TERMS, write_run
+from bridge import ALL_ROLES, COUNCIL, RULERS, TERMS, WAR_GUESTS, write_run
 from chamber import MANNERS, MEASURES, TRAITS
 from confidences import INTERACTIONS, LEVERAGE, QUESTIONS, caution, confidants
 from courier import Post
@@ -81,6 +82,8 @@ def label(
     names=None,
     resources=False,
     prefix=None,
+    flavor=False,
+    passive=False,
 ):
     plain = literal(s)
     rich = decorate(plain, names, resources, prefix)
@@ -93,7 +96,10 @@ def label(
         if tip or full != shown
         else ("" if "#" in rich else "alwaystransparent = yes")
     )
+    if passive:
+        helptext = "alwaystransparent = yes"
     return f"""text_single = {{
+        {"using = Font_Type_Flavor" if flavor else ""}
         position = {{ {x} {y} }} size = {{ {w} {height} }}
         autoresize = no align = {align} fontsize = {size} fontsize_min = 11
         {helptext} raw_text = "#{style} {rich}#!"
@@ -133,6 +139,71 @@ def lines(s, width=674, size=16, *, resources=False):
         offset += len(rest) - len(remainder)
         rest = remainder
     return rows or [""]
+
+
+def ribbon(x, y, w, h):
+    return f"""widget = {{
+        position = {{ {x} {y} }} size = {{ {w} {h} }} alwaystransparent = yes
+        background = {{ using = Background_Header }}
+        background = {{ using = Background_Header_Pattern }}
+    }}"""
+
+
+def glyph(x, y, size, key):
+    return f"""icon_flat_standard_gold = {{ position = {{ {x} {y} }} size = {{ {size} {size} }}
+        texture = "gfx/interface/icons/flat_icons/{key}.dds"
+        alwaystransparent = yes }}"""
+
+
+def backdrop(x, y, w, h, art, alpha=0.85):
+    return f"""icon = {{
+        position = {{ {x} {y} }} size = {{ {w} {h} }}
+        texture = "gfx/interface/illustrations/event_scenes/{art}.dds"
+        alpha = {alpha} alwaystransparent = yes
+        modify_texture = {{
+            texture = "gfx/interface/component_masks/mask_fade_vertical.dds"
+            blend_mode = alphamultiply
+        }}
+    }}"""
+
+
+def face(role, cid, x, y, side, *, passive=False):
+    # A past office is not an identity. Recheck the live character before
+    # drawing a portrait, including during an asynchronous seat change.
+    if type(cid) is not int or not 0 < cid < 2**32:
+        return ""
+    if role == "player":
+        character = "GetPlayer"
+    elif role in (*ALL_ROLES, *WAR_GUESTS, "previous", "older"):
+        character = f"GetPlayer.MakeScope.Var('envoy_{role}').Char"
+    else:
+        return ""
+    return f"""widget = {{
+        name = "envoy_likeness_{role}_{cid}"
+        position = {{ {x} {y} }} size = {{ {side} {side} }}
+        datacontext = "[{character}]"
+        visible = "[And(Character.IsValid,EqualTo_uint32(Character.GetID,'(uint32){cid}'))]"
+        alwaystransparent = {"yes" if passive else "no"}
+        background = {{ using = Background_Area_Solid }}
+        portrait_button = {{
+            parentanchor = bottom|hcenter
+            size = {{ {side} {round(side * 1.21)} }}
+            using = portrait_base
+            portrait_texture = "[Character.GetPortrait('environment_head','camera_head','idle',PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+            mask = "gfx/portraits/portrait_mask_head_small.dds"
+            alwaystransparent = {"yes" if passive else "no"}
+        }}
+        widget_portrait_frame = {{ alwaystransparent = yes }}
+    }}"""
+
+
+@dataclass(frozen=True)
+class Speech:
+    role: str
+    name: str
+    office: str
+    text: str
+    tint: str = "medium"
 
 
 def note(row, style="high"):
@@ -199,20 +270,20 @@ def transcript(a, history, width, size):
         if e.get("ruler"):
             if e.get("sent"):
                 turn.append(note(a.tr("Sent ", "Отправлено ") + e["sent"], "weak"))
-            turn.append(note(c.player + "    ·    " + a.tr(*MANNERS[e.get("approach", "speak")]), "bold"))
-            turn += [note(x) for x in wrap(e["ruler"])]
+            turn.append(Speech("player", c.player, a.tr(*MANNERS[e.get("approach", "speak")]), e["ruler"]))
         if "measure" in e:
             turn.append(note(a.tr(*MEASURES[e["measure"]]) + " · " + a.tally(e["votes"]), "bold"))
         for speaker in e.get("voices", []):
             r = speaker["role"]
             vote = e.get("votes", {}).get(r)
-            heading = speaker["name"] + "   ·   " + a.role(r)
+            office = a.role(r)
             if vote:
-                heading += "    /    " + a.vote_name(vote)
+                office += "  ·  " + a.vote_name(vote)
             if r in e.get("advice", {}):
-                heading += "    /    " + preference(a, e["advice"][r])
-            turn.extend(note(x, colour(vote) if vote else "bold") for x in wrap(heading))
-            turn.extend(note(x) for x in wrap(speaker["speech"]))
+                office += "  ·  " + preference(a, e["advice"][r])
+            turn.append(
+                Speech(r, speaker["name"], office, speaker["speech"], colour(vote) if vote else "medium")
+            )
         if "inclination" in e:
             turn.append(
                 note(
@@ -232,22 +303,9 @@ def transcript(a, history, width, size):
                 )
             )
         if "sealed" in e:
-            turn.append(
-                note(
-                    "   ·   ".join(
-                        filter(
-                            None,
-                            (
-                                a.tr("Sealed", "Скреплено печатью"),
-                                a.tr(*e["agreement"]) if "agreement" in e else a.tr(*MEASURES[e["sealed"]]),
-                                e.get("district"),
-                                e.get("partner"),
-                            ),
-                        )
-                    ),
-                    "P",
-                )
-            )
+            title = a.tr(*e["agreement"]) if "agreement" in e else a.tr(*MEASURES[e["sealed"]])
+            terms = (a.tr("Sealed", "Скреплено печатью"), title, e.get("district"), e.get("partner"))
+            turn.extend(note(part, "P") for part in wrap(" · ".join(filter(None, terms))))
         if e.get("_receipts"):
             changes = "  ·  ".join(f"{a.role(r)} {change:+}" for r, change in e["_receipts"].items())
             turn.extend(note(part, "effects") for part in lines(changes, width - 44, 15))
@@ -290,7 +348,20 @@ class Panel:
         self.add = self.parts.append
 
     def button(
-        self, x, y, w, title, action=None, h=34, selected=False, raw=None, wrap=False, hint=None, card=None
+        self,
+        x,
+        y,
+        w,
+        title,
+        action=None,
+        h=34,
+        selected=False,
+        raw=None,
+        wrap=False,
+        hint=None,
+        card=None,
+        symbol=None,
+        list_row=False,
     ):
         if action and not self.busy and (not self.a.seal or action in ("confirm", "cancel")):
             key = f"e{self.rev}_{action}"
@@ -319,7 +390,10 @@ class Panel:
             shown = ""
         tip = f'raw_tooltip = "{decorate(literal(explanation), resources=True)}"'
         shown = decorate(shown, resources="tyranny" in shown or "тирани" in shown)
-        markup = f'''button_standard = {{
+        kind = "button_list" if list_row else "button_standard"
+        if symbol:
+            shown = ""
+        markup = f'''{kind} = {{
             position = {{ {x} {y} }} size = {{ {w} {h} }}
             raw_text = "{shown}" {tip}
             enabled = {"yes" if calls else "no"} down = {"yes" if selected else "no"}
@@ -328,6 +402,9 @@ class Panel:
         if card:
             return markup
         self.add(markup)
+        if symbol:
+            self.add(glyph(x + 10, y + (h - 23) // 2, 23, symbol))
+            self.add(label(x + 43, y, w - 51, full, "clickable" if calls else "weak", 16, h, passive=True))
         if rows:
             for i, row in enumerate(rows[:2]):
                 if i == 1 and len(rows) > 2:
@@ -342,6 +419,7 @@ class Panel:
                         14,
                         18,
                         "center",
+                        passive=True,
                     )
                 )
 
@@ -433,33 +511,51 @@ class Panel:
 
     def header(self):
         c, t = self.c, self.tr
-        self.add(plate(0, 0, self.w, 55, "Light"))
-        self.add(label(22, 3, 230, t("Council chamber", "Малый совет"), "bold", 21, 28))
-        self.engine_label(23, 31, 230)
+        self.add(ribbon(1, 0, self.w - 2, 58))
+        self.add("""coa_title_tiny = { position = { 17 22 }
+            datacontext = "[GetPlayer.GetPrimaryTitle]" }""")
+        self.add(label(65, 6, self.w // 2 - 275, c.player, "high", 18, 25, names=self.names))
+        self.add(label(65, 30, self.w // 2 - 275, c.date, "weak", 15, 21))
         self.add(
-            label(268, 10, self.w - 816, c.player + "    ·    " + c.date, "high", 17, 34, names=self.names)
+            label(
+                self.w // 2 - 198,
+                7,
+                396,
+                t("Council chamber", "Малый совет"),
+                "high",
+                27,
+                42,
+                "center",
+                flavor=True,
+            )
         )
         self.add(
             label(
-                self.w - 540,
-                11,
-                384,
+                self.w - 441,
+                10,
+                376,
                 f"{c.gold:g} "
                 + t("gold", "золота")
                 + f"  ({c.income - c.expenses:+.2f})    ·    {c.strength} "
                 + t("troops", "воинов"),
                 "high",
-                16,
-                33,
+                17,
+                35,
                 "right",
                 tip=t(
-                    "Treasury, net monthly balance and current military strength.",
-                    "Казна, ежемесячный баланс и текущая численность войска.",
+                    "Treasury, monthly income after expenses and army strength at the last council report. The top bar can show a different estimate while paused.",
+                    "Казна, доход за вычетом расходов за месяц и численность войска по последнему отчёту совета. На паузе оценка на верхней панели может отличаться.",
                 ),
                 resources=True,
             )
         )
-        self.button(self.w - 134, 11, 118, t("Close", "Закрыть"), raw=self.close_calls(), hint="close")
+        self.add(f"""button_close = {{
+            name = "envoy_close"
+            position = {{ {self.w - 48} 11 }} size = {{ 34 34 }}
+            raw_tooltip = "{literal(t(*HINTS["close"]))}"
+            onclick = "[{self.close_calls()[0]}]"
+            onclick = "[{self.close_calls()[1]}]"
+        }}""")
 
     def close_calls(self):
         return [
@@ -497,176 +593,79 @@ class Panel:
             else c.people[a.room]["name"]
         )
         self.add(plate(self.cx, 62, self.cw, self.h - 257))
+        self.add(ribbon(self.cx, 62, self.cw, 45))
+        self.add(
+            glyph(
+                self.cx + 14,
+                72,
+                26,
+                "council" if public else "character_interactions" if meeting else "history",
+            )
+        )
         self.add(
             label(
-                self.cx + 17,
-                69,
-                self.cw - 235,
+                self.cx + 48,
+                68,
+                self.cw - 270,
                 heading,
                 "bold",
                 21,
                 34,
+                flavor=True,
                 names=self.names,
                 tip=t(*HINTS["messages"]) if public else None,
             )
         )
-        who = t("All present", "Все присутствующие") if public else t("Private letter", "Личное письмо")
-        if guests:
-            seats = len(c.members("council"))
-            who = t(f"Votes {seats} · Guests {len(guests)}", f"Голосов {seats} · Гостей {len(guests)}")
         if meeting:
             n = len(c.members(a.room))
             who = t("In private", "Наедине") if n == 1 else t(f"{n} listeners", f"Слушателей — {n}")
-        self.add(
-            label(
-                self.cx + self.cw - 216,
-                71,
-                198,
-                who,
-                "P" if not public else "weak",
-                15,
-                29,
-                "right",
-                tip=t(
-                    *HINTS[
-                        "attend"
-                        if meeting
-                        else "war_guests"
-                        if guests
-                        else "room_council"
-                        if public
-                        else "recent"
-                    ]
-                ),
-            )
-        )
+            hint = "attend"
+        elif public:
+            seats = len(c.members("council"))
+            if guests:
+                who = t(f"Votes {seats} · Guests {len(guests)}", f"Голосов {seats} · Гостей {len(guests)}")
+                hint = "war_guests"
+            else:
+                who = t(f"Present · {seats}", f"Присутствуют · {seats}")
+                hint = "room_council"
+        elif a.soliciting or a.sounding or a.inquiry:
+            who = t("In confidence", "Наедине")
+            hint = "solicit" if a.soliciting else "confidants" if a.inquiry else "leaning"
+        else:
+            who, hint = t("Private letter", "Личное письмо"), "recent"
+        self.add(label(self.cx + self.cw - 216, 71, 198, who, "high", 15, 29, "right", tip=t(*HINTS[hint])))
         width = self.cw - 62
-        body = 18 if self.w >= 1440 else 16
+        body = 18 if self.w >= 1440 else 17
         # Wrap only the visible page, especially while streaming a long debate.
         history = a.db.history(c, a.room) + a.post.pending(c, a.room)
         count = len(history)
         start = 0 if a.task else min(max(0, a.turn), max(0, (count - 1) // 12) * 12)
         a.turn = start
         end = count - start
-        entries = transcript(a, history[max(0, end - (11 if a.task else 12)) : end], width, body)
-        pitch = body + 6
-        height = self.h - 312
+        entries = transcript(a, history[max(0, end - (11 if a.task else 12)) : end], width - 12, body)
+        height = self.h - 320
         if a.task:
             rows = []
             if not a.task[4]:
-                rows.append(note(c.player, "bold"))
-                rows.extend(note(x) for x in lines(a.task[3], width, body, resources=True))
+                rows.append(Speech("player", c.player, t(*MANNERS[a.approach]), a.task[3]))
             for role, speech in a.partial:
-                rows.append(note(c.people[role]["name"] + "   ·   " + a.role(role), "bold"))
-                rows.extend(note(x) for x in lines(speech, width, body, resources=True))
+                rows.append(Speech(role, c.people[role]["name"], a.role(role), speech))
             if not a.partial:
                 rows.append(note(t("Waiting for the first speaker…", "Ждём ответа…"), "weak"))
-            entries.append((c.date, rows[-max(3, (height - 42) // pitch) :], self.names))
+            entries.append((c.date, rows, self.names))
         if not entries:
-            if meeting:
-                arrival = {
-                    "player": t("You have arrived", "Вы на месте"),
-                    "visitor": t("Your guest has arrived", "Гость прибыл"),
-                }.get(c.traveller, t("You have the floor", "Вам слово"))
-                if len(c.members("meeting")) > 1:
-                    invitation = t(
-                        "Only those listed can hear you. New guests cannot read earlier exchanges.",
-                        "Вас слышат только присутствующие. Новым гостям недоступны прежние беседы.",
-                    )
-                elif any(c.people[r]["id"] not in c.declined for r in c.available_guests()[1:]):
-                    invitation = t(
-                        "Use + to invite someone nearby. Only people who accept will hear what you say next.",
-                        "Нажмите +, чтобы позвать кого-то ещё. Дальнейшую беседу услышат только те, кто согласится.",
-                    )
-                else:
-                    invitation = t(
-                        "You are alone together. Keep the game paused while you talk.",
-                        "Вы наедине. Оставьте игру на паузе во время беседы.",
-                    )
-            entries = [
-                (
-                    c.date,
-                    [
-                        note(
-                            t("What shall we discuss?", "Что будем обсуждать?")
-                            if public
-                            else arrival
-                            if meeting
-                            else t("A private correspondence", "Личная переписка"),
-                            "bold",
-                        ),
-                        *[
-                            note(s)
-                            for s in lines(
-                                t(
-                                    "Tell them what is at stake. Try “How can we raise rents and still keep ten gold in reserve?”",
-                                    "Объясните, что для вас важно. Например, «Как поднять доход и сохранить десять золотых в запасе?»",
-                                )
-                                if public
-                                else invitation
-                                if meeting
-                                else t(
-                                    "Only this person receives your message. Your tone and words can change their opinion of you.",
-                                    "Письмо получит лишь этот человек. Ваш тон и слова могут изменить его мнение о вас.",
-                                ),
-                                width,
-                                body,
-                            )
-                        ],
-                    ],
-                    self.names,
-                )
-            ]
+            self.welcome(*self.opening(), height, body)
+            return
         # Show the most recent exchange first. Preserve the order of speakers within it.
         cards = []
         for index, (day, items, names) in enumerate(reversed(entries)):
-            tag = t("Speaking…", "Идёт беседа") if a.task and index == 0 else day
-            bits = [label(0, 0, width, tag, "P" if a.task and not index else "weak", 14, 21)]
-            y = 23
-            for style, text in items:
-                if style == "effects":
-                    if y > 440:
-                        cards.append(f"widget = {{ size = {{ {width} {y} }} {''.join(bits)} }}")
-                        bits, y = [], 0
-                    bits.append(
-                        label(
-                            0,
-                            y + 5,
-                            width,
-                            text,
-                            "weak",
-                            15,
-                            22,
-                            tip=t(*HINTS["effects"]),
-                            prefix="opinion",
-                        )
-                    )
-                    y += 27
-                    continue
-                if style != "high" and y > 23:
-                    y += 7
-                for line in lines(text, width, body) if measure(text, body) > width - 4 else [text]:
-                    if y > 440:
-                        cards.append(f"widget = {{ size = {{ {width} {y} }} {''.join(bits)} }}")
-                        bits, y = [], 0
-                    bits.append(
-                        label(
-                            0,
-                            y,
-                            width,
-                            line,
-                            style,
-                            body,
-                            pitch,
-                            names=names or self.names,
-                            resources=style in ("high", "P"),
-                        )
-                    )
-                    y += pitch
-            bits.append(plate(0, y + 7, width, 1, "Light"))
-            cards.append(f"widget = {{ size = {{ {width} {y + 18} }} {''.join(bits)} }}")
+            live = bool(a.task and index == 0)
+            tag = t("Speaking…", "Идёт беседа") if live else day
+            cards.extend(
+                self.exchange_cards(items, names or self.names, tag, width, body, height if live else None)
+            )
         more = count > 12 and not a.task
-        self.scroll("envoy_messages", self.cx + 18, 106, self.cw - 30, height - (36 if more else 0), cards)
+        self.scroll("envoy_messages", self.cx + 18, 114, self.cw - 30, height - (36 if more else 0), cards)
         if more:
             y = self.h - 235
             self.button(
@@ -697,6 +696,179 @@ class Panel:
                 hint="latest",
             )
 
+    def opening(self):
+        a, c, t = self.a, self.c, self.tr
+        if a.room == "council":
+            return t("What shall we discuss?", "Что будем обсуждать?"), t(
+                "Tell your council what is at stake. Try “How can we raise rents and still keep ten gold in reserve?”",
+                "Объясните, что для вас важно. Например, «Как поднять доход и сохранить десять золотых в запасе?»",
+            )
+        if a.room == "meeting":
+            arrival = {
+                "player": t("You have arrived", "Вы на месте"),
+                "visitor": t("Your guest has arrived", "Гость прибыл"),
+            }.get(c.traveller, t("You have the floor", "Вам слово"))
+            if len(c.members("meeting")) > 1:
+                invitation = t(
+                    "Only those listed can hear you. New guests cannot read earlier exchanges.",
+                    "Вас слышат только присутствующие. Новым гостям недоступны прежние беседы.",
+                )
+            elif any(c.people[r]["id"] not in c.declined for r in c.available_guests()[1:]):
+                invitation = t(
+                    "Use + to invite someone nearby. Only people who accept will hear what you say next.",
+                    "Нажмите +, чтобы позвать кого-то ещё. Дальнейшую беседу услышат только те, кто согласится.",
+                )
+            else:
+                invitation = t(
+                    "You are alone together. Keep the game paused while you talk.",
+                    "Вы наедине. Оставьте игру на паузе во время беседы.",
+                )
+            return arrival, invitation
+        if a.soliciting:
+            return t("A private appeal", "Личная просьба"), t(*HINTS["solicit"])
+        if a.inquiry or a.sounding:
+            return t("In confidence", "Наедине"), t(
+                "Only this adviser hears you. Keep the game paused while you talk.",
+                "Вас слышит только этот советник. Оставьте игру на паузе во время беседы.",
+            )
+        return t("A private correspondence", "Личная переписка"), t(
+            "Only this person receives your message. Your tone and words can change their opinion of you.",
+            "Письмо получит лишь этот человек. Ваш тон и слова могут изменить его мнение о вас.",
+        )
+
+    def welcome(self, title, detail, h, body):
+        c, a = self.c, self.a
+        audience = c.witnesses(a.room, a.motion)
+        art = "councilchamber" if a.room in ("council", "meeting") else "study"
+        w = self.cw - 4
+        self.add(f"""widget = {{ name = "envoy_assembly"
+            position = {{ {self.cx + 2} 108 }} size = {{ {w} {h} }}
+            """)
+        self.add(backdrop(0, 0, w, min(h, round(w * 0.532)), art))
+        people = len(audience)
+        side = min(94, (w - 48) // max(1, people) - 14)
+        distance = side + 14
+        y = h // 2 - side // 2 - 18
+        for i, r in enumerate(audience):
+            self.add(face(r, c.people[r]["id"], (w - distance * people) // 2 + i * distance + 7, y, side))
+        top = y + side + 20
+        self.add(label(12, top, w - 24, title, "high", 24, 36, "center", flavor=True))
+        width = min(620, w - 96)
+        for j, line in enumerate(lines(detail, width, body, resources=True)):
+            self.add(
+                label(
+                    (w - width) // 2,
+                    top + 46 + j * (body + 6),
+                    width,
+                    line,
+                    "high",
+                    body,
+                    body + 5,
+                    "center",
+                    resources=True,
+                )
+            )
+        self.add("}")
+
+    def exchange_cards(self, items, names, tag, width, body, live_height):
+        """Render speeches as units. Keep the newest words and their speaker in view while streaming."""
+        cards = []
+        pitch = body + 5
+
+        def push(height, content):
+            cards.append((height, f"widget = {{ size = {{ {width} {height} }} {content} }}"))
+
+        for index, item in enumerate(items):
+            if not isinstance(item, Speech):
+                if not cards and not live_height:
+                    push(21, label(5, 0, width - 10, tag, "medium", 14, 20))
+                style, text = item
+                effect = style == "effects"
+                push(
+                    pitch + 3,
+                    label(
+                        6,
+                        1,
+                        width - 12,
+                        text,
+                        "weak" if effect else style,
+                        15 if effect else body,
+                        pitch,
+                        names=names,
+                        resources=style in ("high", "P"),
+                        prefix="opinion" if effect else None,
+                        tip=self.tr(*HINTS["effects"]) if effect else None,
+                    ),
+                )
+                continue
+            player = item.role == "player"
+            cid = self.c.player_id if player else names.ids.get(item.name)
+            person = self.c.people.get(item.role, {})
+            portrait = (
+                item.role
+                if player or cid == person.get("id")
+                else next((r for r, p in self.c.people.items() if p["id"] == cid), None)
+            )
+            face_size = 50 if self.w >= 1440 else 43
+            inset = face_size + 25 if portrait and cid else 12
+            text_width = width - inset - 13
+            wrapped = lines(item.text, text_width, body, resources=True)
+            if live_height:
+                wrapped = wrapped[-max(1, (live_height - 62) // pitch) :]
+            # Avoid splitting a long live reply into a second heading.
+            block = len(wrapped) if live_height else 14
+            while wrapped:
+                chunk, wrapped = wrapped[:block], wrapped[block:]
+                h = max(face_size + 20, 42 + pitch * len(chunk))
+                bits = []
+                if player:
+                    bits.append(plate(0, 1, width, h - 2, "Light"))
+                if portrait and cid:
+                    bits.append(face(portrait, cid, 9, 11, face_size))
+                show_stamp = index == len(items) - 1 if live_height else not cards
+                stamp = tag if show_stamp else ""
+                room = text_width - (
+                    min(text_width // 3, max(116, round(measure(stamp, 14)) + 8)) if stamp else 0
+                )
+                role_w = min(room // 2, round(measure(item.office, 15)) + 14)
+                name_w = min(room - role_w - 12, round(measure(item.name, body)) * 11 // 10 + 9)
+                bits.append(label(inset, 6, name_w, item.name, "clickable", body, 25, names=names))
+                bits.append(label(inset + name_w + 7, 7, role_w, item.office, item.tint, 15, 23))
+                if stamp:
+                    bits.append(
+                        label(
+                            inset + room,
+                            7,
+                            text_width - room,
+                            stamp,
+                            "P" if live_height else "weak",
+                            14,
+                            22,
+                            "right",
+                        )
+                    )
+                for j, line in enumerate(chunk):
+                    bits.append(
+                        label(
+                            inset,
+                            31 + j * pitch,
+                            text_width,
+                            line,
+                            "high",
+                            body,
+                            pitch,
+                            names=names,
+                            resources=True,
+                        )
+                    )
+                push(h, "".join(bits))
+        if live_height:
+            while len(cards) > 1 and sum(h + 2 for h, _ in cards) > live_height:
+                cards.pop(0)
+        else:
+            push(10, plate(0, 4, width, 1, "Light"))
+        return [card for _, card in cards]
+
     def business(self):
         a, c, t = self.a, self.c, self.tr
         w = self.cw - 60
@@ -722,16 +894,19 @@ class Panel:
             cards.append(f"widget = {{ size = {{ {w} {y + 16} }} {''.join(content)} }}")
 
         self.add(plate(self.cx, 62, self.cw, self.h - 76))
+        self.add(ribbon(self.cx, 62, self.cw, 45))
+        self.add(glyph(self.cx + 14, 72, 26, "history"))
         self.add(
             label(
-                self.cx + 17,
-                72,
+                self.cx + 48,
+                68,
                 w,
                 t("Unfinished business", "Незавершённые дела"),
                 "bold",
                 21,
                 32,
                 tip=self.consequence("business"),
+                flavor=True,
             )
         )
         if a.post.active(c) or a.post.unread(c):
@@ -851,6 +1026,7 @@ class Panel:
     def rooms(self):
         a, t, c = self.a, self.tr, self.c
         self.add(plate(10, 62, 245, self.h - 76))
+        self.add(ribbon(14, 66, 237, 46))
         self.button(
             19,
             72,
@@ -859,6 +1035,7 @@ class Panel:
             "room_council",
             37,
             a.room == "council" and not a.reports,
+            symbol="council",
         )
         self.button(
             19,
@@ -867,10 +1044,15 @@ class Panel:
             t("Find a character", "Найти персонажа"),
             raw=[] if self.busy or a.seal else [*self.close_calls(), "OpenGameView('character_finder')"],
             hint="find",
+            symbol="search",
         )
+        unread = a.post.unread(c)
+        deliveries = {person for _, person, *_ in unread}
+        in_transit = a.post.active(c)
+        messengers = {person for _, person, *_ in in_transit}
         count = (
-            len(a.post.unread(c))
-            + len(a.post.active(c))
+            len(unread)
+            + len(in_transit)
             + len(a.private_offers)
             + int(bool(a.motion or a.tabled or a.ballot))
         )
@@ -883,46 +1065,91 @@ class Panel:
             34,
             a.reports == "business",
             hint="business",
+            symbol="history",
         )
         cards = []
         seen = set()
 
         def section(title):
             cards.append(
-                "widget = { size = { 208 30 } "
-                + label(2, 2, 204, title, "bold", 16, 26, tip=t(*HINTS["rooms"]))
+                "widget = { size = { 208 33 } "
+                + label(3, 3, 202, title, "high", 17, 27, "center", tip=t(*HINTS["rooms"]), flavor=True)
                 + " }"
             )
 
-        def person(name, role, description, style="weak", calls=None):
-            self.button(
+        def person(name, role, description, style="weak", calls=None, contact=None):
+            selected = role == a.room and not a.reports
+            scope, cid = contact or (role, c.people.get(role, {}).get("id"))
+            if role == "meeting":
+                scope = c.members("meeting")[0]
+                cid = c.people[scope]["id"]
+            text = name.split(" (", 1)[0].split(" of ", 1)[0]
+            mail = (
+                t("Unread reply", "Новый ответ")
+                if cid in deliveries
+                else t("Courier on the road", "Гонец в пути")
+                if cid in messengers
+                else ""
+            )
+            appearance = face(scope, cid, 6, 7, 43, passive=True)
+            x = 56 if appearance else 8
+            width = (177 if mail else 202) - x
+            if measure(text, 15) > width * 0.94:
+                first = c.people.get(scope, {}).get("first")
+                if role != "meeting" and first and self.names.ids.get(first) == cid:
+                    text = first
+            tip = " · ".join(filter(None, (name, description, mail)))
+            if role in a.leanings and not a.ballot:
+                tip += " · " + t(*HINTS["leaning"])
+            control = self.button(
                 0,
-                22,
+                0,
                 207,
                 name,
-                ("room_" + role) if role else None,
-                31,
-                role == a.room,
+                "room_" + role if role else None,
+                57,
+                selected,
                 raw=calls,
-                hint=None if role else "recent",
+                hint="recent" if not role else None,
+                card=tip,
+                list_row=True,
             )
-            control = self.parts.pop()
-            cards.append(
-                "widget = { size = { 208 55 } "
-                + label(
-                    3,
-                    1,
-                    202,
-                    description,
-                    style,
-                    14,
-                    20,
-                    tip=t(*HINTS["leaning"])
-                    if role in a.leanings and not a.ballot
-                    else name + " · " + description,
-                    prefix="opinion" if re.search(r"[+-]\d+$", description) else None,
+            field = description
+            opinion = ""
+            marker = ""
+            # The opinion shares the portrait frame, as it does in the character sheet.
+            score = re.search(r" ([+-]\d+)$", description) if role in c.people else None
+            if score:
+                field = description[: score.start()].strip()
+                value = score[1]
+                shade = "P" if int(value) > 0 else "N" if int(value) < 0 else "medium"
+                opinion = plate(13, 36, 38, 19, "Solid") + label(
+                    13, 36, 38, value, shade, 14, 19, "center", passive=True
                 )
+            elif role in COUNCIL:
+                result = description.removeprefix(a.role(role)).strip()
+                if result:
+                    field = result
+            if mail:
+                marker = glyph(180, 6, 20, "history" if cid in deliveries else "make_request_interaction")
+            cards.append(
+                "widget = { size = { 208 57 } "
+                + (ribbon(0, 0, 207, 57) + plate(0, 0, 207, 57, "Light") if selected else "")
                 + control
+                + appearance
+                + opinion
+                + marker
+                + label(
+                    x,
+                    4,
+                    width,
+                    text,
+                    "clickable" if selected or cid in deliveries else "high",
+                    16,
+                    25,
+                    passive=True,
+                )
+                + label(x, 28, 202 - x, field, "medium" if style == "weak" else style, 15, 22, passive=True)
                 + " }"
             )
 
@@ -942,10 +1169,10 @@ class Panel:
             if r in a.promises:
                 title += t("Word · ", "Слово · ") + a.vote_name(a.promises[r])
                 style = colour(a.promises[r])
-            elif vote:
+            elif vote and a.room != "council":
                 title += a.vote_name(vote)
                 style = colour(vote)
-            elif r in a.leanings:
+            elif r in a.leanings and not a.ballot:
                 title += a.vote_name(a.leanings[r]) + ("?" if a.leanings[r] != "unbound" else "")
                 style = colour(a.leanings[r])
             elif "opposition" in p.get("ties_to_ruler", ()):
@@ -967,7 +1194,7 @@ class Panel:
                     if self.busy or a.seal or a.ballot or a.motion or a.tabled
                     else [f"GetScriptedGui('envoy_correspond').Execute( {scope} )"]
                 )
-                person(name, None, t("Recent", "Недавно"), calls=calls)
+                person(name, None, t("Recent", "Недавно"), calls=calls, contact=(r, cid))
             elif r in c.people:
                 p = c.people[r]
                 if p["id"] in seen:
@@ -985,6 +1212,7 @@ class Panel:
             "reports",
             35,
             a.reports in (True, "domain"),
+            symbol="ledger",
         )
         self.button(
             19,
@@ -994,6 +1222,7 @@ class Panel:
             "auto",
             34,
             a.automatic.get(),
+            symbol="other_laws",
         )
 
     def intelligence(self):
@@ -1345,7 +1574,7 @@ class Panel:
             p = c.people[r]
             name = p["name"]
             title = ("− " if seated else "+ ") + name.split(" (", 1)[0]
-            shown, _ = fitted(title, 186, 16, 12)
+            shown, _ = fitted(title, 151, 16, 12)
             permitted = seated or len(present) < 8
             hint = "excuse" if seated else "attend" if permitted else "capacity"
             tip = literal(name + " — " + self.consequence(hint))
@@ -1357,9 +1586,10 @@ class Panel:
                 valid = f"And(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('envoy_ticket').GetValue,'(CFixedPoint){c.ticket}'),And({char}.IsValid,EqualTo_uint32({char}.GetID,'(uint32){p['id']}')))"
                 calls = f"""enabled = "[{valid}]" onclick = "[GetScriptedGui('{gui}').Execute({scope})]" """
             cards.append(f"""widget = {{
-                size = {{ 212 33 }}
+                size = {{ 212 42 }}
+                {face(r, p["id"], 2, 4, 34)}
                 button_standard = {{
-                    name = "envoy_listener_{r}" size = {{ 212 31 }}
+                    name = "envoy_listener_{r}" position = {{ 42 3 }} size = {{ 170 36 }}
                     raw_text = "{shown}" raw_tooltip = "{tip}"
                     {calls or "enabled = no"} down = {"yes" if seated else "no"}
                 }}
@@ -1407,10 +1637,11 @@ class Panel:
                 "widget = { size = { 212 22 } " + label(1, 0, 209, text, style, 15, 22, tip=tip) + " }"
             )
 
+        self.add(ribbon(self.w - 260, 64, 246, 38))
         self.add(
             label(
                 x,
-                75,
+                70,
                 222,
                 t("Propose terms", "Предложить условия"),
                 "bold",
@@ -1469,7 +1700,7 @@ class Panel:
                 card=name + " · " + detail,
             )
             labels = "".join(
-                label(7, 5 + 18 * n, 196, part, "high", 14, 18, "center", resources=True)
+                label(7, 5 + 18 * n, 196, part, "high", 14, 18, "center", resources=True, passive=True)
                 for n, part in enumerate(body)
             )
             cards.append(f"widget = {{ size = {{ 212 {height + 1} }} {button} {labels} }}")
@@ -1534,13 +1765,9 @@ class Panel:
             )
             r = a.room
             p = c.people[r]
-            self.add(f"""widget = {{
-                position = {{ {self.w - 182} {y} }} size = {{ 84 85 }}
-                datacontext = "[GetPlayer.MakeScope.Var('envoy_{r}').Char]"
-                visible = "[Character.IsValid]"
-                portrait_head_small = {{ parentanchor = top|hcenter }}
-            }}""")
-            y += 91
+            self.add(backdrop(self.w - 260, 64, 246, 126, "study"))
+            self.add(face(r, p["id"], self.w - 185, y - 5, 94))
+            y += 97
             row(
                 (a.role(r) if r != "guest" else t("Correspondent", "Собеседник")) + f"    {p['opinion']:+}",
                 "bold",
@@ -1575,7 +1802,14 @@ class Panel:
                 [("Trust", "Доверие"), ("Respect", "Уважение"), ("Fear", "Страх"), ("Grievance", "Обида")],
                 disposition(c, r).values(),
             ):
-                row(t(en, ru) + f"    {value:+d}", tip=self.consequence(en))
+                self.add(label(self.w - 247, y, 155, t(en, ru), "medium", 15, 22, tip=self.consequence(en)))
+                color = "medium" if not value else "P" if en in ("Trust", "Respect") and value > 0 else "N"
+                self.add(
+                    label(
+                        self.w - 89, y, 60, f"{value:+d}", color, 16, 22, "right", tip=self.consequence(en)
+                    )
+                )
+                y += 23
             for i, (skill, value) in enumerate(p.get("skills", {}).items()):
                 self.add(
                     label(self.w - 248 + i * 45, y, 45, str(value), "high", 14, 22, prefix=skill + "_skill")
@@ -1583,7 +1817,33 @@ class Panel:
             y += 28
             if p.get("public_programme") and y < 492:
                 row(t("Decree · ", "Указ · ") + t(*MEASURES[p["public_programme"]]), "P")
-            if a.tabled and not a.ballot and r in c.members("council"):
+            if a.ballot and r in a.ballot["votes"]:
+                vote = a.ballot["votes"][r]
+                row(t(*MEASURES[a.ballot["measure"]]), "bold", tip=t(*HINTS["division"]))
+                row(
+                    t("Last vote · ", "Голос · ") + a.vote_name(vote),
+                    colour(vote),
+                    tip=t(*HINTS["division"]),
+                )
+                if r in a.promises:
+                    answer = a.promises[r]
+                    row(
+                        t("Private answer · ", "Личный ответ · ") + a.vote_name(answer),
+                        colour(answer),
+                        tip=t(*HINTS["solicit"]),
+                    )
+                elif not a.soliciting and not a.released:
+                    for line in lines(
+                        t(
+                            "Choose Seek vote to make a private appeal.",
+                            "Нажмите «Просить голос», чтобы заручиться поддержкой.",
+                        ),
+                        220,
+                        15,
+                    ):
+                        if y + 23 <= self.h - 108:
+                            row(line, "medium", tip=t(*HINTS["solicit"]))
+            elif a.tabled and not a.ballot and r in c.members("council"):
                 row(t("On the table", "На обсуждении"), "bold", tip=t(*HINTS["leaning"]))
                 row(t(*MEASURES[c.terms.get(a.tabled, a.tabled)]))
                 if r in a.leanings:
@@ -1605,7 +1865,31 @@ class Panel:
                         resources=True,
                     )
             return
-        row(t("Motions", "На голосование"), "bold", tip=t(*HINTS["vote"]))
+        ordinary = not (a.motion or a.ballot or a.seal)
+
+        def band(title, tip):
+            nonlocal y
+            self.add(ribbon(self.w - 260, y, 246, 38))
+            self.add(label(self.w - 251, y, 229, title, "high", 19, 38, "center", tip=tip, flavor=True))
+            y += 43
+
+        y = 64
+        if ordinary:
+            # Put questions first. Motions deliberately remain separate from advice.
+            if self.h >= 760:
+                self.add(backdrop(self.w - 260, y, 246, 129, "study"))
+                y += 80
+            band(t("Ask the council", "Спросить совет"), t(*HINTS["room_council"]))
+            for code, en, ru, icon in [
+                ("rents", "Rents and taxes", "Доходы и налоги", "income"),
+                ("safety", "Readiness for war", "Готовность к войне", "army"),
+                ("review", "Review our accord", "Итоги договора", "history"),
+            ]:
+                self.button(self.w - 254, y, 234, t(en, ru), "topic_" + code, 37, symbol=icon)
+                y += 42
+            y += 9
+        if not a.ballot:
+            band(t("Motions", "На голосование"), t(*HINTS["motions"]))
         available = bool(c.members("council")) and not a.seal and not a.ballot
         motions = [r for r in COUNCIL if r in c.terms]
         if c.reason == "war" and c.enemy and not a.released:
@@ -1616,19 +1900,87 @@ class Panel:
             motions.append("oath")
         if c.business == "redress" and c.petitioner:
             motions.insert(0, "redress")
-        for r in motions:
-            btn(t(*MEASURES[c.terms.get(r, r)]), "propose_" + r, available)
+        icons = {
+            "survey": "stewardship",
+            "muster": "army",
+            "reeves": "domain",
+            "war": "declare_war",
+            "succession": "county_crown",
+            "oath": "war_outcome_white_peace",
+            "redress": "relation",
+        }
+        for r in [] if a.ballot else motions:
+            code = c.terms.get(r, r)
+            key = "propose_" + r
+            if ordinary:
+                self.add(plate(self.w - 254, y, 234, 36, "Light"))
+                self.button(
+                    self.w - 254,
+                    y,
+                    234,
+                    t(*MEASURES[code]),
+                    key if available else None,
+                    36,
+                    hint=key,
+                    symbol=icons.get(code, "other_laws"),
+                    list_row=True,
+                )
+                y += 39
+            else:
+                btn(t(*MEASURES[code]), key, available)
         if a.ballot:
-            row(t(*MEASURES[a.ballot["measure"]]), "bold")
-            row(a.tally(a.ballot["votes"]), tip=t(*HINTS["vote"]))
+            votes = a.ballot["votes"]
+            total = len(votes)
+            band(t(*MEASURES[a.ballot["measure"]]), t(*HINTS["division"]))
+            passed = majority(votes)
+            needed = total // 2 + 1
+            yes = sum(v == "aye" for v in votes.values())
             row(
-                t("Majority", "Большинство")
-                if majority(a.ballot["votes"])
-                else t("No majority", "Нет большинства"),
-                "P" if majority(a.ballot["votes"]) else "N",
+                t("Majority", "Большинство") if passed else t("No majority", "Нет большинства"),
+                "P" if passed else "N",
+                tip=t(*HINTS["division"]),
             )
+            row(
+                t(f"Support {yes} of {total}  ·  Need {needed}", f"За {yes} из {total}  ·  Нужно {needed}"),
+                tip=t(*HINTS["division"]),
+            )
+            y += 7
+            for role in c.members("council"):
+                if role not in votes:
+                    continue
+                person = c.people[role]
+                v = votes[role]
+                name = person.get("first") or person["name"].split(" (")[0]
+                tip = " · ".join([person["name"], a.role(role), a.vote_name(v)])
+                self.add(
+                    self.button(self.w - 254, y, 234, name, "room_" + role, 35, card=tip, list_row=True)
+                )
+                self.add(face(role, person["id"], self.w - 250, y + 4, 27, passive=True))
+                self.add(label(self.w - 215, y, 111, name, "high", 15, 35, passive=True))
+                self.add(
+                    label(
+                        self.w - 104,
+                        y,
+                        78,
+                        a.vote_name(v),
+                        "medium" if v == "abstain" else colour(v),
+                        15,
+                        35,
+                        "right",
+                        passive=True,
+                    )
+                )
+                y += 36
             if a.promises:
                 row(t("Call a new vote", "Голосуйте снова"), "bold")
+            elif not a.seal and not a.released:
+                for line in lines(
+                    t("Choose a voter to speak privately.", "Выберите советника для личной беседы."),
+                    220,
+                    15,
+                ):
+                    row(line, "medium", tip=t(*HINTS["solicit"]))
+            y += 8
         if a.motion == "war" or (a.ballot and a.ballot["measure"] == "war"):
             tip = t(*HINTS["war_guests"])
             for key, title in (
@@ -1653,15 +2005,6 @@ class Panel:
                         person = c.people.get(seats.get(cid) or guests.get(cid), {})
                         short = person.get("first") or name
                         row(status + " · " + short, style, tip=name + " · " + status + ". " + tip)
-        if not (a.seal or a.motion or a.ballot):
-            row(t("Ask the council", "Спросить совет"), "bold")
-            for code, en, ru in [
-                ("rents", "Rents and taxes", "Доходы и налоги"),
-                ("safety", "Readiness for war", "Готовность к войне"),
-                ("review", "Review our accord", "Итоги договора"),
-            ]:
-                if y < 625:
-                    btn(t(en, ru), "topic_" + code)
         for key, en, ru in [
             ("conspiracy", "A plot is afoot", "Зреет заговор"),
             ("oath", "Peace oath in force", "Действует клятва мира"),
@@ -1670,10 +2013,10 @@ class Panel:
             ("recognised", "Heir recognised", "Наследник признан"),
             ("amends", "Amends made", "Принесены извинения"),
         ]:
-            if key in c.states and y < 640:
+            if key in c.states and y < self.h - 50:
                 row(t(en, ru), "N" if key in ("conspiracy", "broken") else "P")
 
-        if a.leanings and not a.ballot:
+        if a.leanings and not a.ballot and y < self.h - 94:
             row(t("Private indications", "Личные мнения"), "bold")
             row(a.tally(a.leanings))
             row(t("No one is bound.", "Это не обещание."), "weak", tip=t(*HINTS["leaning"]))
@@ -1738,6 +2081,7 @@ class Panel:
             }}
             button_standard = {{
                 name = "envoy_send"
+                background = {{ using = Background_Header }}
                 position = {{ {self.cw - 150} 0 }} size = {{ 130 42 }}
                 raw_text = "{target}"
                 raw_tooltip = "{decorate(tip, resources=True)}"
@@ -1791,7 +2135,7 @@ class Panel:
                 self.cx + 14, self.h - 88, 256, t("Back to letter", "Вернуться к письму"), "profile"
             )
             return
-        sponsor = b["sponsor"] if b else a.motion
+        sponsor = b["sponsor"] if b and (public or a.soliciting) else a.motion
         if a.offer and a.offer[0] == a.room:
             sponsor = a.offer[1]
         if a.seal:
@@ -2024,7 +2368,8 @@ class Panel:
                 self.button(x, self.h - 82, bw - 5, title, action, 34)
         if not self.busy:
             style = "high" if a.room == "meeting" and c.invitee else "weak"
-            self.add(label(self.cx + 13, self.h - 45, width, a.status.text, style, 15, 26, "center"))
+            self.engine_label(self.cx + 14, self.h - 40, 218)
+            self.add(label(self.cx + 241, self.h - 44, width - 227, a.status.text, style, 15, 26, "right"))
 
     def build(self):
         opened = "GetVariableSystem.Exists('envoy_panel')"
@@ -2138,7 +2483,8 @@ class Panel:
     position = {{ 0 0 }}
     size = {{ {self.w} {self.h} }}
     visible = "[{visible}]"
-    background = {{ using = Background_Area_Solid }}
+    using = Window_Background
+    using = Window_Decoration
     {"".join(self.parts)}
 }}
 """
@@ -2169,8 +2515,19 @@ class AdvicePanel(Panel):
         d, t, c = self.a.advice, self.tr, self.c
         case = d.case or {"title": "", "replies": {}}
         self.busy |= bool(self.a.seal)
-        self.add(plate(0, 0, 1160, 63, "Light"))
-        self.add(label(22, 6, 626, t("Counsel before answering", "Совет перед ответом"), "bold", 23, 30))
+        self.add(ribbon(1, 0, 1158, 63))
+        self.add(
+            label(
+                22,
+                6,
+                626,
+                t("Counsel before answering", "Совет перед ответом"),
+                "high",
+                23,
+                30,
+                flavor=True,
+            )
+        )
         self.engine_label(666, 13, 226)
         self.add(label(23, 35, 875, case["title"], "high", 17, 23))
         self.button(
@@ -2369,7 +2726,8 @@ class AdvicePanel(Panel):
         duration = 0.05
         alpha = 1
     }}
-    background = {{ using = Background_Area_Solid }}
+    using = Window_Background
+    using = Window_Decoration
     {"".join(self.parts)}
 }}
 """
