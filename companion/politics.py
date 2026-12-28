@@ -144,7 +144,7 @@ def assess(c, role, approach):
 
 def response(outcome, delta):
     """Bounded native opinion and trust, respect, fear, grievance changes."""
-    if type(delta) is not int or delta not in (-2, -1, 1, 2):
+    if type(delta) is not int or delta not in (-2, -1, 0, 1, 2):
         raise ValueError("Invalid response")
     if outcome == "cowed":
         return -1, (-2, 0, 4, 3)
@@ -156,6 +156,8 @@ def response(outcome, delta):
         return delta, (0, 0, 0, 0)
     if outcome not in ("open", "sceptical", "receptive"):
         raise ValueError("Invalid hearing")
+    if not delta:
+        return 0, (0, 0, 0, 0)
     if outcome == "receptive" and delta > 0:
         delta = 2
     return delta, (delta, 1 if delta > 0 else -1, 0, -delta)

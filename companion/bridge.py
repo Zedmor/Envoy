@@ -568,6 +568,28 @@ def attendance(court):
     )
 
 
+def impression(outcome, delta):
+    """Record the applied response on the listener, including a genuine zero."""
+    delta, (trust, respect, fear, grudge) = response(outcome, delta)
+    write = "set_variable = { name = envoy_reply_delta value = 0 }"
+    if delta == 0:
+        return write
+    opinion = "envoy_regard" if delta > 0 else "envoy_offence"
+    apply = f"""
+        set_variable = {{ name = envoy_reply_delta value = {delta} }}
+        add_opinion = {{ target = scope:envoy_writer modifier = {opinion} opinion = {delta} months = 12 }}
+        envoy_shift = {{ TRUST = {trust} RESPECT = {respect} FEAR = {fear} GRUDGE = {grudge} }}
+    """
+    if delta < 0:
+        return apply
+    return f"""{write}
+        if = {{
+            limit = {{ NOT = {{ var:envoy_impressed_by ?= scope:envoy_writer }} }}
+            set_variable = {{ name = envoy_impressed_by value = scope:envoy_writer days = 1 }}
+            {apply}
+        }}"""
+
+
 def send_reactions(
     profile, court, sequence, changes, outcomes=None, votes=None, require_council=False, meeting=False
 ):
@@ -583,19 +605,17 @@ def send_reactions(
             role not in court.people
             or (role not in ALL_ROLES and role not in guests)
             or type(delta) is not int
-            or delta not in (-2, -1, 1, 2)
+            or delta not in (-2, -1, 0, 1, 2)
         ):
             raise ValueError("Invalid character response")
-        delta, (trust, respect, fear, grudge) = response((outcomes or {}).get(role, "open"), delta)
-        opinion = "envoy_regard" if delta > 0 else "envoy_offence"
         updates.append(f"""
         var:envoy_{role} ?= {{
             if = {{
                 limit = {{ is_alive = yes is_ai = yes }}
-                add_opinion = {{ target = scope:envoy_writer modifier = {opinion} opinion = {delta} months = 12 }}
-                envoy_shift = {{ TRUST = {trust} RESPECT = {respect} FEAR = {fear} GRUDGE = {grudge} }}
+                {impression((outcomes or {}).get(role, "open"), delta)}
                 save_scope_as = envoy_reader
-                debug_log = "ENVOY|REACTION|{seq}|{role}|{delta}|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Var('envoy_trust').GetValue|0]|[THIS.Var('envoy_respect').GetValue|0]|[THIS.Var('envoy_fear').GetValue|0]|[THIS.Var('envoy_grudge').GetValue|0]"
+                debug_log = "ENVOY|REACTION|{seq}|{role}|[THIS.Var('envoy_reply_delta').GetValue|0]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Var('envoy_trust').GetValue|0]|[THIS.Var('envoy_respect').GetValue|0]|[THIS.Var('envoy_fear').GetValue|0]|[THIS.Var('envoy_grudge').GetValue|0]"
+                remove_variable = envoy_reply_delta
             }}
         }}""")
     if not updates:

@@ -119,6 +119,9 @@ envoy_same_council = {
 # A stronger or less friendly ruler may take silver for only a single year.
 envoy_can_tribute = {
     gold >= 15
+    envoy_can_price_peace = yes
+}
+envoy_can_price_peace = {
     in_diplomatic_range = scope:envoy_partner
     NOT = { has_truce = scope:envoy_partner }
     OR = {

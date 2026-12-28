@@ -279,7 +279,7 @@ class Integration(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(reply, ["liege"], {"steward": "survey"})
         reply["offer"] = "none"
-        for delta in (99, 0, True, "1", None, -3):
+        for delta in (99, 0.0, True, "1", None, -3):
             reply["reactions"]["liege"] = delta
             with self.assertRaises(ValueError):
                 validate(reply, ["liege"], {})

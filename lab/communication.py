@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "companion"))
 sys.path.insert(0, str(ROOT))
-from bridge import COUNCIL, WAR_GUESTS
+from bridge import COUNCIL, WAR_GUESTS, impression
 from courier import script
 from research import build, parse
 
@@ -26,6 +26,7 @@ def fixture():
     ]
     for i, topic in enumerate(["estates", "tutors", "neighbours", "matches", "family"]):
         blocks.append(build(c, "steward", "steward", topic, f"{i + 1:012x}"))
+    blocks.append(build(c, "marshal", "marshal", "order", "000000000007"))
 
     def post(phase):
         return script(c, "steward", 0, 246, phase, 1)
@@ -51,7 +52,15 @@ def fixture():
                 var:envoy_steward = { var:envoy_trust = 1 var:envoy_respect = 1 }
             }
             debug_log = "ENVOYTEST|PASS|mail" }
-            var:envoy_steward = {
+            save_scope_as = envoy_writer
+            var:envoy_steward = {""",
+            impression("open", 2),
+            """if = { limit = { var:envoy_reply_delta = 0 var:envoy_trust = 1 }
+                debug_log = "ENVOYTEST|NO_REPEAT" }""",
+            impression("open", -1),
+            """if = { limit = { var:envoy_reply_delta = -1 var:envoy_trust = 0 }
+                debug_log = "ENVOYTEST|OFFENCE" }
+                remove_variable = envoy_reply_delta
                 set_variable = { name = envoy_trust value = 0 }
                 set_variable = { name = envoy_respect value = 0 }
                 set_variable = { name = envoy_fear value = 0 }
@@ -108,6 +117,17 @@ def verify(text, stories):
     if [d[1] for d in deliveries] != ["out", "out", "reading", "delivered", "delivered"]:
         raise ValueError("Unexpected courier acknowledgement sequence")
     player, _, steward = deliveries[0]
+    if (
+        len(
+            re.findall(
+                r"ENVOY\|MAIL\|122111\|\d+\|246\|delivered\|\d+\|[^|\r\n]+\|1\s*$", text, re.MULTILINE
+            )
+        )
+        != 2
+    ):
+        raise ValueError("The letter did not preserve its original opinion receipt")
+    if not all(f"ENVOYTEST|{key}" in text for key in ("NO_REPEAT", "OFFENCE")):
+        raise ValueError("Unexpected repeated praise or ignored offence")
     if any((p, s) != (player, steward) for p, _, s in deliveries) or "ENVOY|HERE|visitor" not in text:
         raise ValueError("Misdirected letter or missing guest")
     for i, expected in enumerate(
@@ -128,7 +148,15 @@ def verify(text, stories):
             for row in rows
         ):
             raise ValueError("Unresolved data expression in enquiry")
-    print("Verified meeting, six enquiries and both courier timers with replay.")
+    marshal = re.search(r"ENVOY\|PERSON\|marshal\$?\s*\|(\d+)\|", text)
+    rows = marshal and parse(text, "000000000007", player, marshal[1])
+    if not rows or not {"county", "assignment"} <= {r[0] for r in rows} <= {
+        "county",
+        "assignment",
+        "corruption",
+    }:
+        raise ValueError("Marshal's report missing or contains private accounts")
+    print("Verified seven enquiries, courier replay, same-day goodwill limit and fresh offence.")
 
 
 if __name__ == "__main__":

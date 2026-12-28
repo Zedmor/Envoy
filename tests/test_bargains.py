@@ -27,7 +27,7 @@ from bargains import (
 )
 from council import audience
 from native import NativeCouncil, Panel
-from research import Enquiries
+from research import Enquiries, build, counsel, permitted, report
 from stream import Preview
 
 from lab import agreements
@@ -58,6 +58,100 @@ def reply(key, *members):
 
 
 class ContractTests(unittest.TestCase):
+    def test_savings_scenarios_and_witnessed_costs(self):
+        c = court()
+        p = Preview(c, "council")
+        tools = p.tools = Enquiries(ROOT, c, "council", p)
+        rows = [
+            ["gold", "19"],
+            ["income", "1,77", "expenses", "0.03"],
+            ["county", "North", "control", "25", "baseline", "47"],
+        ]
+        proof = {
+            "date": c.date,
+            "meeting": "council",
+            "sealed": "survey",
+            "before": dict(c.accounts(), counties=[{"county": "North", "control": 20}]),
+        }
+
+        def ask(prompt, schema):
+            self.assertNotIn("before", json.loads(prompt.splitlines()[-1])["recent_history"][0])
+            return reply("none", *c.members("council"))
+
+        ask.tools = tools
+        audience(c, "council", "How long to save for a duchy?", [proof], {}, invoke=ask)
+        with patch.object(tools, "query", return_value=report(rows, "estates")) as query:
+
+            def budget(reserve):
+                return tools.call("court_estates", {"speaker": "steward", "reserve": reserve})
+
+            now = budget(15)
+            self.assertEqual(now["net_per_month"], 1.74)
+            self.assertEqual(now["available_above_target"], 4)
+            self.assertEqual(
+                now["scenarios"][1],
+                {"outlay": 5, "remaining": 14, "keeps_reserve": False, "months_to_afford_with_reserve": 1},
+            )
+            self.assertIn("0.14", now["survey_break_even"])
+            self.assertEqual(
+                now["districts"], [{"county": "North", "recoverable_control": 22, "control_change": 5}]
+            )
+            self.assertEqual(now["since_last_agreement"]["treasury_change"], -61)
+            self.assertEqual(now["since_last_agreement"]["net_monthly_change"], 0.74)
+            self.assertEqual(
+                [r["months_to_afford_with_reserve"] for r in budget(150)["scenarios"][:2]], [76, 79]
+            )
+            for bad in (True, -1, 1.3, 1000001):
+                self.assertIsNone(budget(bad))
+            query.assert_called_once()
+        rows[1][1] = "0"
+        self.assertIsNone(
+            counsel(report(rows, "estates"), "estates", {}, 150)["scenarios"][0][
+                "months_to_afford_with_reserve"
+            ]
+        )
+        self.assertEqual(counsel({"unavailable": True}, "estates", {}), {"unavailable": True})
+
+    def test_marshal_sees_recoverable_control_without_accounts(self):
+        c = court()
+        self.assertTrue(permitted(c, "council", "marshal", "order"))
+        self.assertFalse(permitted(c, "council", "steward", "order"))
+        self.assertFalse(permitted(c, "marshal", "marshal", "estates"))
+        command = build(c, "marshal", "marshal", "order", "123456abcdef", mail=(0, 77))
+        self.assertIn("cp:councillor_marshal = var:envoy_post_0_peer", command)
+        self.assertIn("county_control_baseline", command)
+        self.assertNotIn("GetGold", command)
+        rows = [
+            ["gold", "721"],
+            ["assignment", "steward", "collect_taxes"],
+            ["county", "West", "control", "47", "baseline", "47"],
+            ["corruption", "West"],
+        ]
+        result = counsel(report(rows, "order"), "order", choices(c, "marshal"))
+        self.assertEqual(result["districts"][0]["recoverable_control"], 0)
+        self.assertEqual(result["records"], rows[2:])
+        self.assertNotIn("721", str(result))
+        c.people["marshal"]["ties_to_ruler"] = ["rival"]
+        self.assertFalse(permitted(c, "marshal", "marshal", "order"))
+
+    def test_witnesses_need_a_reason_and_stale_consent_is_invalid(self):
+        c = court()
+
+        def hearing(*_):
+            result = reply("none", "marshal")
+            result["reactions"] = dict.fromkeys(c.members("council"), 1)
+            result["reactions"]["spouse"] = -2
+            return result
+
+        changes = audience(c, "council", "Why?", [], {}, invoke=hearing)["reactions"]
+        self.assertEqual((changes["marshal"], changes["steward"], changes["spouse"]), (1, 0, -2))
+        repeated = audience(c, "council", "Why?", [{"date": c.date, "ruler": "why?"}], {}, invoke=hearing)
+        self.assertEqual(repeated["reactions"]["marshal"], 0)
+        with self.assertRaises(ValueError):
+            audience(
+                c, "peer", "Why?", [], {}, invoke=lambda *_: reply("stand", "peer"), standing="peer:missing"
+            )
+
     def test_catalogue_round_trip_and_guards(self):
         c = court()
         c.duties.clear()
@@ -175,11 +269,62 @@ class DirectChat(unittest.TestCase):
         a.dispatch("offers", "")
         panel = Panel(a)
         self.assertIn("envoy_terms", panel.build())
-        action = "bid_" + str(list(a.options()).index(key))
+        action = "bid_" + str(list(a.proposals()).index(key))
         self.assertIn(action, panel.actions.values())
         a.dispatch(action, "")
         self.assertIn("Propose", Panel(a).build())
         self.assertFalse(a.task)
+
+    def test_another_listener_can_question_the_cost_without_losing_the_offer(self):
+        a, c = self.a, self.c
+        key = "steward:develop_county:c_north"
+        self.model.return_value = reply(key, *c.members("council"))
+        a.dispatch("speak", "How can we prosper?")
+        self.settle()
+        self.assertEqual(a.standing_key(), key)
+        followup = reply("stand", "marshal")
+        followup["reactions"] = dict.fromkeys(c.members("council"), 0)
+        self.model.return_value = followup
+        a.dispatch("speak", "Marshal, would you do this?")
+        a.task[0].result(timeout=5)
+        a.poll()
+        self.assertNotIn("add_opinion", self.inbox.read_text())
+        self.assertNotIn("envoy_shift", self.inbox.read_text())
+        seq, roles, _ = a.pending
+        for r in list(roles):
+            a.receive("REACTION", [str(seq), r, "0", "5"])
+        a.poll()
+        self.assertEqual(a.standing_key(), key)
+        log = a.db.history(c, "council")
+        self.assertEqual(sum("offer" in turn for turn in log), 1)
+        self.assertNotIn("_receipts", log[-1])
+        self.assertIn("approve", a.actions.values())
+        self.model.return_value = reply("none", *c.members("council"))
+        a.dispatch("speak", "Let it go.")
+        self.settle()
+        self.assertIsNone(a.standing_key())
+        self.assertNotIn("set_council_task", self.inbox.read_text())
+
+    def test_counteroffers_are_voluntary_and_require_approval(self):
+        a, c = self.a, self.c
+        for code in ("halfyear", "surety"):
+            c.bids.insert(0, ["peer", code])
+        a.choose("peer")
+        for code in ("halfyear", "surety"):
+            key = "peer:" + code
+            self.assertNotIn(key, a.proposals())
+            self.assertIn(key, a.options())
+            with self.assertRaises(ValueError):
+                audience(c, "peer", "yes", [], {}, requested=key, invoke=lambda *_: self.fail())
+        self.attach("peer:silver")
+        self.model.return_value = reply("peer:halfyear", "peer")
+        a.dispatch("speak", "I can offer little for peace.")
+        self.settle()
+        self.assertEqual(a.active_deal().code, "halfyear")
+        self.assertNotIn("envoy_sign", self.inbox.read_text())
+        self.assertIn("six months", Panel(a).build())
+        a.dispatch("approve", "")
+        self.assertIn("TERM = halfyear", self.inbox.read_text())
 
     def test_construction_requires_the_human_and_exact_receipt(self):
         a, c = self.a, self.c

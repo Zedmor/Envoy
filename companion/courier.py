@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict
 
-from bridge import ALL_ROLES, Court, token, write_run
+from bridge import ALL_ROLES, Court, impression, token, write_run
 from council import audience, exchange
 from politics import response
 from research import Enquiries
@@ -32,7 +32,16 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
     key = f"has_variable = envoy_campaign var:envoy_campaign = {campaign}"
 
     def log(status, who="0"):
-        return f'debug_log = "ENVOY|MAIL|{campaign}|[THIS.Char.GetID]|{seq}|{status}|{who}|[GetCurrentDate.GetStringShort]" envoy_finish_dispatch = yes'
+        header = (
+            f"ENVOY|MAIL|{campaign}|[THIS.Char.GetID]|{seq}|{status}|{who}|[GetCurrentDate.GetStringShort]"
+        )
+        message = f'debug_log = "{header}"'
+        # Replies that left before this version have no saved reaction.
+        if status == "delivered":
+            message = f"""if = {{ limit = {{ has_variable = {tag}_delta }}
+                debug_log = "{header}|[THIS.Var('{tag}_delta').GetValue|0]"
+            }} else = {{ {message} }}"""
+        return message + " envoy_finish_dispatch = yes"
 
     person = f"[THIS.Var('{peer}').Char.GetID]"
     match = f"has_variable = {tag} var:{tag} = {seq}"
@@ -66,10 +75,6 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
     elif phase == "reading":
         return ""
     else:
-        if type(change) is not int or change not in (-2, -1, 1, 2):
-            raise ValueError("Invalid postal response")
-        change, (trust, respect, fear, hurt) = response(outcome, change)
-        modifier = "envoy_regard" if change > 0 else "envoy_offence"
         body = f"""if = {{ limit = {{ {match} exists = var:{peer} var:{peer} = {{ is_alive = yes is_ai = yes }} }}
             if = {{ limit = {{ has_variable = {receipt} var:{receipt} = {seq} }}
                 {log("delivered", person)}
@@ -77,8 +82,10 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
             else_if = {{ limit = {{ OR = {{ NOT = {{ has_variable = {tag}_back }} NOT = {{ var:{tag}_back = {seq} }} }} }}
                 save_scope_as = envoy_writer
                 var:{peer} = {{
-                    add_opinion = {{ target = scope:envoy_writer modifier = {modifier} opinion = {change} months = 12 }}
-                    envoy_shift = {{ TRUST = {trust} RESPECT = {respect} FEAR = {fear} GRUDGE = {hurt} }}
+                    {impression(outcome, change)}
+                    save_scope_as = envoy_correspondent
+                    scope:envoy_writer = {{ set_variable = {{ name = {tag}_delta value = scope:envoy_correspondent.var:envoy_reply_delta }} }}
+                    remove_variable = envoy_reply_delta
                 }}
                 set_variable = {{ name = {tag}_back value = {seq} }}
                 set_variable = {{ name = {timer} days = {days} }}
@@ -209,6 +216,7 @@ class Post:
             "court": asdict(c),
             "message": message,
             "requested": requested,
+            "standing": self.a.standing_key(),
             "approach": self.a.approach,
             "language": self.a.tr("English", "Russian"),
         }
@@ -258,9 +266,11 @@ class Post:
     def receive(self, fields):
         a = self.a
         c = a.court
-        if not c or len(fields) != 6 or fields[:2] != [str(c.campaign), str(c.player_id)]:
+        if not c or len(fields) not in (6, 7) or fields[:2] != [str(c.campaign), str(c.player_id)]:
             return
-        _, _, num, phase, who, day = fields
+        _, _, num, phase, who, day, *actual = fields
+        if actual and (phase != "delivered" or actual[0] not in ("-2", "-1", "0", "1", "2")):
+            return
         item = next((row for row in self.active(c) if str(row[0]) == num), None)
         if not item:
             return
@@ -280,7 +290,13 @@ class Post:
             posted.date = day
             record = exchange(posted, payload["message"], answer)
             record["sent"] = payload["court"]["date"]
-            record["_receipts"] = {role: response(answer["outcomes"][role], answer["reactions"][role])[0]}
+            delta = (
+                int(actual[0])
+                if actual
+                else response(answer["outcomes"][role], answer["reactions"][role])[0]
+            )
+            if delta:
+                record["_receipts"] = {role: delta}
             # Transition and append in one transaction. Replayed log lines are harmless.
             self.sql.execute("UPDATE couriers SET phase='delivered',unread=1 WHERE seq=?", (seq,))
             a.db.record(posted, role, record)
@@ -323,6 +339,7 @@ class Post:
                     approach=payload["approach"],
                     letter=True,
                     requested=payload.get("requested"),
+                    standing=payload.get("standing"),
                 )
                 self.jobs[seq] = job, preview
             job, _ = self.jobs[seq]

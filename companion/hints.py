@@ -144,16 +144,16 @@ HINTS = {
         "Передать условия на обсуждение совета. Деньги пока остаются у вас.",
     ),
     "topic_rents": (
-        "Ask immediately about rents and the cost to your subjects. Everyone reacts.",
-        "Сразу спросить о доходах и последствиях для подданных. Отреагируют все члены совета.",
+        "Ask immediately about rents and the cost to your subjects. Everyone present hears you.",
+        "Сразу спросить о доходах и последствиях для подданных. Вас услышит весь совет.",
     ),
     "topic_safety": (
-        "Ask immediately about allies, defence and reserves. Everyone reacts.",
-        "Сразу спросить о союзниках, обороне и запасах. Отреагируют все члены совета.",
+        "Ask immediately about allies, defence and reserves. Everyone present hears you.",
+        "Сразу спросить о союзниках, обороне и запасах. Вас услышит весь совет.",
     ),
     "topic_review": (
-        "Ask immediately what has changed since the accord. Everyone reacts.",
-        "Сразу обсудить перемены со дня договора. Отреагируют все члены совета.",
+        "Ask immediately what has changed since the accord. Everyone present hears you.",
+        "Сразу обсудить перемены со дня договора. Вас услышит весь совет.",
     ),
     "war": (
         "Seek leave to declare this war. Defying a refusal costs 10 base tyranny. You still send the declaration in CK3.",

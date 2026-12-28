@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.11.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.12.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -14,7 +14,9 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 **Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or [invite someone nearby](docs/PLAY.md#invite-someone-into-the-conversation) with **+** or a right-click. They can decline. A guest can make a concrete proposal during the conversation.
 
-**Negotiate in chat.** Choose [Offers](docs/PLAY.md#negotiate-in-chat), select terms and send them with your own words. A character can agree, refuse or counter. **Approve** a supported agreement right there, without a vote. Try asking the steward to build a market or a neighbour to name a price for peace. CK3 handles the final choices for marriages, alliances and other multi-step interactions.
+**Give the council a problem.** “I need 150 gold for a duchy, but the villages are restless. Can we afford to wait?” With Codex, the steward can check how long saving would take and the marshal can tell you whether he could restore order. Ask what they would have to give up. A proposal can stay open while you hear objections.
+
+**Negotiate in chat.** Ask a neighbour what peace would cost. If you cannot spare fifteen gold, see what a shorter truce would buy. The other ruler may stand firm or ask for a favour. [Offers](docs/PLAY.md#negotiate-in-chat) lets you specify your own starting terms. Approve a supported agreement in the conversation without a vote. CK3 handles the final choices for marriages, alliances and other multi-step interactions.
 
 ![The steward offers to build a market for 30 gold. The other councillors weigh in.](docs/images/market-offer-ru.png)
 

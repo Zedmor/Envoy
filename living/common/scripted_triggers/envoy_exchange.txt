@@ -40,3 +40,19 @@ envoy_can_silver = {
     gold >= 5
     in_diplomatic_range = scope:envoy_partner
 }
+
+# A shorter term costs more per month. Giving a rival leverage is a
+# qualitatively different risk and requires some basis for trust.
+envoy_can_halfyear = {
+    gold >= 9
+    envoy_can_price_peace = yes
+}
+envoy_can_surety = {
+    envoy_can_price_peace = yes
+    NOT = { has_variable = envoy_obligation }
+    scope:envoy_partner = {
+        opinion = { target = scope:envoy_signer value >= 0 }
+        NOT = { has_relation_rival = scope:envoy_signer }
+        can_add_hook = { target = scope:envoy_signer type = favor_hook }
+    }
+}

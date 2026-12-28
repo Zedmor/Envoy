@@ -8,7 +8,7 @@ import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from bargains import FORMS, choices, instruction
+from bargains import COUNTERS, FORMS, choices, instruction
 from bridge import (
     COUNCIL,
     ROLES,
@@ -169,10 +169,18 @@ class Council(Chamber):
             return {}
         return choices(self.court, self.room)
 
+    def proposals(self):
+        return {key: item for key, item in self.options().items() if item.code not in COUNTERS}
+
     def active_deal(self):
         item = self.deals.get(self.room)
         if item and self.offer == (self.room, item.role) and item in self.options().values():
             return item
+
+    def standing_key(self):
+        item = self.active_deal()
+        if item:
+            return next((k for k, v in self.options().items() if v == item), None)
 
     def remember_deal(self, c, room, result):
         # A delayed reply cannot bind a successor, another county or a different duty.
@@ -439,6 +447,7 @@ class Council(Chamber):
             inquiry=self.inquiry,
             disclose=self.disclose,
             requested=requested,
+            standing=self.standing_key(),
         )
         self.sounding = False
         self.disclose = False
@@ -641,7 +650,7 @@ class Council(Chamber):
                         if memory:
                             person["memory"] = dict(zip(MEMORY, map(int, memory), strict=True))
             if self.pending and str(self.pending[0]) == seq:
-                if role in self.pending[1] and role in self.court.people:
+                if role in self.pending[1] and role in self.court.people and int(_change):
                     self.db.reaction(self.court, int(seq), role, int(_change))
                 self.pending[1].discard(role)
                 if not self.pending[1]:

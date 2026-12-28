@@ -599,8 +599,8 @@ class Panel:
                             note(s)
                             for s in lines(
                                 t(
-                                    "Ask for advice or choose Offers to propose a task or a project. Select a name to write in private.",
-                                    "Спросите совета или откройте «Предложения», чтобы выбрать поручение или стройку. Для личной переписки выберите имя слева.",
+                                    "Tell them what is at stake. Try “How can we raise rents and still keep ten gold in reserve?”",
+                                    "Объясните, что для вас важно. Например, «Как поднять доход и сохранить десять золотых в запасе?»",
                                 )
                                 if public
                                 else invitation
@@ -1432,7 +1432,7 @@ class Panel:
             )
         )
         last = None
-        for i, item in enumerate(a.options().values()):
+        for i, item in enumerate(a.proposals().values()):
             code = item.code
             if code in DUTIES:
                 section = t("Duties", "Поручения")
@@ -1706,8 +1706,8 @@ class Panel:
         submit = f"{vs}.Set('envoy_submit',Select_CString({valid},'{action}',''))"
         target = t("Propose", "Предложить") if a.attached else t("Send", "Отправить")
         tip = t(
-            "Enter to send. Each reader gains or loses 1–2 opinion for one year.",
-            "Enter — отправить. Мнение каждого читателя изменится на 1–2 на год.",
+            "Enter to send. Words can change opinion by up to 2 for one year. Goodwill can rise once per person per day.",
+            "Enter — отправить. Мнение может измениться на 1–2 на год. Улучшить его беседой можно раз в день с каждым собеседником.",
         )
         self.add(f"""widget = {{
             name = "envoy_composer"
@@ -1952,7 +1952,7 @@ class Panel:
             buttons.append((t("Back to council", "На совет"), "room_council"))
         elif not b and a.room not in c.routes:
             buttons.append((t("Give the floor", "Дать слово"), "floor"))
-        if (a.options() or a.sidebar == "offers") and not (a.reports or a.post.status(c, a.room)):
+        if (a.proposals() or a.sidebar == "offers") and not (a.reports or a.post.status(c, a.room)):
             buttons.append(
                 (t("Back", "Назад") if a.sidebar == "offers" else t("Offers", "Предложения"), "offers")
             )
@@ -2155,8 +2155,8 @@ class AdvicePanel(Panel):
             return t(*HINTS["pick"])
         if action == "persuade":
             return t(
-                "Ask for support on grounds of goodwill and rights. Each councillor gains or loses 1–2 opinion for a year. Trust and respect may change.",
-                "Воззвать к доброй воле и праву. Мнение каждого советника изменится на 1–2 на год. Возможны перемены в доверии и уважении.",
+                "Ask for support on grounds of goodwill and rights. Opinion may change by up to 2 for a year. Trust and respect may change.",
+                "Воззвать к доброй воле и праву. Мнение может измениться на 1–2 на год. Возможны перемены в доверии и уважении.",
             )
         if action == "intimidate":
             return t(
@@ -2334,8 +2334,8 @@ class AdvicePanel(Panel):
                     596,
                     669,
                     t(
-                        "You may argue once. Each listener gains or loses 1–2 opinion for a year.",
-                        "Один спор. Мнение каждого изменится на 1–2 на год.",
+                        "You may argue once. Opinion may change by up to 2 for a year.",
+                        "Один спор. Мнение может измениться на 1–2 на год.",
                     ),
                     "bold",
                     16,
@@ -2476,7 +2476,7 @@ class NativeCouncil(Council):
             self.attached = None
             return
         if action.startswith("bid_") and action[4:].isdigit():
-            items = list(self.options().values())
+            items = list(self.proposals().values())
             index = int(action[4:])
             if index < len(items) and not (
                 self.task or self.pending or self.post.status(self.court, self.room)

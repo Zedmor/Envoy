@@ -540,6 +540,28 @@ class Conversations(unittest.TestCase):
     def ack(self, seq, phase, who=1000):
         self.a.receive("MAIL", ["1234", "101", str(seq), phase, str(who), "7 Feb 1100"])
 
+    def test_followup_by_letter_keeps_consent_and_obeys_the_actual_opinion_receipt(self):
+        a, c = self.a, self.c
+        a.choose("steward")
+        a.remember_deal(c, "steward", words("steward", offer="steward"))
+        seq = self.post()
+        self.assertIsNone(a.active_deal())
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        self.model.return_value = words("steward", offer="stand")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        receipt = ["1234", "101", str(seq), "delivered", "1000", "7 Feb 1100"]
+        a.receive("MAIL", receipt + ["42"])
+        self.assertFalse(a.db.history(c, "steward"))
+        a.receive("MAIL", receipt + ["0"])
+        a.receive("MAIL", receipt + ["1"])
+        self.assertEqual(a.standing_key(), "steward")
+        (record,) = a.db.history(c, "steward")
+        self.assertNotIn("offer", record)
+        self.assertNotIn("_receipts", record)
+
     def test_courier_two_legs_replay_and_confirmed_consequences(self):
         a, c = self.a, self.c
         seq = self.post()

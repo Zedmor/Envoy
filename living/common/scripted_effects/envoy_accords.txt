@@ -116,3 +116,13 @@ envoy_indemnity_effect = {
 envoy_silver_effect = {
     pay_short_term_gold = { target = scope:envoy_partner gold = 5 }
 }
+
+envoy_halfyear_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 9 }
+    add_truce_both_ways = { character = scope:envoy_partner months = 6 name = envoy_truce }
+}
+envoy_surety_effect = {
+    scope:envoy_partner = { add_hook = { type = favor_hook target = scope:envoy_signer } }
+    set_variable = { name = envoy_obligation value = scope:envoy_partner years = 3 }
+    add_truce_both_ways = { character = scope:envoy_partner years = 1 name = envoy_truce }
+}

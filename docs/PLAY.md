@@ -63,7 +63,14 @@ The council meeting, a confidential inquiry and lobbying over a current vote are
 
 ## Negotiate in chat
 
-Try “What could you build for thirty gold, and where?” in council. In a meeting or letter to a neighbouring ruler, try “What do you ask for a year of peace?” The person you address may volunteer a deal. You can also choose the terms yourself.
+Start with the problem. You can have the entire discussion without opening **Offers**. Give a number or a constraint that would change your mind.
+
+- **“I need to keep fifteen gold in reserve. How do we collect more without making enemies in the villages?”** In an ordinary Codex conversation the steward or spouse can check the balance, compare outlays and estimate how many months of today's net income you would need. A forecast assumes no further changes. The steward cannot know the exact return on a survey from total income alone.
+- **“Marshal, why there? What would you stop doing?”** The marshal can check county control, the baseline, corruption and the current duty. A large gap shows room to recover. It tells you little about how wealthy the county is. Ask a second councillor for an objection while the offer is open.
+- **“What changed since we agreed?”** Once CK3 confirms a council agreement, a witness with access to the accounts can compare the treasury, monthly balance and county control with the figures at signing. A war, an unfinished building or a different expense might explain the change.
+- **“I cannot spare fifteen gold. How long would you keep the peace for less?”** A ruler who wants payment might offer six months for nine gold. That saves six gold today and buys half as much time. A ruler with some trust in you might prefer a favour. Both can refuse.
+
+If you already know the person, place or terms, you can make a precise offer yourself.
 
 1. Open **Offers** / **Предложения** below the message. The list on the right shows what the last CK3 report allowed. Scroll for additional people and holdings. A formal motion, a confidential inquiry or a letter already on the road can temporarily take precedence.
 2. Choose a proposal. The line above the input shows the person and terms. Add an argument if you like. **Remove terms** / **Убрать условия** keeps your writing. **Propose** / **Предложить** sends the proposal. A letter takes the ordinary round trip.
@@ -118,7 +125,7 @@ A question mark beside a vote means you heard it in private. A councillor who re
 
 1. Pause when a letter or character event arrives. Click **Consult council** / **Спросить совет** above the upper-right corner of the event. Ignoring the button uses no model allowance.
 2. The council sees the event description, the signature on a letter and the available replies. Each seated member can recommend a reply or abstain. Watch the discussion as it streams. The tally appears after the complete round passes validation. This reading uses one model request and carries no opinion cost.
-3. Optionally select a reply in the hearing. Selecting it just highlights your position. Choose **Persuade** / **Убедить** to appeal to goodwill and rights, or **Intimidate** / **Запугать** to warn dissenters. This starts one more round. Expect a change of 1–2 opinion per councillor for a year and lasting effects on political memory. Threats can win support while increasing fear and grievances. The council records the argument separately from the ruling.
+3. Optionally select a reply in the hearing. Selecting it just highlights your position. Choose **Persuade** / **Убедить** to appeal to goodwill and rights, or **Intimidate** / **Запугать** to warn dissenters. This starts one more round. A listener’s opinion can change by up to 2 for a year. Political memories may last longer. Threats can win support while increasing fear and grievances. The council records the argument separately from the ruling.
 4. Use **Back to event** / **К событию** and check CK3's own effect tooltips before giving your answer there. You can choose a minority reply. Read the relationship forecast first. The hearing cannot sign an agreement or click the reply for you. Opening the same hearing again in the same session restores it while the event and court stay unchanged.
 
 ![The available replies to a duke’s letter with the personal consequences of refusing highlighted](images/stakes-refuse.png)
@@ -185,7 +192,7 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 
 1. Pause. As a landed ruler in the Envoy profile, open the usual **Declare War** interaction and select the cause and target. The final button now says **Call war council** / **Созвать военный совет**. Leave the window open.
 2. The council starts one text debate automatically. Any invited vassals speak first. Councillors consider the defender, current forces, the cause shown by CK3 and any existing peace oath. They may ask about uncertain allied support or the precise titles at stake.
-3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Send**. Every spoken argument changes relationships. The opening request with no speech has no opinion cost.
+3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Send**. Your argument can change relationships. The opening request with no speech has no opinion cost.
 4. More than half of the seated voters must support the war. Guests do not affect the threshold. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
 5. Changing the defender, cause, selected title, hook or council can require a new hearing. Keep the game paused. A fresh court dispatch clears the mandate, which otherwise lasts up to 30 days. Reopening the window requires another request. Closing it without declaring incurs no war penalty. CK3 may process the war consequences on the next day.
 
@@ -221,7 +228,7 @@ Authorising a war without a majority costs 10 base tyranny when the war starts. 
 
 | Decision | Game effect |
 | --- | --- |
-| Conversation | Each distinct audience member gains or loses 1–2 opinion of you for 12 months, including silent listeners. Each sign caps at 10. Hearing a petition alone has no effect. |
+| Conversation | Routine questions can leave opinion unchanged. A personal reaction can change opinion by up to 2 for 12 months. The first positive reaction per listener per day counts. Further offences still count. Positive and negative modifiers each cap at 10. Hearing a petition alone has no effect. |
 | Council assignment | Replace the named officer’s current task. No Envoy fee. Progress on the old task may be lost. |
 | Commission construction | The steward starts one eligible first-level project in a personal holding. The quoted price is 30 gold for a building or 50 for a district. |
 | Gift of silver | Pay 5 gold without creating a hook or a truce. A regular CK3 gift uses its own form and cost instead. |
@@ -234,6 +241,8 @@ Authorising a war without a majority costs 10 base tyranny when the war starts. 
 | Vassal’s pledge | Pay 15 gold for +15 opinion and less interest in the three affected faction types for three years. |
 | Eligible guest, peer or neighboring ruler’s pact | Both sides agree to a three-year truce. |
 | Peace for silver | Pay the eligible ruler 15 gold once for one year of mutual truce. Both must be independent or share a liege, be in range, at peace with each other, without a truce or alliance and ineligible for free peace. Their opinion must be at least −50. |
+| Shorter truce | The other ruler can counter with six months of mutual peace for 9 gold under the same diplomatic conditions. |
+| Peace for a favour | The other ruler can counter with one year of mutual peace for a favour hook on you. No gold changes hands. You cannot take a new Envoy advance, patronage payment or similar favour-backed truce for three years. Requires nonnegative opinion, no rivalry, no outstanding Envoy borrowing restriction and eligibility for a hook. |
 | Public amends | Spend 50 prestige. Supporters gain +5 opinion for one year alongside the changes above. |
 
 The court checks eligibility before discussion and again when you sign. A signed ordinary accord creates a ten-year CK3 memory for each signer. Conversation alone cannot start a war, change taxes or spend money. Suggestions outside this table require normal player decisions. The prose can contain mistakes. Treat the mechanical terms and CK3 receipts as authoritative.

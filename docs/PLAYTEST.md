@@ -2,6 +2,24 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Does a conversation earn its place in play? 0.12.0
+
+We replayed six English turns with Astra against reports from disposable 1066 courts. The account and control lookups in this comparison used recorded figures. We changed the available terms and tools as well as the instructions. These are examples of observed behaviour. Wording and willingness vary between runs.
+
+| Situation | First run | Revised run |
+| --- | --- | --- |
+| Keep 15 of 19 gold and avoid angering tenants | The marshal offered to restore order. The countess warned about the muster. | The steward calculated four available gold. The marshal and countess disagreed over leaving the muster before a possible attack. |
+| Why that county? | The offer disappeared. Both questions earned goodwill from all six listeners. | The marshal explained there was twice as much control to recover, with no guarantee of twice the rent. His offer stayed open. Both turns left opinion unchanged. |
+| Order a patrol where control already matched the baseline | The marshal lacked the figures to explain the problem. | He checked the rolls, explained why another patrol would produce no extra rent and named a reason to reconsider. |
+| Ask for peace, then object to the price | The stronger ruler insisted on 15 gold for a year. | He offered six months for 9 gold. The shorter promise freed his hands sooner and earned more per month. |
+| Confide in a spouse about distrust | She answered personally. | She worried about shaming an honest servant. No bargain or request for a vote followed. |
+
+In an additional savings question the steward estimated 76 months to reach 150 gold at a steady net 1.74 per month, starting with 19. A five-gold survey would push that to 79 months before any extra revenue. He recommended saving. In another exchange, a ruler rejected an attempt to count silence as consent and took offence when pressed to pay for peace.
+
+For a deliberately ambiguous follow-up we supplied a **synthetic** six-month comparison. The treasury rose three gold and control rose eight points, but the monthly surplus fell. The marshal defended his assignment. The steward distinguished money on hand from current income and found no evidence to blame the marshal.
+
+Separately, CK3 checked both prices, mutual truces and the loss of eligibility after signing. A disposable run raised the other ruler’s opinion to test a truce secured by a favour. He gained a hook and both sides gained a truce with no treasury charge. The [communication fixture](../lab/communication.py) also checked that repeat praise in one day earned nothing extra while an offence still counted.
+
 ## Direct agreements in 0.11.0
 
 We ran a disposable 1066 court in CK3 1.21.2 with extra stories off and gave the player 100 test gold. We asked Astra for a council discussion about a market at Tabla Buții. The steward offered to organise the work. The marshal wanted room for wagons, and the priest wanted the market held on a weekday.

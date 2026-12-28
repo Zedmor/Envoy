@@ -129,14 +129,23 @@ envoy_engine_suite = {
                     if = {
                         limit = { envoy_can_tribute = yes }
                         set_variable = { name = envoy_test_paid value = gold }
-                        change_variable = { name = envoy_test_paid add = -15 }
-                        envoy_sign = { ROLE = peer TERM = tribute }
+                        # Exercise a different term in each lab run. Both are available in play.
+                        if = {
+                            limit = { envoy_stories_enabled = yes }
+                            change_variable = { name = envoy_test_paid add = -15 }
+                            envoy_sign = { ROLE = peer TERM = tribute }
+                        }
+                        else = {
+                            change_variable = { name = envoy_test_paid add = -9 }
+                            envoy_sign = { ROLE = peer TERM = halfyear }
+                        }
                         if = {
                             limit = {
                                 gold = var:envoy_test_paid
                                 has_truce = var:envoy_peer
                                 var:envoy_peer = { has_truce = scope:envoy_player }
                                 NOT = { envoy_can_tribute = yes }
+                                NOT = { envoy_can_halfyear = yes }
                             }
                             debug_log = "ENVOYTEST|PASS|tribute"
                         }

@@ -69,7 +69,18 @@ FORMS = {
     "offer_tributary_status_interaction": ("Discuss tribute", "Обсудить дань"),
     "become_tributary_interaction": ("Offer to pay tribute", "Предложить платить дань"),
 }
+# The player may ask in their own words. These are concessions for the other
+# side to volunteer, never buttons that compel their consent.
+COUNTERS = {"halfyear", "surety"}
 DEALS = {
+    "halfyear": (
+        "Pay 9 gold for six months of mutual peace.",
+        "Заплатить 9 золотых за взаимное перемирие на полгода.",
+    ),
+    "surety": (
+        "One year of mutual peace. They gain a favour hook on you. No gold. No new Envoy borrowing for three years.",
+        "Перемирие на год. Вы даёте собеседнику влияние на вас. Без платы золотом. Три года нельзя брать новые займы в Envoy.",
+    ),
     "advance": (
         "Receive 15 gold. They gain a favor hook on you.",
         "Вам 15 золота. Собеседник получит влияние на вас.",
@@ -176,15 +187,29 @@ class Choice:
     def question(self, ru=False):
         # Ask in the player's voice. The attachment also carries the exact, untranslated key.
         if self.code in WORKS:
+            cost = price(self.code)
             if ru:
-                return f"возьмётесь ли вы за строительство в моих владениях за {price(self.code)} золотых? {self.place} · {WORKS[self.code][2]}."
-            return f"will you oversee these works for {price(self.code)} gold? {self.place} · {WORKS[self.code][1]}."
+                return f"вот мой замысел для владения {self.place} — {WORKS[self.code][2].lower()}. Возьмётесь за дело за {cost} золотых?"
+            project = WORKS[self.code][1].lower()
+            article = "" if project.endswith("s") else "a "
+            return f"I have {article}{project} in mind for {self.place}. Will you oversee the work for {cost} gold?"
         if self.code in DUTIES:
-            return (
-                ("возьмётесь за новое поручение? " if ru else "will you take on a new duty? ")
-                + self.detail(ru)
-                + "."
-            )
+            target = (" в графстве " if ru else " in ") + self.place if self.place else ""
+            duty = DUTIES[self.code][1 + ru].lower()
+            if ru:
+                action = {
+                    "domestic_affairs": "заняться внутренними делами",
+                    "foreign_affairs": "заняться внешними делами",
+                    "religious_relations": "заняться делами веры",
+                }.get(self.code, duty)
+                return f"можете ли вы отложить нынешнее поручение и {action}{target}?"
+            action = {
+                "domestic_affairs": "attend to domestic affairs",
+                "foreign_affairs": "attend to foreign affairs",
+                "religious_relations": "tend to matters of faith",
+                "organize_levies": "muster the levies",
+            }.get(self.code, duty)
+            return f"would you set aside your present duty to {action}{target}?"
         if self.code in FORMS:
             return (
                 ("обсудим это дело? " if ru else "shall we discuss this matter? ")
@@ -192,6 +217,14 @@ class Choice:
                 + "."
             )
         return {
+            "halfyear": (
+                "will you take 9 gold for six months of peace?",
+                "примете 9 золотых за полгода мира?",
+            ),
+            "surety": (
+                "will you take a favour in exchange for a year of peace?",
+                "примете услугу в обмен на год мира?",
+            ),
             "silver": ("will you accept a gift of 5 gold?", "примете от меня в дар 5 золотых?"),
             "advance": (
                 "will you grant me 15 gold if I owe you a favour?",
@@ -418,6 +451,8 @@ def bargaining_position(c, room, role):
         "sponsor": "You receive 15 but the player can call in a favour. Avoid dependence unless the need is real.",
         "indemnity": "You pay 15 for one year free from attack. Prefer a free truce.",
         "tribute": "You receive 15 in exchange for one year of peace.",
+        "halfyear": "If the price or duration is disputed, you can ask 9 gold for only six months of mutual peace. You regain freedom sooner and earn more per month. Prefer this when they need breathing space or you expect your strength to grow.",
+        "surety": "You can demand a real favour from the player for a year of mutual peace instead of coin. Consider how much their future help is worth. No promise of a specific service.",
         "pact": "Three years free from attack also bind your own ambitions.",
         "pledge": "You receive 15 for three years of support.",
         "silver": "You receive 5 without obligation.",
