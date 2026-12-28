@@ -1,0 +1,40 @@
+widget = {
+    name = "envoy_council"
+    parentanchor = top|hcenter
+    position = { 0 60 }
+    size = { 150 36 }
+    allow_outside = yes
+    visible = "[GetPlayer.IsValid]"
+    # CK3 finishes applying starting county values after the lobby on-action.
+    state = {
+        name = "opening"
+        trigger_when = "[GetPlayer.IsValid]"
+        duration = 1.5
+        alpha = 0.998
+        on_finish = "[GetScriptedGui('envoy_settled').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+        next = "listening"
+    }
+    state = {
+        name = "listening"
+        alpha = 0.995
+        duration = 3
+        next = "read_letters"
+    }
+    state = {
+        name = "read_letters"
+        alpha = 1
+        on_start = "[ExecuteConsoleCommand('run envoy_inbox.txt')]"
+        duration = 3
+        next = "listening"
+    }
+    button_standard = {
+        name = "envoy_open"
+        visible = "[Not(GetVariableSystem.Exists('envoy_consulting'))]"
+        size = { 150 34 }
+        text = "envoy_request"
+        tooltip = "envoy_request_desc"
+        onclick = "[GetVariableSystem.Set('envoy_panel','yes')]"
+        onclick = "[GetScriptedGui('envoy_call').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+        onclick = "[GetVariableSystem.Clear('envoy_writing')]"
+    }
+}

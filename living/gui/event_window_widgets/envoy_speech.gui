@@ -1,0 +1,31 @@
+vbox = {
+    name = "envoy_speech"
+    layoutpolicy_horizontal = expanding
+    margin = { 10 0 }
+    editbox_standard = {
+        layoutpolicy_horizontal = expanding
+        size = { 432 115 }
+        blockoverride "editbox_properties" {
+            name = "enter_text"
+            multiline = yes
+            maxcharacters = 420
+            focus_on_visible = yes
+            ontextedited = "[EventWindowWidgetEnterText.OnEdit]"
+        }
+    }
+    hbox = {
+        name = "default_entries"
+        datamodel = "[EventWindowWidgetEnterText.AccessDefaultEntries]"
+        spacing = 4
+        item = {
+            button_standard = {
+                name = "entry"
+                visible = "[Not(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)0'))]"
+                size = { 212 31 }
+                text = "[EventWindowWidgetEnterTextDefaultEntry.GetText]"
+                onclick = "[EventWindowWidgetEnterTextDefaultEntry.Select]"
+                down = "[EventWindowWidgetEnterTextDefaultEntry.IsSelected]"
+            }
+        }
+    }
+}

@@ -1,0 +1,97 @@
+# Install Envoy on Windows
+
+[Overview](../README.md) · [Player guide](PLAY.md) · [How data travels](ARCHITECTURE.md#privacy-and-boundaries)
+
+The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows, Windows Python 3.12 and Ubuntu in WSL. This playtest needs debug mode and GUI hot reload. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
+
+## 1. Check the two Python installations
+
+| Where | What you need | How Envoy uses it |
+| --- | --- | --- |
+| Windows | Steam and a working CK3 installation. Start the unmodified game once, apply your preferred display, audio and language settings, then close it. | Supplies the game, current GUI templates and initial settings. |
+| Windows | Python 3.11+ with Tcl/Tk, SQLite, `python.exe` and `pythonw.exe` on PATH. | Runs the hidden controller. A separate conversation window is unnecessary. |
+| WSL | A distribution named `Ubuntu` with `/usr/bin/python3` version 3.11+, Git and Windows interop. | Generates local overrides and runs the Codex bridge. Other distro names need code changes. |
+| WSL | Codex CLI at `/usr/bin/codex`, signed in with your own ChatGPT account. | Generates dialogue using `gpt-6.3-astra`. Your account must have access to that exact model. |
+
+From Windows PowerShell, check `wsl.exe --list --verbose`. If you need Ubuntu, use `wsl.exe --install -d Ubuntu`, finish the prompts, and restart Windows if requested. In Ubuntu, install the local helpers.
+
+```sh
+sudo apt update
+sudo apt install git python3 python3-tk python3-pil
+/usr/bin/python3 --version
+python.exe -c "import tkinter, sqlite3; print(tkinter.Tcl().eval('info patchlevel'))"
+```
+
+Pillow lets the installer measure CK3's installed typeface. The panel uses estimated character widths when Pillow is absent. Tcl/Tk in Ubuntu is useful for the [offline tests](DEVELOPMENT.md).
+
+## 2. Check Codex in Ubuntu
+
+Follow the [Codex CLI installation guide](https://developers.openai.com/codex/cli/) and choose **Sign in with ChatGPT**. Check the exact executable used by the bridge.
+
+```sh
+command -v codex
+/usr/bin/codex login
+/usr/bin/codex login status
+```
+
+If the CLI is installed elsewhere, make it available at the expected path and check that it works when launched from Windows. The launcher uses a noninteractive shell environment. A shell alias alone will have no effect. Keep login files in your own WSL account. Envoy has no field for an OAuth token or an API key.
+
+**Check model access before starting a long campaign.** A successful login does not establish Astra access. Access and usage limits can vary. There is no alternate model. A failed model request can prevent a war council from completing.
+
+## 3. Build the profile
+
+Open Ubuntu in WSL. Keep CK3 closed and Steam running.
+
+```sh
+git clone https://github.com/Zedmor/Envoy.git
+cd Envoy
+python3 doctor.py
+```
+
+The default Steam library is on C under Program Files (x86). For a different library, set `CK3_GAME` to its **game** subdirectory before running the checks and deployment. For example, a library on D might use
+
+```sh
+export CK3_GAME='/mnt/d/SteamLibrary/steamapps/common/Crusader Kings III/game'
+python3 doctor.py
+```
+
+The doctor checks both Python environments, Codex login status, CK3 files and template compatibility. It generates a disposable profile and spends no model allowance. Resolve any `FAIL` before proceeding. To build and launch, run
+
+```sh
+python3 deploy.py --start
+```
+
+Omit `--start` to install without launching. Envoy creates two local mods and loads them in the isolated profile. It reads the installed game and writes its overrides to the profile. No Steam launcher playset is required.
+
+## 4. Start your first audience
+
+1. Start a new game with a landed ruler who has at least one councillor. Pause after the map loads.
+2. Click **Call council** or **Малый совет** near the top. Open the reports to check your realm. Viewing reports is free.
+3. In **Full council**, try **Rents and taxes**. This makes a real request against your subscription and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
+4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd**. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
+
+The play launcher keeps your profile's own resolution and volume. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Normal game opens without **Call council** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
+| Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. Check `play\native-error.log` if present. The launcher needs debug mode, log access and GUI hot reload. Close duplicate processes for the same profile. |
+| Text never arrives or a login error appears | Run `python3 doctor.py`. Check the sign-in, account access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
+| An agreement seems stuck | Keep the game paused and give CK3 time to acknowledge the action. After 25 seconds the controller requests an update instead of sending payment again. Check the treasury and record before trying a new agreement. |
+| No **Consult council** | Check that the event uses a standard character or letter window with 2–8 options. A writing event, petition, special window or multiplayer game can suppress it. |
+| The doctor reports an unsupported template | A game update may have changed a required marker. Stop, check the installed version and report the failed marker. Avoid combining mods that replace the same declaration, event, building, marriage or faction files. |
+
+## Update, roll back or remove
+
+With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. From the source checkout in WSL, run
+
+```sh
+git pull --ff-only
+python3 doctor.py && python3 deploy.py
+```
+
+Deployment preserves existing play settings and saves, replaces generated overrides, and clears pending orders. Run it between sessions. For rollback, move the current Envoy directory aside and restore the complete backup. To remove the mod, keep the backup, remove the Envoy shortcut and move the isolated folder out of use. Launch ordinary CK3 from Steam. Avoid loading a modded campaign without its matching mods.
+
+For a separate muted lab profile, see [local game tests](DEVELOPMENT.md#run-the-real-game). See [privacy and boundaries](ARCHITECTURE.md#privacy-and-boundaries) before sharing any diagnostic information.

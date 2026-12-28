@@ -1,0 +1,18 @@
+envoy_sign = {
+    save_scope_as = envoy_signer
+    var:envoy_$ROLE$ ?= { save_scope_as = envoy_partner }
+    if = {
+        limit = {
+            exists = scope:envoy_partner
+            has_variable = envoy_ticket
+            envoy_eligible = yes
+            envoy_can_$TERM$ = yes
+        }
+        envoy_$TERM$_effect = yes
+        save_scope_as = envoy_ratified
+        envoy_record_accord = yes
+        debug_log = "ENVOY|SIGNED| $ROLE$ | $TERM$ |[THIS.Char.MakeScope.Var('envoy_ticket').GetValue|0]|[THIS.Char.GetGold|2]"
+    }
+    else = { debug_log = "ENVOY|REFUSED| $ROLE$ | $TERM$ " }
+    remove_variable = envoy_ticket
+}

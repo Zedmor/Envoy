@@ -1,0 +1,585 @@
+"""Shared Living Characters controller for the native game panel and lab replays."""
+
+import copy
+import re
+import sys
+import time
+import tkinter as tk
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from bridge import (
+    COUNCIL,
+    ROLES,
+    Feed,
+    guard,
+    prepare_accord,
+    preview_vote,
+    resolve,
+    send_reactions,
+    write_run,
+)
+from chamber import Chamber
+from council import Chronicle, audience, codex, exchange
+from politics import APPROACHES, MEMORY, SPECIAL, majority
+
+HOME = Path(__file__).resolve().parent
+
+
+def russian_settings(profile):
+    text = (profile / "pdx_settings.txt").read_text(encoding="utf-8-sig")
+    return bool(re.search(r'"language"\s*=\s*\{[^}]*?\bvalue\s*=\s*"l_russian"', text))
+
+
+class Council(Chamber):
+    def __init__(self, root, profile):
+        self.root, self.profile = root, profile
+        self.db, self.feed = Chronicle(profile), Feed(profile)
+        self.court, self.room, self.plans = None, "council", {}
+        self.pending = self.offer = self.task = self.seal = None
+        self.executor = ThreadPoolExecutor(max_workers=1)
+        self.ru = russian_settings(profile)
+        self.automatic = tk.BooleanVar(master=root, value=False)
+        self.approach = "speak"
+        self.replaying = True
+        self.hearing = self.negotiate = self.order = None
+        self.released = False
+        self.last_petition = 0
+        self.draft = {}
+        self.reset_motion()
+        self.setup(root, profile)
+        self.poll()
+        self.replaying = False
+
+    def reset_motion(self):
+        self.motion = self.ballot = None
+        self.confirming = False
+        self.soliciting = False
+        self.promises = {}
+        self.canvassed = set()
+
+    def solicit(self):
+        if (
+            self.task
+            or self.pending
+            or self.order
+            or self.seal
+            or not self.ballot
+            or self.released
+            or self.room in self.canvassed
+            or self.room not in self.ballot["votes"]
+        ):
+            return
+        self.soliciting = True
+        self.render()
+        self.input.focus_set()
+        self.say(
+            "Ask for their vote privately. Your manner matters.",
+            "Попросите поддержки с глазу на глаз. Выберите тон беседы.",
+        )
+
+    def petition_room(self, c):
+        if c.petitioner in COUNCIL:
+            self.room = "council"
+            self.motion = "redress" if c.business == "redress" else c.petitioner
+        else:
+            self.room = c.petitioner
+            self.motion = None
+        self.reports = False
+        self.approach = "speak"
+
+    def propose(self, role):
+        if not self.court or self.task or self.seal or self.pending or self.order or self.room != "council":
+            return
+        if self.ballot and role == self.ballot["sponsor"]:
+            self.motion = role
+            self.reports = False
+            self.render()
+            return
+        self.offer = None
+        self.reset_motion()
+        self.motion = role
+        self.reports = False
+        self.render()
+        if role:
+            self.say(
+                "Add your argument below or call the vote without a speech.",
+                "Приведите свои доводы или проведите голосование без речи.",
+            )
+        else:
+            self.say("Motion withdrawn.", "Предложение отозвано.")
+
+    def change_manner(self):
+        if self.task or self.pending or self.order or self.seal:
+            return
+        self.approach = APPROACHES[(APPROACHES.index(self.approach) + 1) % len(APPROACHES)]
+        self.render()
+        self.say(
+            *{
+                "speak": ("Your listeners judge your words.", "Собеседники судят по вашим словам."),
+                "persuade": (
+                    "Diplomacy and trust help your argument.",
+                    "Дипломатия и доверие усиливают ваши доводы.",
+                ),
+                "intimidate": (
+                    "Threats can force support or provoke refusal. Both leave grievances.",
+                    "Угрозы могут принести голос или вызвать отпор. Обида останется.",
+                ),
+                "deceive": (
+                    "Intrigue against their suspicion. Exposure costs trust.",
+                    "Интрига против подозрительности. Разоблачение подорвёт доверие.",
+                ),
+            }[self.approach]
+        )
+
+    def submit_offer(self):
+        if not self.offer or self.pending or self.task or self.seal:
+            return
+        role = self.offer[1]
+        if role not in COUNCIL:
+            self.negotiate = (self.court.ticket, role)
+        self.choose("council")
+        self.propose(role)
+
+    def enact(self):
+        if self.order or self.pending or self.task or not self.ballot or self.room != "council":
+            return
+        c, b = self.court, self.ballot
+        if b.get("ticket") != c.ticket or self.released or self.promises or self.seal:
+            return
+        if b["measure"] == "redress" and (
+            "can_apologise" not in c.states
+            or not majority(b["votes"])
+            or b["votes"].get(c.petitioner) != "aye"
+        ):
+            self.say(
+                "You need 50 prestige, the petitioner's assent and a majority.",
+                "Нужны 50 престижа, согласие просителя и большинство.",
+            )
+            return
+        resolve(self.profile, c, b["measure"], b["votes"])
+        self.order = b, time.monotonic()
+        self.render()
+        self.say("Waiting for CK3…", "Ждём подтверждения от CK3…")
+
+    def prompt_topic(self, code):
+        if self.task or self.pending or self.seal or self.order or self.input.get("1.0", "end").strip():
+            self.say("Finish the current message first.", "Сначала закончите текущее сообщение.")
+            return
+        self.propose(None)
+        c = self.court
+        if code == "review":
+            msg = self.tr(
+                "Read the accounts from the day we sealed our agreement. What has changed since then, what is still uncertain, and what would each side do next?",
+                "Поднимите записи со дня договора. Что изменилось с тех пор, чего мы ещё не знаем и что теперь предлагают сторонники и противники?",
+            )
+        elif code == "safety":
+            msg = self.tr(
+                "Whose help can we count on if we march? Who would guard our homes, and what must we keep in reserve?",
+                "На чью помощь мы можем рассчитывать в походе? Кто защитит наши дома и что нужно оставить в запасе?",
+            )
+        else:
+            district = c.district or self.tr("our lands", "наши земли")
+            msg = self.tr(
+                f"Consider {district}. How do we increase our rents without driving the tenants away? Tell me what it costs us and who loses most.",
+                f"Обсудим наши владения, особенно {district}. Как увеличить доход и не разорить крестьян? Какова цена и кто пострадает сильнее всех?",
+            )
+        self.input.insert("1.0", msg)
+        self.input.focus_set()
+        self.say("Edit the question or press Enter to speak.", "Измените вопрос или нажмите Enter.")
+
+    def choose(self, room):
+        if self.task or self.seal or self.order or not self.court or self.pending:
+            return
+        self.motion = None
+        self.soliciting = False
+        if (
+            room == "council"
+            and self.ballot
+            and not self.released
+            and (self.ballot["measure"] in SPECIAL or self.promises)
+        ):
+            self.motion = self.ballot["sponsor"]
+        self.draft[self.key()] = self.input.get("1.0", "end-1c")
+        self.room = room
+        self.input.delete("1.0", "end")
+        self.input.insert("1.0", self.draft.get(self.key(), ""))
+        self.render()
+
+    def key(self):
+        c = self.court
+        return (c.campaign, c.player_id, self.db.channel(c, self.room)) if c else None
+
+    def prepare(self):
+        if (
+            not self.offer
+            or self.promises
+            or self.room != "council"
+            or self.task
+            or self.pending
+            or not self.ballot
+            or self.offer != ("council", self.ballot["sponsor"])
+        ):
+            self.say("Wait for the court to hear you.", "Подождите ответа из игры.")
+            return
+        room, role = self.offer
+        prepare_accord(self.profile, self.court, role, votes=self.ballot["votes"] if self.ballot else None)
+        self.seal = (room, role, self.court.ticket)
+        self.offer = None
+        self.render()
+        self.say(
+            "Check the terms before signing.",
+            "Проверьте условия перед подписанием.",
+        )
+
+    def confirm(self):
+        if self.seal and not self.confirming:
+            prepare_accord(
+                self.profile,
+                self.court,
+                self.seal[1],
+                confirm=True,
+                votes=self.ballot["votes"] if self.ballot else None,
+            )
+            self.confirming = time.monotonic()
+            self.render()
+            self.say("Awaiting ratification in CK3…", "Ждём утверждения в CK3…")
+
+    def cancel(self):
+        if self.confirming:
+            return
+        self.seal = None
+        self.reset_motion()
+        write_run(self.profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
+        self.render()
+        self.say("Terms withdrawn.", "Договор отозван.")
+
+    def enter(self, event):
+        if event.state & 1:
+            return None
+        self.send()
+        return "break"
+
+    def inference(self, c, room):
+        return codex
+
+    def send(self, petition=False, opening=False):
+        if self.task or not self.court or self.pending or self.order:
+            self.say(
+                "Waiting for CK3 or Codex. Keep the game paused.",
+                "Ожидаем CK3 или Codex. Поставьте игру на паузу.",
+            )
+            return
+        if self.seal:
+            self.say(
+                "Seal or cancel the terms in CK3 first.", "Сначала подпишите или отмените договор в CK3."
+            )
+            return
+        c, room = copy.deepcopy(self.court), self.room
+        if petition and self.soliciting:
+            self.say("Write your private appeal.", "Изложите просьбу о поддержке.")
+            return
+        motion = self.motion if opening or not petition else None
+        if (
+            motion
+            and self.ballot
+            and motion == self.ballot["sponsor"]
+            and not self.promises
+            and not self.input.get("1.0", "end").strip()
+        ):
+            self.say(
+                "Make a new argument before another vote.", "Для нового голосования нужны новые доводы."
+            )
+            return
+        if motion and not self.input.get("1.0", "end").strip():
+            petition = True
+        message = self.tr("English", "Russian") if petition else self.input.get("1.0", "end").strip()
+        if not message or len(message) > 2000:
+            self.say("Enter 1–2000 characters.", "Введите от 1 до 2000 знаков.")
+            return
+        history = self.db.history(c, room, True)
+        self.motion = motion
+        self.input.configure(state="disabled")
+        self.render()
+        if not petition:
+            self.add(c.player, "you")
+            self.add(message, "say")
+        self.say("Hearing the court… Keep CK3 paused.", "Совет отвечает… Оставьте игру на паузе.")
+        job = self.executor.submit(
+            audience,
+            c,
+            room,
+            message,
+            history,
+            dict(self.plans),
+            petition,
+            invoke=self.inference(c, room),
+            language=self.tr("English", "Russian"),
+            motion=motion,
+            approach=self.approach,
+            negotiation=self.negotiate,
+            lobby=copy.deepcopy(self.ballot) if self.soliciting else None,
+            commitments=dict(self.promises) if motion else None,
+        )
+        self.task = job, c, room, message, petition
+
+    def finish(self):
+        job, c, room, message, petition = self.task
+        self.task = None
+        self.input.configure(state="normal")
+        if not self.court or (c.campaign, c.ticket, c.player_id) != (
+            self.court.campaign,
+            self.court.ticket,
+            self.court.player_id,
+        ):
+            self.say(
+                "The court changed. Ask again while paused.",
+                "Состав двора изменился. Повторите вопрос на паузе.",
+            )
+            self.render()
+            return
+        try:
+            result = job.result()
+            entry = exchange(c, "" if petition else message, result)
+            seq = self.db.record(c, room, entry)
+            self.offer = None
+            if "commitment" in result:
+                self.promises[room] = result["commitment"]
+                self.canvassed.add(room)
+                self.soliciting = False
+            elif "votes" in result:
+                self.promises.clear()
+                self.motion = None
+                self.ballot = entry
+                if result["sponsor"] in SPECIAL or (
+                    result["sponsor"] in COUNCIL and result["offer"] == "none"
+                ):
+                    self.motion = result["sponsor"]
+                elif result["sponsor"] not in COUNCIL:
+                    self.offer = ("council", result["sponsor"])
+            else:
+                self.reset_motion()
+            if not petition:
+                send_reactions(
+                    self.profile, c, seq, result["reactions"], result["outcomes"], result.get("votes")
+                )
+                self.approach = "speak"
+                self.input.delete("1.0", "end")
+                self.pending = (seq, set(result["reactions"]), time.monotonic())
+                self.say("Awaiting opinion changes in CK3…", "Ждём подтверждения мнений из CK3…")
+            else:
+                if "votes" in result:
+                    preview_vote(self.profile, c, seq, result["votes"])
+                self.say("The court awaits your reply.", "Совет ждёт ответа.")
+            if result["offer"] != "none":
+                self.offer = room, result["offer"]
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            self.status.configure(text=str(exc)[:180])
+        self.render()
+
+    def receive(self, kind, value):
+        if kind == "RESET":
+            self.court = self.offer = self.pending = self.seal = None
+            self.reset_motion()
+            self.hearing = self.negotiate = self.order = None
+            self.plans.clear()
+            self.room = "council"
+            self.render()
+        elif kind == "PLAN" and value[0].isdigit():
+            self.plans[int(value[0])] = value[2]
+        elif kind == "COURT":
+            old, c = self.court, value
+            self.ru = c.locale == "ru" if c.locale else russian_settings(self.profile)
+            if c.reason == "petition":
+                c.reason = "hearing" if c.accepts_request() else "lapsed"
+            same = old and (old.campaign, old.player_id) == (c.campaign, c.player_id)
+            previous = self.key()
+            if previous:
+                self.draft[previous] = self.input.get("1.0", "end-1c")
+            self.court = c
+            self.hearing = self.negotiate = self.order = None
+            self.released = c.reason == "authorised"
+            self.offer = self.pending = self.seal = None
+            self.reset_motion()
+            if not same or c.reason == "audience" or self.room not in c.people:
+                self.room = "council"
+            if c.reason == "private" and "guest" in c.people:
+                self.room = next(
+                    r for r in ROLES if r in c.people and c.people[r]["id"] == c.people["guest"]["id"]
+                )
+            if c.reason == "war" and c.enemy:
+                self.reports = False
+                self.approach = "speak"
+                self.room = "council"
+                self.motion = "war"
+                if not self.replaying:
+                    self.hearing = c.ticket
+            elif c.reason == "hearing" and c.petitioner:
+                self.petition_room(c)
+                if not self.replaying:
+                    self.hearing = c.ticket
+            if previous != self.key():
+                self.input.configure(state="normal")
+                self.input.delete("1.0", "end")
+                self.input.insert("1.0", self.draft.get(self.key(), ""))
+                if self.task:
+                    self.input.configure(state="disabled")
+            self.render()
+            if c.reason == "lapsed":
+                self.say(
+                    "The petition has lapsed. No hearing was called.",
+                    "Прошение утратило силу. Слушание отменено.",
+                )
+            elif c.reason == "authorised":
+                self.say(
+                    "Return to the open war window in CK3. You still decide.",
+                    "Вернитесь в окно войны в CK3. Последнее слово за вами.",
+                )
+            elif c.reason == "refused":
+                self.say("The terms have lapsed or were refused.", "Условия устарели или отклонены.")
+            elif c.reason == "sealed":
+                self.say("CK3 confirmed the decision.", "Игра подтвердила решение.")
+            elif c.reason == "war" and not c.members("council"):
+                self.say(
+                    "Appoint a councillor before declaring war.",
+                    "Назначьте советника перед объявлением войны.",
+                )
+            else:
+                self.say("Court updated from CK3.", "Сведения о дворе обновлены.")
+            urgent = same and ((c.war and not old.war) or c.gold < 0 <= old.gold)
+            if (
+                urgent
+                and not self.replaying
+                and not self.hearing
+                and not c.petitioner
+                and self.automatic.get()
+                and not self.task
+                and time.monotonic() - self.last_petition > 300
+            ):
+                self.last_petition = time.monotonic()
+                self.choose("council")
+                self.send(True)
+        elif kind == "VISIT" and self.court and len(value) == 2 and str(self.court.ticket) == value[0]:
+            if value[1] in self.court.people:
+                cid = self.court.people[value[1]]["id"]
+                self.choose(
+                    next(
+                        (r for r in self.court.members("council") if self.court.people[r]["id"] == cid),
+                        value[1],
+                    )
+                )
+        elif kind == "REACTION" and self.court:
+            seq, role, _change, now, *memory = value
+            if role in self.court.people:
+                cid = self.court.people[role]["id"]
+                for person in self.court.people.values():
+                    if person["id"] == cid:
+                        person["opinion"] = int(now)
+                        if memory:
+                            person["memory"] = dict(zip(MEMORY, map(int, memory), strict=True))
+            if self.pending and str(self.pending[0]) == seq:
+                self.pending[1].discard(role)
+                if not self.pending[1]:
+                    self.pending = None
+                    write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+                    self.render()
+                    self.say("CK3 recorded the responses.", "Игра учла реакцию собеседников.")
+        elif kind in ("RESOLVED", "MANDATE") and self.court and str(self.court.ticket) == value[0]:
+            if self.order:
+                b = self.order[0]
+                if kind == "RESOLVED":
+                    self.db.record(
+                        self.court,
+                        "council",
+                        {"sealed": b["measure"], "partner": b.get("subject"), "division": b["votes"]},
+                    )
+                write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+            self.order = None
+            if kind == "MANDATE":
+                self.released = True
+                self.motion = None
+                self.render()
+                self.say(
+                    "Return to the open war window in CK3. You still decide.",
+                    "Вернитесь в окно войны в CK3. Последнее слово за вами.",
+                )
+        elif kind == "SIGNED" and self.seal and str(self.seal[2]) == value[2]:
+            self.db.record(
+                self.court,
+                self.seal[0],
+                {
+                    "sealed": value[1],
+                    "partner": self.court.people[value[0]]["name"],
+                    "district": self.court.district if value[1] == "reeves" else "",
+                    "division": self.ballot["votes"] if self.ballot else {},
+                    **({"before": self.court.accounts()} if self.seal[0] == "council" else {}),
+                },
+            )
+            write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+            write_run(self.profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
+            self.seal = None
+            self.say("The accord was sealed in CK3.", "Договор скреплён печатью в CK3.")
+        elif kind in ("REFUSED", "STALE"):
+            self.seal = None
+            self.offer = None
+            self.reset_motion()
+            self.render()
+            self.say("The terms have lapsed or were refused.", "Условия устарели или отклонены.")
+
+    def close(self):
+        self.executor.shutdown(wait=False, cancel_futures=True)
+        self.db.db.close()
+        self.root.destroy()
+
+    def poll(self):
+        try:
+            events = self.feed.resume() if self.replaying else self.feed.poll()
+            for kind, value in events:
+                self.receive(kind, value)
+            if self.feed.error:
+                self.status.configure(text=self.feed.error)
+            if self.task and self.task[0].done():
+                self.finish()
+            if self.hearing and not self.task and self.court and self.court.ticket == self.hearing:
+                self.hearing = None
+                self.send(True, opening=True)
+            now = time.monotonic()
+            if self.court and (
+                (self.order and now - self.order[1] > 25)
+                or (self.pending and now - self.pending[2] > 25)
+                or (self.confirming and now - self.confirming > 25)
+            ):
+                # Replace an unconfirmed order with a read. Never retry a payment.
+                write_run(
+                    self.profile / "run/envoy_inbox.txt",
+                    f"if = {{ limit = {{ {guard(self.court)} }} envoy_snapshot = {{ REASON = sync }} }}",
+                )
+                self.pending = self.order = self.offer = self.seal = self.negotiate = None
+                self.reset_motion()
+                self.render()
+                self.say(
+                    "No confirmation from CK3. Checking the court again.",
+                    "Нет подтверждения от CK3. Сведения о дворе обновляются.",
+                )
+        except (OSError, ValueError, KeyError, IndexError, RuntimeError) as exc:
+            self.status.configure(text=str(exc)[:150])
+        finally:
+            self.root.after(500, self.poll)
+
+
+if __name__ == "__main__":
+    if "--smoke" in sys.argv:
+        profile = HOME / ("lab" if "--lab" in sys.argv else "play")
+        root = tk.Tk()
+        root.withdraw()
+        app = Council(root, profile)
+        assert app.court and app.court.members("council"), app.feed.error
+        app.choose("steward")
+        app.choose("council")
+        print(app.court.player, app.court.date, app.court.members("council"), app.status["text"])
+        app.close()
+    else:
+        # Old launchers may still point here. Never open the retired desktop UI.
+        from native import main
+
+        main()

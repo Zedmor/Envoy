@@ -1,0 +1,309 @@
+# Memory follows a person who changes offices. Each observer remembers one
+# player ruler at a time. Only the separate single-player profile is supported.
+envoy_read_politics = {
+    if = {
+        limit = { OR = { NOT = { has_variable = envoy_lord } NOT = { var:envoy_lord = scope:envoy_player } } }
+        set_variable = { name = envoy_lord value = scope:envoy_player }
+        set_variable = { name = envoy_snubs value = 0 }
+        set_variable = { name = envoy_trust value = 0 }
+        set_variable = { name = envoy_respect value = 0 }
+        set_variable = { name = envoy_fear value = 0 }
+        set_variable = { name = envoy_grudge value = 0 }
+    }
+    if = { limit = { has_variable = envoy_snubs } debug_log = "ENVOY|SNUBS| $ROLE$ |[THIS.Var('envoy_snubs').GetValue|0]" }
+    debug_log = "ENVOY|TEMPER| $ROLE$ |[THIS.Var('envoy_trust').GetValue|0]|[THIS.Var('envoy_respect').GetValue|0]|[THIS.Var('envoy_fear').GetValue|0]|[THIS.Var('envoy_grudge').GetValue|0]"
+    if = { limit = { has_variable = envoy_conspirator var:envoy_conspirator = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |opposition" }
+    if = { limit = { is_allied_to = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |ally" }
+    if = { limit = { has_truce = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |truce" }
+    if = {
+        limit = { exists = scope:envoy_player.player_heir }
+        set_variable = { name = envoy_tmp_successor value = scope:envoy_player.player_heir }
+        debug_log = "ENVOY|REGARD| $ROLE$ |[THIS.Char.GetOpinionOf(THIS.Var('envoy_tmp_successor').Char)|0]"
+        remove_variable = envoy_tmp_successor
+    }
+}
+
+envoy_read_realm = {
+    set_variable = { name = envoy_tmp_dread value = dread }
+    set_variable = { name = envoy_tmp_tyranny value = tyranny }
+    debug_log = "ENVOY|RULE|[THIS.Var('envoy_tmp_dread').GetValue|0]|[THIS.Var('envoy_tmp_tyranny').GetValue|2]"
+    remove_variable = envoy_tmp_dread
+    remove_variable = envoy_tmp_tyranny
+    if = { limit = { has_variable = envoy_peace_year } debug_log = "ENVOY|STATE|oath" }
+    if = { limit = { exists = player_heir has_variable = envoy_recognised var:envoy_recognised = player_heir } debug_log = "ENVOY|STATE|recognised" }
+    if = { limit = { has_variable = envoy_conspiracy } debug_log = "ENVOY|STATE|conspiracy" }
+    if = { limit = { has_variable = envoy_amends_cooldown } debug_log = "ENVOY|STATE|amends" }
+    if = { limit = { has_variable = envoy_broken } debug_log = "ENVOY|STATE|broken" }
+    if = { limit = { has_variable = envoy_honoured } debug_log = "ENVOY|STATE|honoured" }
+    if = {
+        limit = { has_variable = envoy_opponent }
+        debug_log = "ENVOY|CAUSE|[GetVariableSystem.Get('envoy_cause')]"
+        var:envoy_opponent = {
+            set_variable = { name = envoy_enemy_army value = current_military_strength }
+            debug_log = "ENVOY|ENEMY|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Var('envoy_enemy_army').GetValue|0]"
+            remove_variable = envoy_enemy_army
+            if = { limit = { is_at_war = yes } debug_log = "ENVOY|STATE|enemy_busy" }
+            if = { limit = { is_allied_to = scope:envoy_player } debug_log = "ENVOY|STATE|enemy_ally" }
+        }
+        if = { limit = { has_truce = var:envoy_opponent } debug_log = "ENVOY|STATE|enemy_truce" }
+    }
+    if = { limit = { exists = player_heir } set_variable = { name = envoy_candidate value = player_heir days = 100 } }
+    if = { limit = { exists = player_heir has_variable = envoy_candidate } var:envoy_candidate = {
+        debug_log = "ENVOY|SUCCESSOR|[THIS.Char.GetID]|[THIS.Char.GetAge]"
+    } }
+    ordered_child = {
+        limit = { is_alive = yes exists = scope:envoy_player.player_heir NOT = { this = scope:envoy_player.player_heir } }
+        order_by = age
+        max = 1
+        check_range_bounds = no
+        debug_log = "ENVOY|SIBLING|[THIS.Char.GetNameNoTooltip]"
+    }
+}
+
+envoy_shift = {
+    change_variable = { name = envoy_trust add = $TRUST$ }
+    change_variable = { name = envoy_respect add = $RESPECT$ }
+    change_variable = { name = envoy_fear add = $FEAR$ }
+    change_variable = { name = envoy_grudge add = $GRUDGE$ }
+    if = { limit = { var:envoy_trust < -20 } set_variable = { name = envoy_trust value = -20 } }
+    if = { limit = { var:envoy_trust > 20 } set_variable = { name = envoy_trust value = 20 } }
+    if = { limit = { var:envoy_respect < -20 } set_variable = { name = envoy_respect value = -20 } }
+    if = { limit = { var:envoy_respect > 20 } set_variable = { name = envoy_respect value = 20 } }
+    if = { limit = { var:envoy_fear < 0 } set_variable = { name = envoy_fear value = 0 } }
+    if = { limit = { var:envoy_fear > 20 } set_variable = { name = envoy_fear value = 20 } }
+    if = { limit = { var:envoy_grudge < 0 } set_variable = { name = envoy_grudge value = 0 } }
+    if = { limit = { var:envoy_grudge > 20 } set_variable = { name = envoy_grudge value = 20 } }
+}
+
+envoy_clear_mandate = {
+    if = { limit = { has_variable = envoy_mandate } remove_variable = envoy_mandate }
+    if = { limit = { has_variable = envoy_defiance } remove_variable = envoy_defiance }
+    if = { limit = { has_variable = envoy_opponent } remove_variable = envoy_opponent }
+    clear_variable_list = envoy_hawks
+    clear_variable_list = envoy_doves
+}
+
+envoy_war_consequences = {
+    save_scope_as = envoy_crown
+    if = {
+        limit = { has_variable = envoy_defiance }
+        add_tyranny = 10
+        debug_log = "ENVOY|DEFIED|10"
+    }
+    every_in_list = {
+        variable = envoy_hawks
+        limit = { is_alive = yes }
+        add_opinion = { target = scope:envoy_crown modifier = envoy_endorsed months = 12 }
+        envoy_shift = { TRUST = 1 RESPECT = 1 FEAR = 0 GRUDGE = -1 }
+    }
+    every_in_list = {
+        variable = envoy_doves
+        limit = { is_alive = yes }
+        if = {
+            limit = { scope:envoy_crown = { has_variable = envoy_defiance } }
+            add_opinion = { target = scope:envoy_crown modifier = envoy_defied months = 24 }
+            envoy_shift = { TRUST = -5 RESPECT = -3 FEAR = 4 GRUDGE = 6 }
+        }
+        else = {
+            add_opinion = { target = scope:envoy_crown modifier = envoy_overruled months = 12 }
+            envoy_shift = { TRUST = -1 RESPECT = 0 FEAR = 0 GRUDGE = 1 }
+        }
+    }
+    if = {
+        limit = { has_variable = envoy_peace_due has_variable = envoy_peace_year }
+        every_in_list = {
+            variable = envoy_witnesses
+            limit = { is_alive = yes }
+            add_opinion = { target = scope:envoy_crown modifier = envoy_perjury years = 3 }
+            envoy_shift = { TRUST = -9 RESPECT = -5 FEAR = 1 GRUDGE = 8 }
+        }
+        remove_variable = envoy_peace_due
+        remove_variable = envoy_peace_year
+        clear_variable_list = envoy_witnesses
+        set_variable = { name = envoy_broken years = 1 }
+        debug_log = "ENVOY|OATH|broken"
+    }
+    debug_log = "ENVOY|WARSTART|[THIS.Var('envoy_mandate').Char.GetID]"
+    envoy_clear_mandate = yes
+}
+
+envoy_seasonal_politics = {
+    save_scope_as = envoy_crown
+    if = {
+        limit = { has_variable = envoy_peace_due NOT = { has_variable = envoy_peace_year } }
+        every_in_list = {
+            variable = envoy_witnesses
+            limit = { is_alive = yes }
+            add_opinion = { target = scope:envoy_crown modifier = envoy_faithful years = 2 }
+            envoy_shift = { TRUST = 5 RESPECT = 3 FEAR = -2 GRUDGE = -4 }
+        }
+        remove_variable = envoy_peace_due
+        clear_variable_list = envoy_witnesses
+        set_variable = { name = envoy_honoured years = 1 }
+        debug_log = "ENVOY|OATH|honoured"
+    }
+    # Two aggrieved colleagues who tolerate each other can organise.
+    # They spend a season organising before defying the crown in public.
+    every_councillor = {
+        limit = {
+            is_alive = yes is_ai = yes is_imprisoned = no
+            has_variable = envoy_lord var:envoy_lord = scope:envoy_crown
+        }
+        if = {
+            limit = { has_variable = envoy_conspirator var:envoy_conspirator = scope:envoy_crown var:envoy_grudge < 3 }
+            remove_variable = envoy_conspirator
+            remove_opinion = { target = scope:envoy_crown modifier = envoy_resistance }
+        }
+        if = { limit = { var:envoy_fear > 0 } change_variable = { name = envoy_fear add = -1 } }
+        if = {
+            limit = {
+                var:envoy_grudge >= 5
+                OR = { var:envoy_fear < 8 has_trait = brave has_trait = vengeful }
+                NOT = { has_variable = envoy_conspirator }
+            }
+            save_scope_as = envoy_malcontent
+            scope:envoy_crown = {
+                if = {
+                    limit = {
+                        any_councillor = {
+                            is_alive = yes is_ai = yes is_imprisoned = no
+                            NOT = { this = scope:envoy_malcontent }
+                            has_variable = envoy_lord var:envoy_lord = scope:envoy_crown
+                            var:envoy_grudge >= 5
+                            OR = { var:envoy_fear < 8 has_trait = brave has_trait = vengeful }
+                            NOT = { has_variable = envoy_conspirator }
+                            opinion = { target = scope:envoy_malcontent value >= -10 }
+                        }
+                    }
+                    scope:envoy_malcontent = { add_to_list = envoy_plotters }
+                }
+            }
+        }
+    }
+    if = {
+        limit = { any_in_list = { list = envoy_plotters count >= 2 } }
+        if = {
+            limit = {
+                has_variable = envoy_conspiracy
+                any_in_list = { list = envoy_plotters count >= 2 has_variable = envoy_plotting var:envoy_plotting = scope:envoy_crown }
+            }
+            remove_variable = envoy_conspiracy
+            add_prestige = -25
+            every_in_list = {
+                list = envoy_plotters
+                limit = { has_variable = envoy_plotting var:envoy_plotting = scope:envoy_crown }
+                remove_variable = envoy_plotting
+                set_variable = { name = envoy_conspirator value = scope:envoy_crown years = 1 }
+                add_opinion = { target = scope:envoy_crown modifier = envoy_resistance years = 1 }
+                debug_log = "ENVOY|OPPOSITION|[THIS.Char.GetID]"
+            }
+            send_interface_toast = { type = event_toast_effect_bad title = envoy_cabal }
+        }
+        else = {
+            every_in_list = {
+                list = envoy_plotters
+                set_variable = { name = envoy_plotting value = scope:envoy_crown days = 120 }
+            }
+            set_variable = { name = envoy_conspiracy days = 120 }
+            debug_log = "ENVOY|PLOT|forming"
+        }
+    }
+    else_if = { limit = { has_variable = envoy_conspiracy } remove_variable = envoy_conspiracy }
+    # Take the eligibility census before forgiveness. Otherwise a colleague at
+    # five grievances disappears midway through another member's partner check.
+    every_councillor = {
+        limit = {
+            is_alive = yes is_ai = yes is_imprisoned = no
+            has_variable = envoy_lord var:envoy_lord = scope:envoy_crown
+        }
+        if = {
+            limit = {
+                var:envoy_grudge > 0
+                OR = { NOT = { has_trait = vengeful } NOT = { has_variable = envoy_slow_forgiveness } }
+            }
+            if = { limit = { has_trait = vengeful } set_variable = { name = envoy_slow_forgiveness days = 140 } }
+            change_variable = { name = envoy_grudge add = -1 }
+        }
+    }
+}
+
+# Called before changing the ticket. The bridge supplies a motion and seat numbers for
+# this dispatch only. Lists on the ruler preserve the original witnesses.
+envoy_roll_call = {
+    if = {
+        limit = { has_variable = envoy_mandate }
+        # CK3 can delay on_war_started until tomorrow. A same-day refresh
+        # must settle an existing declaration before it discards the mandate.
+        if = {
+            limit = {
+                any_character_war = {
+                    primary_attacker = scope:envoy_player
+                    primary_defender = scope:envoy_player.var:envoy_mandate
+                }
+            }
+            envoy_war_consequences = yes
+        }
+        else = { envoy_clear_mandate = yes }
+    }
+    # 1 = assent, 2 = defiance, 3 = oath, 4 = recognition, 5 = public amends.
+    if = {
+        limit = { has_variable = envoy_motion var:envoy_motion > 0 }
+        if = {
+            limit = { var:envoy_motion <= 2 }
+            set_variable = { name = envoy_mandate value = var:envoy_opponent days = 30 }
+            if = { limit = { var:envoy_motion = 2 } set_variable = { name = envoy_defiance days = 30 } }
+        }
+        else_if = {
+            limit = { var:envoy_motion = 3 }
+            set_variable = { name = envoy_peace_due }
+            set_variable = { name = envoy_peace_year years = 1 }
+        }
+        else_if = {
+            limit = { var:envoy_motion = 4 }
+            set_variable = { name = envoy_recognised value = player_heir years = 3 }
+        }
+        else_if = {
+            limit = { var:envoy_motion = 5 }
+            add_prestige = -50
+            if = { limit = { has_variable = envoy_conspiracy } remove_variable = envoy_conspiracy }
+            set_variable = { name = envoy_amends_cooldown days = 180 }
+        }
+    }
+    envoy_register_seat = { ROLE = steward }
+    envoy_register_seat = { ROLE = marshal }
+    envoy_register_seat = { ROLE = chancellor }
+    envoy_register_seat = { ROLE = spymaster }
+    envoy_register_seat = { ROLE = chaplain }
+    envoy_register_seat = { ROLE = spouse }
+    set_variable = { name = envoy_motion value = 0 }
+}
+
+envoy_register_seat = {
+    if = {
+        limit = {
+            has_variable = envoy_motion var:envoy_motion > 0
+            has_variable = envoy_$ROLE$
+            has_variable = envoy_ballot_$ROLE$ var:envoy_ballot_$ROLE$ > 0
+        }
+        if = {
+            limit = { var:envoy_motion = 3 }
+            add_to_variable_list = { name = envoy_witnesses target = var:envoy_$ROLE$ }
+        }
+        else_if = {
+            limit = { var:envoy_motion = 5 var:envoy_ballot_$ROLE$ = 1 }
+            var:envoy_$ROLE$ = { envoy_appease = yes }
+        }
+        else_if = {
+            limit = { var:envoy_motion <= 2 }
+            if = {
+                limit = { var:envoy_ballot_$ROLE$ = 1 }
+                add_to_variable_list = { name = envoy_hawks target = var:envoy_$ROLE$ }
+            }
+            else_if = {
+                limit = { var:envoy_ballot_$ROLE$ = 2 }
+                add_to_variable_list = { name = envoy_doves target = var:envoy_$ROLE$ }
+            }
+        }
+    }
+    set_variable = { name = envoy_ballot_$ROLE$ value = 0 }
+}

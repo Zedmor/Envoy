@@ -1,0 +1,9 @@
+[run]
+source = .
+omit =
+    tests/*
+    .venv/*
+    validation/*
+[report]
+precision = 1
+include_namespace_packages = True

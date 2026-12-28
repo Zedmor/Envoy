@@ -1,0 +1,39 @@
+# Generate all 3^6 seat combinations from six nested counters.
+envoy_matrix = {
+    set_variable = { name = envoy_tests value = 0 }
+    set_variable = { name = envoy_passed value = 0 }
+    set_variable = { name = envoy_majorities value = 0 }
+    # ENVOY_MATRIX
+    debug_log = "ENVOYTEST|MATRIX|[THIS.Var('envoy_tests').GetValue|0]|[THIS.Var('envoy_passed').GetValue|0]|[THIS.Var('envoy_majorities').GetValue|0]"
+    if = {
+        limit = { var:envoy_tests = 729 var:envoy_passed = 729 var:envoy_majorities = 73 }
+        debug_log = "ENVOYTEST|PASS|matrix"
+    }
+}
+
+envoy_matrix_case = {
+    change_variable = { name = envoy_tests add = 1 }
+    set_variable = { name = envoy_test_ayes value = 0 }
+    set_variable = { name = envoy_opponent value = var:envoy_peer days = 30 }
+    # ENVOY_VOTERS
+    if = {
+        limit = { var:envoy_test_ayes > 3 }
+        set_variable = { name = envoy_motion value = 1 }
+        change_variable = { name = envoy_majorities add = 1 }
+    }
+    else = { set_variable = { name = envoy_motion value = 2 } }
+    envoy_roll_call = yes
+    if = {
+        limit = {
+            has_variable = envoy_mandate var:envoy_mandate = var:envoy_peer
+            trigger_if = {
+                limit = { var:envoy_test_ayes > 3 }
+                NOT = { has_variable = envoy_defiance }
+            }
+            trigger_else = { has_variable = envoy_defiance }
+            # ENVOY_CHECKS
+        }
+        change_variable = { name = envoy_passed add = 1 }
+    }
+    envoy_clear_mandate = yes
+}

@@ -1,0 +1,244 @@
+# Only copy selected public facts into the log. Actions use live references
+# saved by CK3, never a name or an ID supplied by the language model.
+envoy_snapshot = {
+    save_scope_as = envoy_player
+    envoy_roll_call = yes
+    set_variable = { name = envoy_fresh days = 1 }
+    set_variable = { name = envoy_balance value = gold }
+    if = { limit = { is_at_war = yes } set_variable = { name = envoy_at_war } }
+    else_if = { limit = { has_variable = envoy_at_war } remove_variable = envoy_at_war }
+    if = {
+        limit = { NOT = { has_variable = envoy_campaign } }
+        set_variable = { name = envoy_campaign value = { value = { 100000 999999 } round = yes } }
+    }
+    set_variable = { name = envoy_ticket value = { value = { 100000 999999 } round = yes } days = 100 }
+    set_variable = { name = envoy_tmp_realm_strength value = current_military_strength }
+    set_variable = { name = envoy_tmp_realm_revenue value = monthly_character_income }
+    set_variable = { name = envoy_tmp_realm_expenses value = monthly_character_expenses }
+    debug_log = "ENVOY|BEGIN| $REASON$ |[THIS.Char.MakeScope.Var('envoy_campaign').GetValue|0]|[THIS.Char.MakeScope.Var('envoy_ticket').GetValue|0]|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[GetCurrentDate.GetStringShort]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_realm_strength').GetValue|0]|[THIS.Var('envoy_tmp_realm_revenue').GetValue|2]|[THIS.Var('envoy_tmp_realm_expenses').GetValue|2]"
+    remove_variable = envoy_tmp_realm_strength
+    remove_variable = envoy_tmp_realm_revenue
+    remove_variable = envoy_tmp_realm_expenses
+    debug_log = "ENVOY|LANG|[Localize('envoy_locale')]"
+    debug_log = "ENVOY|IDENTITY|[THIS.Char.GetCulture.GetNameNoTooltip]|[THIS.Char.GetFaith.GetAdjectiveNoTooltip]|[THIS.Char.GetAge]"
+    envoy_traits = { ROLE = player }
+    envoy_skills = { ROLE = player }
+    envoy_read_realm = yes
+    if = { limit = { is_female = yes } debug_log = "ENVOY|FEMALE|player" }
+    if = { limit = { has_character_modifier = envoy_survey } debug_log = "ENVOY|PROGRAM|survey" }
+    if = { limit = { has_character_modifier = envoy_muster } debug_log = "ENVOY|PROGRAM|muster" }
+    if = { limit = { has_character_modifier = envoy_reeves } debug_log = "ENVOY|PROGRAM|reeves" }
+    if = { limit = { is_at_war = yes } debug_log = "ENVOY|WAR" }
+    set_variable = { name = envoy_tmp_lands value = domain_size }
+    set_variable = { name = envoy_tmp_capacity value = domain_limit }
+    debug_log = "ENVOY|DOMAIN|[THIS.Var('envoy_tmp_lands').GetValue|0]|[THIS.Var('envoy_tmp_capacity').GetValue|0]"
+    remove_variable = envoy_tmp_lands
+    remove_variable = envoy_tmp_capacity
+    envoy_select_district = yes
+    var:envoy_district ?= { debug_log = "ENVOY|DISTRICT|[THIS.Title.GetNameNoTierNoTooltip]" }
+    every_held_title = {
+        limit = { tier = tier_county }
+        save_scope_as = envoy_county
+        set_variable = { name = envoy_tmp_control value = county_control }
+        set_variable = { name = envoy_tmp_baseline value = county_control_baseline }
+        debug_log = "ENVOY|COUNTY|[THIS.Title.GetNameNoTierNoTooltip]|[THIS.Var('envoy_tmp_control').GetValue|2]|[THIS.Var('envoy_tmp_baseline').GetValue|2]"
+        remove_variable = envoy_tmp_control
+        remove_variable = envoy_tmp_baseline
+    }
+    player_heir ?= {
+        save_scope_as = envoy_heir
+        debug_log = "ENVOY|HEIR|[THIS.Char.GetNameNoTooltip]"
+    }
+    if = { limit = { has_variable = envoy_steward } remove_variable = envoy_steward }
+    if = { limit = { has_variable = envoy_marshal } remove_variable = envoy_marshal }
+    if = { limit = { has_variable = envoy_chancellor } remove_variable = envoy_chancellor }
+    if = { limit = { has_variable = envoy_spymaster } remove_variable = envoy_spymaster }
+    if = { limit = { has_variable = envoy_chaplain } remove_variable = envoy_chaplain }
+    if = { limit = { has_variable = envoy_spouse } remove_variable = envoy_spouse }
+    if = { limit = { has_variable = envoy_guest } remove_variable = envoy_guest }
+    if = { limit = { has_variable = envoy_liege } remove_variable = envoy_liege }
+    if = { limit = { has_variable = envoy_vassal } remove_variable = envoy_vassal }
+    if = { limit = { has_variable = envoy_peer } remove_variable = envoy_peer }
+    if = { limit = { has_variable = envoy_neighbor } remove_variable = envoy_neighbor }
+    cp:councillor_steward ?= { envoy_person = { ROLE = steward } }
+    cp:councillor_marshal ?= { envoy_person = { ROLE = marshal } }
+    cp:councillor_chancellor ?= { envoy_person = { ROLE = chancellor } }
+    cp:councillor_spymaster ?= { envoy_person = { ROLE = spymaster } }
+    cp:councillor_court_chaplain ?= { envoy_person = { ROLE = chaplain } }
+    primary_spouse ?= { envoy_person = { ROLE = spouse } }
+    var:envoy_steward ?= { envoy_assess_council = { ROLE = steward } }
+    var:envoy_marshal ?= { envoy_assess_council = { ROLE = marshal } }
+    var:envoy_chancellor ?= { envoy_assess_council = { ROLE = chancellor } }
+    var:envoy_spymaster ?= { envoy_assess_council = { ROLE = spymaster } }
+    var:envoy_chaplain ?= { envoy_assess_council = { ROLE = chaplain } }
+    var:envoy_spouse ?= { envoy_assess_council = { ROLE = spouse } }
+    if = {
+        limit = { is_independent_ruler = no exists = liege }
+        liege = { envoy_person = { ROLE = liege } }
+    }
+    ordered_vassal = {
+        limit = { is_ai = yes is_adult = yes highest_held_title_tier >= tier_county }
+        order_by = current_military_strength
+        max = 1
+        check_range_bounds = no
+        envoy_person = { ROLE = vassal }
+    }
+    if = {
+        limit = { is_independent_ruler = no exists = liege }
+        liege = {
+            ordered_vassal = {
+                limit = { is_ai = yes is_adult = yes highest_held_title_tier >= tier_county }
+                order_by = current_military_strength
+                max = 1
+                check_range_bounds = no
+                envoy_person = { ROLE = peer }
+            }
+        }
+    }
+    top_liege = {
+        ordered_neighboring_top_liege_realm_owner = {
+            limit = { is_ai = yes is_adult = yes }
+            order_by = current_military_strength
+            max = 1
+            check_range_bounds = no
+            envoy_person = { ROLE = neighbor }
+        }
+    }
+    var:envoy_invited ?= { envoy_person = { ROLE = guest } }
+    save_scope_as = envoy_signer
+    if = {
+        limit = { has_variable = envoy_ticket }
+        envoy_check_term = { ROLE = steward TERM = survey }
+        envoy_check_term = { ROLE = marshal TERM = muster }
+        envoy_check_term = { ROLE = chancellor TERM = reeves }
+        envoy_check_term = { ROLE = liege TERM = patronage }
+        envoy_check_term = { ROLE = vassal TERM = pledge }
+        envoy_check_term = { ROLE = peer TERM = pact }
+        envoy_check_term = { ROLE = neighbor TERM = pact }
+        envoy_check_term = { ROLE = guest TERM = pact }
+        envoy_check_term = { ROLE = peer TERM = tribute }
+        envoy_check_term = { ROLE = neighbor TERM = tribute }
+        envoy_check_term = { ROLE = guest TERM = tribute }
+        envoy_agenda = yes
+    }
+    if = {
+        limit = { exists = scope:envoy_applicant exists = scope:envoy_request_kind }
+        if = {
+            limit = { envoy_current_case = yes }
+            debug_log = "ENVOY|REQUEST|[THIS.Var('envoy_petitioner').Char.GetID]|[THIS.Var('envoy_business').GetValue|0]"
+        }
+    }
+    debug_log = "ENVOY|END"
+    envoy_finish_dispatch = yes
+}
+# CK3 buffers the final 4096 bytes of debug.log on Windows while paused.
+# Cross the buffer boundary once per dispatch, never on idle polls.
+envoy_finish_dispatch = {
+    while = {
+        count = 26
+        debug_log = "Envoy dispatch complete ................................................................................................................"
+    }
+}
+envoy_check_term = {
+    if = {
+        limit = { has_variable = envoy_$ROLE$ }
+        var:envoy_$ROLE$ = { save_scope_as = envoy_partner }
+        if = {
+            limit = { envoy_eligible = yes envoy_can_$TERM$ = yes }
+            debug_log = "ENVOY|TERM| $ROLE$ | $TERM$ "
+        }
+    }
+}
+envoy_person = {
+    if = {
+        limit = { is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no NOT = { this = scope:envoy_player } }
+        save_scope_as = envoy_speaker
+        scope:envoy_player = {
+            set_variable = { name = envoy_$ROLE$ value = scope:envoy_speaker days = 100 }
+            var:envoy_$ROLE$ = { save_scope_as = envoy_speaker }
+        }
+        if = {
+            limit = { is_landed = yes }
+            if = { limit = { is_at_war = yes } debug_log = "ENVOY|CONFLICT| $ROLE$ " }
+        }
+        set_variable = { name = envoy_tmp_troops value = current_military_strength }
+        set_variable = { name = envoy_tmp_greed value = ai_greed }
+        set_variable = { name = envoy_tmp_bold value = ai_boldness }
+        set_variable = { name = envoy_tmp_honor value = ai_honor }
+        debug_log = "ENVOY|PERSON| $ROLE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_troops').GetValue|0]|[THIS.Var('envoy_tmp_greed').GetValue|0]|[THIS.Var('envoy_tmp_bold').GetValue|0]|[THIS.Var('envoy_tmp_honor').GetValue|0]"
+        remove_variable = envoy_tmp_troops
+        remove_variable = envoy_tmp_greed
+        remove_variable = envoy_tmp_bold
+        remove_variable = envoy_tmp_honor
+        if = { limit = { has_character_modifier = envoy_survey } debug_log = "ENVOY|EDICT| $ROLE$ |survey" }
+        if = { limit = { has_character_modifier = envoy_muster } debug_log = "ENVOY|EDICT| $ROLE$ |muster" }
+        if = { limit = { has_character_modifier = envoy_reeves } debug_log = "ENVOY|EDICT| $ROLE$ |reeves" }
+        debug_log = "ENVOY|BIO| $ROLE$ |[THIS.Char.GetCulture.GetNameNoTooltip]|[THIS.Char.GetFaith.GetAdjectiveNoTooltip]|[THIS.Char.GetAge]"
+        if = { limit = { is_female = yes } debug_log = "ENVOY|FEMALE| $ROLE$ " }
+        if = { limit = { is_close_family_of = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |family" }
+        if = { limit = { has_relation_friend = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |friend" }
+        if = { limit = { has_relation_rival = scope:envoy_player } debug_log = "ENVOY|BOND| $ROLE$ |rival" }
+        if = {
+            limit = { exists = primary_title }
+            debug_log = "ENVOY|TITLE| $ROLE$ |[THIS.Char.GetPrimaryTitle.GetNameNoTierNoTooltip]"
+        }
+        envoy_skills = { ROLE = $ROLE$ }
+        envoy_read_politics = { ROLE = $ROLE$ }
+        envoy_traits = { ROLE = $ROLE$ }
+    }
+}
+
+envoy_assess_council = {
+    envoy_assess = { FROM = $ROLE$ TO = steward }
+    envoy_assess = { FROM = $ROLE$ TO = marshal }
+    envoy_assess = { FROM = $ROLE$ TO = chancellor }
+    envoy_assess = { FROM = $ROLE$ TO = spymaster }
+    envoy_assess = { FROM = $ROLE$ TO = chaplain }
+    envoy_assess = { FROM = $ROLE$ TO = spouse }
+}
+envoy_assess = {
+    if = {
+        limit = {
+            scope:envoy_player = { has_variable = envoy_$TO$ }
+            NOT = { this = scope:envoy_player.var:envoy_$TO$ }
+        }
+        scope:envoy_player.var:envoy_$TO$ = { save_scope_as = envoy_colleague }
+        if = { limit = { has_opinion_modifier = { target = scope:envoy_colleague modifier = envoy_common_cause } } debug_log = "ENVOY|SOLIDARITY| $FROM$ | $TO$ " }
+        set_variable = { name = envoy_tmp_tie value = scope:envoy_colleague }
+        debug_log = "ENVOY|TIE| $FROM$ | $TO$ |[THIS.Char.GetOpinionOf(THIS.Var('envoy_tmp_tie').Char)|0]"
+        remove_variable = envoy_tmp_tie
+    }
+}
+
+
+
+envoy_select_district = {
+    save_scope_as = envoy_district_owner
+    if = { limit = { has_variable = envoy_district } remove_variable = envoy_district }
+    ordered_held_title = {
+        limit = {
+            tier = tier_county
+            county_control_baseline < 100
+            NOT = { has_county_modifier = envoy_wardens }
+        }
+        order_by = { value = 100 subtract = county_control_baseline }
+        max = 1
+        check_range_bounds = no
+        save_scope_as = envoy_district
+        scope:envoy_district_owner = { set_variable = { name = envoy_district value = scope:envoy_district days = 100 } }
+    }
+}
+
+envoy_skills = {
+        set_variable = { name = envoy_tmp_martial value = martial }
+        set_variable = { name = envoy_tmp_stewardship value = stewardship }
+        set_variable = { name = envoy_tmp_diplomacy value = diplomacy }
+        set_variable = { name = envoy_tmp_intrigue value = intrigue }
+        set_variable = { name = envoy_tmp_learning value = learning }
+        debug_log = "ENVOY|SKILLS| $ROLE$ |[THIS.Var('envoy_tmp_diplomacy').GetValue|0]|[THIS.Var('envoy_tmp_martial').GetValue|0]|[THIS.Var('envoy_tmp_stewardship').GetValue|0]|[THIS.Var('envoy_tmp_intrigue').GetValue|0]|[THIS.Var('envoy_tmp_learning').GetValue|0]"
+        remove_variable = envoy_tmp_martial
+        remove_variable = envoy_tmp_stewardship
+        remove_variable = envoy_tmp_diplomacy
+        remove_variable = envoy_tmp_intrigue
+        remove_variable = envoy_tmp_learning
+}

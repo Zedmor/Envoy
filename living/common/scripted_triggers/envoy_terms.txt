@@ -1,0 +1,174 @@
+envoy_eligible = {
+    is_alive = yes
+    is_ai = no
+    is_imprisoned = no
+    scope:envoy_partner = {
+        is_alive = yes
+        is_adult = yes
+        is_ai = yes
+        is_imprisoned = no
+        NOT = { is_at_war_with = scope:envoy_signer }
+    }
+}
+envoy_can_commission = {
+    gold >= 5
+    NOR = { has_character_modifier = envoy_survey has_character_modifier = envoy_muster has_character_modifier = envoy_reeves }
+}
+envoy_can_reeves = {
+    envoy_can_commission = yes
+    exists = cp:councillor_chancellor
+    cp:councillor_chancellor = scope:envoy_partner
+    has_variable = envoy_district
+    var:envoy_district = {
+        holder = scope:envoy_signer
+        county_control_baseline < 100
+        NOT = { has_county_modifier = envoy_wardens }
+    }
+}
+envoy_can_survey = {
+    envoy_can_commission = yes
+    exists = cp:councillor_steward
+    cp:councillor_steward = scope:envoy_partner
+}
+envoy_can_muster = {
+    envoy_can_commission = yes
+    exists = cp:councillor_marshal
+    cp:councillor_marshal = scope:envoy_partner
+}
+envoy_can_patronage = {
+    liege ?= scope:envoy_partner
+    NOT = { has_variable = envoy_obligation }
+    scope:envoy_partner = {
+        gold >= 55
+        is_at_war = no
+        opinion = { target = scope:envoy_signer value >= 0 }
+        can_add_hook = { target = scope:envoy_signer type = favor_hook }
+    }
+}
+envoy_can_pledge = {
+    gold >= 15
+    scope:envoy_partner = {
+        liege ?= scope:envoy_signer
+        NOT = { has_variable = envoy_pledged }
+        NOT = { is_a_faction_member = yes }
+        opinion = { target = scope:envoy_signer value >= -20 }
+    }
+}
+envoy_can_pact = {
+    in_diplomatic_range = scope:envoy_partner
+    NOT = { has_truce = scope:envoy_partner }
+    OR = {
+        AND = { is_independent_ruler = yes scope:envoy_partner = { is_independent_ruler = yes } }
+        AND = {
+            is_independent_ruler = no
+            scope:envoy_partner = { is_independent_ruler = no }
+            exists = liege exists = scope:envoy_partner.liege liege = scope:envoy_partner.liege
+        }
+    }
+    scope:envoy_partner = {
+        is_landed = yes
+        NOT = { has_truce = scope:envoy_signer }
+        opinion = { target = scope:envoy_signer value >= -10 }
+        OR = {
+            current_military_strength <= scope:envoy_signer.current_military_strength
+            is_at_war = yes
+            has_trait = craven
+        }
+    }
+}
+
+envoy_same_council = {
+    trigger_if = {
+        limit = { exists = cp:councillor_marshal cp:councillor_marshal = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_marshal
+        var:envoy_marshal = cp:councillor_marshal
+    }
+    trigger_else = { NOT = { has_variable = envoy_marshal } }
+    trigger_if = {
+        limit = { exists = cp:councillor_steward cp:councillor_steward = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_steward
+        var:envoy_steward = cp:councillor_steward
+    }
+    trigger_else = { NOT = { has_variable = envoy_steward } }
+    trigger_if = {
+        limit = { exists = cp:councillor_chancellor cp:councillor_chancellor = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_chancellor
+        var:envoy_chancellor = cp:councillor_chancellor
+    }
+    trigger_else = { NOT = { has_variable = envoy_chancellor } }
+    trigger_if = {
+        limit = { exists = cp:councillor_spymaster cp:councillor_spymaster = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_spymaster
+        var:envoy_spymaster = cp:councillor_spymaster
+    }
+    trigger_else = { NOT = { has_variable = envoy_spymaster } }
+    trigger_if = {
+        limit = { exists = cp:councillor_court_chaplain cp:councillor_court_chaplain = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_chaplain
+        var:envoy_chaplain = cp:councillor_court_chaplain
+    }
+    trigger_else = { NOT = { has_variable = envoy_chaplain } }
+    trigger_if = {
+        limit = { exists = primary_spouse primary_spouse = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
+        has_variable = envoy_spouse
+        var:envoy_spouse = primary_spouse
+    }
+    trigger_else = { NOT = { has_variable = envoy_spouse } }
+}
+
+# A stronger or less friendly ruler may take silver for only a single year.
+envoy_can_tribute = {
+    gold >= 15
+    in_diplomatic_range = scope:envoy_partner
+    NOT = { has_truce = scope:envoy_partner }
+    OR = {
+        AND = { is_independent_ruler = yes scope:envoy_partner = { is_independent_ruler = yes } }
+        AND = {
+            is_independent_ruler = no
+            scope:envoy_partner = { is_independent_ruler = no }
+            exists = liege exists = scope:envoy_partner.liege liege = scope:envoy_partner.liege
+        }
+    }
+    scope:envoy_partner = {
+        is_landed = yes
+        NOT = { has_truce = scope:envoy_signer }
+        NOT = { is_allied_to = scope:envoy_signer }
+        opinion = { target = scope:envoy_signer value >= -50 }
+    }
+    NOT = { envoy_can_pact = yes }
+}
+
+envoy_aggrieved = {
+    is_ai = yes
+    is_alive = yes
+    is_adult = yes
+    is_imprisoned = no
+    has_variable = envoy_lord
+    var:envoy_lord = scope:envoy_player
+    OR = {
+        var:envoy_grudge >= 5
+        AND = { has_variable = envoy_conspirator var:envoy_conspirator = scope:envoy_player }
+    }
+}
+
+envoy_may_petition = {
+    trigger_if = {
+        limit = { has_variable = envoy_answered_$TERM$ }
+        NOT = { var:envoy_answered_$TERM$ = scope:envoy_player }
+    }
+}
+
+# Re-check the petitioner, the actual terms (including truce price) and the county.
+envoy_current_case = {
+    scope:envoy_applicant = { is_alive = yes is_imprisoned = no }
+    has_variable = envoy_petitioner
+    var:envoy_petitioner = scope:envoy_applicant
+    has_variable = envoy_business
+    var:envoy_business = scope:envoy_request_kind
+    trigger_if = {
+        limit = { scope:envoy_request_kind = 4 }
+        exists = scope:envoy_watch_county
+        has_variable = envoy_district
+        var:envoy_district = scope:envoy_watch_county
+    }
+}

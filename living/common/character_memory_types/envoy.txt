@@ -1,0 +1,8 @@
+envoy_agreement = {
+    categories = { positive diplomacy }
+    participants = { partner }
+    duration = { years = 10 }
+    description = { desc = envoy_agreement_desc }
+    second_perspective_description = { desc = envoy_agreement_second }
+    third_perspective_description = { desc = envoy_agreement_third }
+}

@@ -1,0 +1,3 @@
+gui/envoy.gui = envoy_council
+gui/envoy_chamber.gui = envoy_chamber
+gui/envoy_deliberation.gui = envoy_deliberation

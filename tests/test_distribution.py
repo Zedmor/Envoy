@@ -1,0 +1,67 @@
+"""Validate assets and docs shipped with the source tree on every platform."""
+
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Distribution(unittest.TestCase):
+    def test_links_and_screenshots(self):
+        images = set()
+        for page in [ROOT / "README.md", ROOT / "IDEAS.md", *(ROOT / "docs").glob("*.md")]:
+            for raw in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
+                ref = urlsplit(raw)
+                if ref.scheme or ref.netloc:
+                    continue
+                with self.subTest(page=page.name, link=raw):
+                    path = (page.parent / unquote(ref.path)).resolve() if ref.path else page
+                    self.assertTrue(path.is_relative_to(ROOT))
+                    self.assertTrue(path.exists(), path)
+                    if path.suffix == ".png":
+                        images.add(path)
+                        with path.open("rb") as f:
+                            self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
+                    if ref.fragment:
+                        headings = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
+                        anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                        self.assertIn(ref.fragment, anchors)
+        self.assertEqual(images, set((ROOT / "docs/images").glob("*.png")))
+        self.assertTrue(images)
+
+    def test_localisation_has_all_keys_in_both_languages(self):
+        for mod in ("living", "smarter"):
+
+            def keys(lang, mod=mod):
+                (path,) = (ROOT / mod / "localization" / lang).glob("*.yml")
+                text = path.read_text(encoding="utf-8-sig")
+                self.assertEqual(text.splitlines()[0], f"l_{lang}:")
+                labels = re.findall(r"^\s+(\w+):", text, re.MULTILINE)
+                self.assertTrue(labels)
+                self.assertEqual(len(set(labels)), len(labels), path)
+                return set(labels)
+
+            self.assertSetEqual(keys("english"), keys("russian"))
+
+    def test_braces_in_mod_scripts(self):
+        for mod in ("living", "smarter"):
+            for path in (ROOT / mod).rglob("*"):
+                if path.suffix not in (".gui", ".txt"):
+                    continue
+                with self.subTest(path=path.name):
+                    source = path.read_text(encoding="utf-8-sig")
+                    text = re.sub(r'"(?:[^"\\]|\\.)*"|#[^\n]*', "", source)
+                    depth = 0
+                    for token in re.findall(r"[{}]", text):
+                        depth += 1 if token == "{" else -1
+                        self.assertGreaterEqual(depth, 0)
+                    self.assertEqual(depth, 0)
+
+    def test_coalition_eligibility_is_resolved_before_forgiveness(self):
+        text = (ROOT / "living/common/scripted_effects/envoy_politics.txt").read_text(encoding="utf-8-sig")
+        decay = text.index("change_variable = { name = envoy_grudge add = -1 }")
+        self.assertLess(text.index("ENVOY|PLOT|forming"), decay)
+        self.assertLess(text.index("ENVOY|OPPOSITION|"), decay)
+        self.assertLess(text.rindex("var:envoy_grudge >= 5"), decay)

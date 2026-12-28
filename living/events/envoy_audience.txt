@@ -1,0 +1,101 @@
+namespace = envoy_audience
+
+envoy_audience.1 = {
+    type = character_event
+    title = envoy_letter_title
+    desc = envoy_letter_body
+    theme = diplomacy
+    left_portrait = root
+    immediate = { set_variable = { name = envoy_composing days = 3 } }
+    widget = {
+        gui = "envoy_speech"
+        container = "dynamic_birth_name"
+        controller = {
+            type = text
+            data = {
+                key = envoy_letter_content
+                default = envoy_letter_blank
+                default = envoy_letter_terms
+                default = envoy_letter_counsel
+            }
+        }
+        setup_scope = { root = { save_scope_as = text_target } }
+    }
+    option = {
+        name = envoy_letter_send
+        if = {
+            limit = { has_variable = envoy_letter_content }
+            debug_log = "ENVOY|WORDS|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|[THIS.Var('envoy_letter_content').GetFlagName]|ENDWORDS"
+        }
+        else = {
+            debug_log = "ENVOY|WORDS|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|[THIS.Char.GetLocalizedText('envoy_letter_content')]|ENDWORDS"
+        }
+    }
+    option = {
+        name = envoy_letter_cancel
+        debug_log = "ENVOY|NATIVE|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_speech_cmd')]|"
+    }
+    after = {
+        if = { limit = { has_variable = envoy_letter_content } remove_variable = envoy_letter_content }
+        if = { limit = { has_variable = envoy_composing } remove_variable = envoy_composing }
+        envoy_finish_dispatch = yes
+    }
+}
+
+# The speaker and request belong to this event, not to a later agenda.
+envoy_audience.2 = {
+    type = character_event
+    title = envoy_petition_arrived
+    theme = diplomacy
+    left_portrait = scope:envoy_applicant
+    right_portrait = root
+    desc = {
+        first_valid = {
+            triggered_desc = { trigger = { scope:envoy_request_kind = 1 } desc = envoy_event_amends }
+            triggered_desc = { trigger = { scope:envoy_request_kind = 2 } desc = envoy_event_muster }
+            triggered_desc = { trigger = { scope:envoy_request_kind = 3 } desc = envoy_event_truce }
+            triggered_desc = { trigger = { scope:envoy_request_kind = 4 } desc = envoy_event_watch }
+            triggered_desc = { trigger = { scope:envoy_request_kind = 6 } desc = envoy_event_tribute }
+            desc = envoy_event_survey
+        }
+    }
+    option = {
+        name = envoy_event_hear
+        trigger = { envoy_current_case = yes }
+        custom_tooltip = envoy_event_hear_tip
+        hidden_effect = {
+            envoy_snapshot = { REASON = petition }
+            if = {
+                limit = { envoy_current_case = yes }
+                envoy_close_case = yes
+                if = {
+                    limit = { OR = { scope:envoy_request_kind = 3 scope:envoy_request_kind = 6 } }
+                    set_variable = { name = envoy_messenger_cooldown days = 180 }
+                }
+            }
+        }
+    }
+    option = {
+        name = envoy_event_defer
+        custom_tooltip = envoy_event_defer_tip
+        hidden_effect = {
+            scope:envoy_applicant ?= { debug_log = "ENVOY|DEFER|[THIS.Char.GetID]|[THIS.Char.GetOpinionOf(GetPlayer)|0]" }
+            envoy_finish_dispatch = yes
+        }
+    }
+    option = {
+        name = envoy_event_refuse
+        trigger = { envoy_current_case = yes }
+        custom_tooltip = envoy_event_refuse_tip
+        scope:envoy_applicant = { add_opinion = { target = root modifier = envoy_dismissed years = 1 } }
+        hidden_effect = {
+            envoy_close_case = yes
+            scope:envoy_applicant = { debug_log = "ENVOY|DISMISSED|[THIS.Char.GetID]|[THIS.Char.GetOpinionOf(GetPlayer)|0]" }
+            envoy_snapshot = { REASON = sync }
+        }
+    }
+    after = {
+        set_variable = { name = envoy_petition_rest days = 60 }
+        if = { limit = { has_variable = envoy_petition_open } remove_variable = envoy_petition_open }
+    }
+}

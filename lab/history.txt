@@ -1,0 +1,12 @@
+# Isolated observer campaign following the current holder of Campulung.
+quarterly_playable_pulse = { on_actions = { envoy_calendar_check } }
+envoy_calendar_check = {
+    trigger = { this = title:c_campulung.holder is_landed = yes }
+    effect = {
+        if = {
+            limit = { current_date >= END_YEAR.9.15 }
+            debug_log = "ENVOYTEST|END"
+            envoy_finish_dispatch = yes
+        }
+    }
+}

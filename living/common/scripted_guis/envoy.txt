@@ -1,0 +1,146 @@
+# Calling an already open council must never discard a vote or spend another turn.
+envoy_call = {
+    scope = character
+    effect = {
+        if = {
+            limit = { is_landed = yes is_ai = no }
+            if = {
+                limit = { NOT = { has_variable = envoy_ticket } }
+                envoy_snapshot = { REASON = audience }
+            }
+            else = {
+                debug_log = "ENVOY|OPEN|[THIS.Var('envoy_ticket').GetValue|0]"
+                envoy_finish_dispatch = yes
+            }
+        }
+    }
+}
+
+# The native panel runs this check only when it is idle. Most checks are no-ops.
+envoy_auto_sync = {
+    scope = character
+    effect = {
+        if = {
+            limit = {
+                is_landed = yes is_ai = no
+                NOR = {
+                    has_variable = envoy_composing
+                    has_variable = envoy_petition_open
+                    has_variable = envoy_mandate
+                    has_variable = envoy_opponent
+                }
+                OR = {
+                    NOT = { has_variable = envoy_fresh }
+                    NOT = { has_variable = envoy_balance }
+                    AND = {
+                        has_variable = envoy_balance
+                        OR = { gold < var:envoy_balance gold > var:envoy_balance }
+                    }
+                    AND = { is_at_war = yes NOT = { has_variable = envoy_at_war } }
+                    AND = { is_at_war = no has_variable = envoy_at_war }
+                    NOT = { envoy_same_council = yes }
+                }
+            }
+            envoy_snapshot = { REASON = sync }
+            envoy_deliver_petition = yes
+        }
+    }
+}
+
+envoy_settled = {
+    scope = character
+    effect = {
+        if = {
+            limit = { is_landed = yes is_ai = no }
+            envoy_snapshot = { REASON = settled }
+            envoy_deliver_petition = yes
+        }
+    }
+}
+
+envoy_war_council = {
+    scope = character
+    saved_scopes = { envoy_enemy }
+    effect = {
+        if = {
+            limit = { is_ai = no is_landed = yes exists = scope:envoy_enemy }
+            save_scope_as = envoy_player
+            envoy_roll_call = yes
+            envoy_clear_mandate = yes
+            set_variable = { name = envoy_opponent value = scope:envoy_enemy days = 30 }
+            envoy_snapshot = { REASON = war }
+            send_interface_toast = {
+                type = event_toast_effect_good
+                title = envoy_war_called
+                left_icon = scope:envoy_enemy
+            }
+        }
+    }
+}
+
+envoy_war_authorized = {
+    scope = character
+    saved_scopes = { envoy_enemy }
+    is_valid = {
+        exists = scope:envoy_enemy
+        has_variable = envoy_mandate
+        var:envoy_mandate = scope:envoy_enemy
+        envoy_same_council = yes
+    }
+}
+
+envoy_speak = {
+    scope = character
+    effect = {
+        if = {
+            limit = { is_ai = no is_landed = yes has_variable = envoy_ticket NOT = { has_variable = envoy_composing } }
+            trigger_event = { id = envoy_audience.1 }
+        }
+    }
+}
+
+envoy_native = {
+    scope = character
+    effect = {
+        if = {
+            limit = { is_ai = no is_landed = yes has_variable = envoy_ticket }
+            debug_log = "ENVOY|NATIVE|[THIS.Var('envoy_ticket').GetValue|0]|[GetVariableSystem.Get('envoy_cmd')]|"
+            envoy_finish_dispatch = yes
+        }
+    }
+}
+
+# React to CK3 applying a new language, even during a pending debate.
+envoy_language = {
+    scope = character
+    effect = {
+        debug_log = "ENVOY|LOCALE|[Localize('envoy_locale')]"
+        envoy_finish_dispatch = yes
+    }
+}
+
+# Reading a pending event does not replace an open ballot or advance CK3.
+envoy_consult = {
+    scope = character
+    effect = {
+        if = {
+            limit = {
+                is_landed = yes is_ai = no
+                NOR = { has_variable = envoy_mandate has_variable = envoy_opponent }
+                OR = {
+                    NOT = { has_variable = envoy_ticket }
+                    NOT = { has_variable = envoy_fresh }
+                    NOT = { envoy_same_council = yes }
+                }
+            }
+            envoy_snapshot = { REASON = sync }
+        }
+        if = {
+            limit = { is_landed = yes is_ai = no has_variable = envoy_ticket }
+            if = { limit = { has_variable = envoy_case_id } remove_variable = envoy_case_id }
+            set_variable = { name = envoy_case_id value = { value = { 100000 999999 } round = yes } days = 2 }
+            debug_log = "ENVOY|CASE|[THIS.Var('envoy_ticket').GetValue|0]/[THIS.Var('envoy_case_id').GetValue|0]|~|[GetVariableSystem.Get('envoy_count')]|~|[GetVariableSystem.Get('envoy_subject')]|~|[GetVariableSystem.Get('envoy_account')]|~|[GetVariableSystem.Get('envoy_opt_0')]|~|[GetVariableSystem.Get('envoy_opt_1')]|~|[GetVariableSystem.Get('envoy_opt_2')]|~|[GetVariableSystem.Get('envoy_opt_3')]|~|[GetVariableSystem.Get('envoy_opt_4')]|~|[GetVariableSystem.Get('envoy_opt_5')]|~|[GetVariableSystem.Get('envoy_opt_6')]|~|[GetVariableSystem.Get('envoy_opt_7')]|ENDCASE"
+            envoy_finish_dispatch = yes
+        }
+    }
+}

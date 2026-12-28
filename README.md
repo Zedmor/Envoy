@@ -1,0 +1,66 @@
+# Envoy for Crusader Kings III
+
+[![Tests](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml/badge.svg)](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml)
+
+**A council that remembers what you did with its advice.**
+
+Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
+
+**0.9.3 playtest** · Tested on Windows Steam CK3 1.21.2 · English and Russian · Text only
+
+[Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
+
+![The countess recalls an earlier ruling while the council debates Duke Dragos's letter](docs/images/stakes-debate.png)
+
+*The chancellor wants to display a duke's letter beside an earlier one from Cyprus. The countess reminds Victor that he took the chancellor's advice last time. Four members want a reply. One wants the letter on the wall.*
+
+## Try one decision
+
+1. Pause a campaign as a landed ruler. On a supported event, choose **Consult council** above the event window.
+2. Watch the members speak. Select a possible answer to see who would welcome it and who might resent it. You can try persuasion or intimidation once.
+3. Return to the original event and make your choice there. Open **Call council** to see the ruling and the people who remember it.
+
+| When you take their advice | When you keep overruling them |
+| --- | --- |
+| Trust and respect rise. Grievances ease. | Repeated dissenters can find allies. If they organize and hold together, you can lose prestige and face political opposition. |
+
+[![The steward and chaplain in opposition after the count repeatedly dismissed their advice](docs/images/stakes-opposition.png)](docs/PLAYTEST.md)
+
+*The same two officers who joined forces now oppose the ruler. The count can seek public amends, at a price.*
+
+## What else can I do?
+
+- **Plan with your council.** Ask about taxes, succession, control or war readiness. Ask a follow-up in your own words. Replies appear inside CK3 as they stream.
+- **Negotiate in private.** Approach a ruler for a truce. Seek a councillor's vote. Discover how a threat changes the next conversation.
+- **Hear petitions.** An ordinary event brings the request to you, with a price, duration and the consequences of refusal.
+- **Govern against resistance.** Debate an offensive war. A majority gives a mandate. Overruling the council exposes you to tyranny and personal fallout.
+- **Watch neighboring rulers.** Their strategic priorities affect construction, faction behavior and marriage decisions through game scripts.
+
+## Before installing
+
+This is a source playtest for **Windows and WSL Ubuntu**. It needs a local CK3 installation, Python on both sides, and a ChatGPT sign-in through Codex with access to **gpt-6.3-astra**. Model availability depends on your account. There is no provider fallback. The project is free. AI turns use your own subscription allowance.
+
+Envoy uses a separate game profile, debug mode and GUI hot reload. It changes the checksum. Start a fresh non-Ironman campaign. Keep your normal campaigns in their original profile.
+
+A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to Codex. Game files and login credentials stay out of this repository. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
+
+### Quick start for an existing setup
+
+Run in Ubuntu inside WSL, with Steam running and CK3 closed.
+
+```sh
+git clone https://github.com/Zedmor/Envoy.git
+cd Envoy
+python3 doctor.py
+python3 deploy.py --start
+```
+
+For a first installation, follow the [setup and troubleshooting guide](docs/INSTALL.md). It covers prerequisites, custom Steam libraries, updates, rollback and the optional debug lab.
+
+## About this project
+
+See [future gameplay ideas](IDEAS.md) and the [automated checks](.github/workflows/tests.yml).
+
+The [illustrated case study](docs/PLAYTEST.md) shows a real test campaign, including accelerated seasonal checks. [Development notes](docs/DEVELOPMENT.md) explain which tests run without a game or model. [Distribution notes](docs/PUBLISHING.md) explain the source release and Workshop considerations.
+
+Envoy is an independent fan project. Crusader Kings III and its game content belong to their respective owners. Paradox Interactive and OpenAI do not sponsor or endorse this project. The installer builds the required overrides locally. No game installation, DLC or Codex subscription is included.

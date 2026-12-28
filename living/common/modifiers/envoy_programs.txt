@@ -1,0 +1,16 @@
+envoy_survey = {
+    domain_tax_mult = 0.12
+    popular_opinion_add = -5
+}
+envoy_muster = {
+    levy_size = 0.15
+    domain_tax_mult = -0.05
+}
+envoy_reeves = {
+    levy_size = -0.10
+}
+envoy_wardens = {
+    icon = county_modifier_prosperity_positive
+    control_baseline_add = 10
+    monthly_control_change_when_below_baseline_add = 0.2
+}

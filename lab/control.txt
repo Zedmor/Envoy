@@ -1,0 +1,5 @@
+# Run with python3 engine.py --case control lab/control.txt
+if = {
+    limit = { any_held_title = { tier = tier_county county_control_baseline < 50 } }
+    debug_log = "ENVOYTEST|PASS|control"
+}

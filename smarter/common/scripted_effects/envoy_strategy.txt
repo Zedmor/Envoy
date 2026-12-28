@@ -1,0 +1,64 @@
+# Only the player's immediate political rivals get persistent plans. Expire
+# them if the ruler drops out of the circle between quarterly reviews.
+envoy_choose_circle = {
+    save_scope_as = envoy_lord
+    ordered_vassal = {
+        limit = { is_ai = yes is_adult = yes highest_held_title_tier >= tier_county }
+        order_by = current_military_strength
+        max = 1
+        check_range_bounds = no
+        envoy_review = yes
+    }
+    if = {
+        limit = { is_independent_ruler = no exists = liege }
+        liege = {
+            envoy_review = yes
+            ordered_vassal = {
+                limit = { is_ai = yes is_adult = yes highest_held_title_tier >= tier_county }
+                order_by = current_military_strength
+                max = 1
+                check_range_bounds = no
+                envoy_review = yes
+            }
+        }
+    }
+    top_liege = {
+        ordered_neighboring_top_liege_realm_owner = {
+            limit = { is_ai = yes is_adult = yes }
+            order_by = current_military_strength
+            max = 1
+            check_range_bounds = no
+            envoy_review = yes
+        }
+    }
+}
+
+envoy_review = {
+    if = {
+        limit = { is_ai = yes is_landed = yes NOT = { this = scope:envoy_lord } }
+        save_scope_as = envoy_ruler
+        if = {
+            limit = { OR = { is_at_war = yes gold < 0 } }
+            set_variable = { name = envoy_plan value = 1 days = 125 }
+            debug_log = "ENVOY|PLAN|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|defend"
+        }
+        else_if = {
+            limit = { OR = { gold < 60 monthly_character_income < 3 } }
+            set_variable = { name = envoy_plan value = 2 days = 125 }
+            debug_log = "ENVOY|PLAN|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|rebuild"
+        }
+        else_if = {
+            limit = {
+                is_independent_ruler = no exists = liege
+                opinion = { target = liege value < -10 }
+                OR = { has_trait = ambitious ai_boldness > 0 }
+            }
+            set_variable = { name = envoy_plan value = 3 days = 125 }
+            debug_log = "ENVOY|PLAN|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|challenge"
+        }
+        else = {
+            set_variable = { name = envoy_plan value = 4 days = 125 }
+            debug_log = "ENVOY|PLAN|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|consolidate"
+        }
+    }
+}

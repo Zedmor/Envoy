@@ -1,0 +1,19 @@
+# When outmatched, contest the war goal and protect the home capital.
+envoy_hold_the_realm = {
+    side = defender
+    behaviour_attributes = { weaker = yes }
+    can_be_picked = {
+        primary_defender = { is_ai = yes has_variable = envoy_plan }
+    }
+    ai_will_do = { value = 150 }
+    enemy_unit_priority = 80
+    objectives = {
+        defend_wargoal_province = 600
+        capital_province = 450
+        enemy_unit_province = { priority = 300 area = wargoal }
+        enemy_unit_province = { priority = 200 area = primary_defender }
+        wargoal_province = 150
+        province = 10
+    }
+    objectives = { defend_wargoal_province = 5 }
+}

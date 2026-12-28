@@ -1,0 +1,6 @@
+widget = {
+    name = "envoy_chamber"
+    parentanchor = center
+    size = { 1 1 }
+    visible = no
+}

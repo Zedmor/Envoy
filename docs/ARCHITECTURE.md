@@ -1,0 +1,76 @@
+# How Envoy works
+
+[Overview](../README.md) · [Player guide](PLAY.md) · [Development](DEVELOPMENT.md)
+
+The game owns the court, money, relationships and decisions. A hidden Windows Python process turns selected game reports into dialogue and renders the reply inside CK3. It runs the model client through WSL. The player only interacts with CK3.
+
+## Follow one letter through the system
+
+```mermaid
+sequenceDiagram
+    actor Player
+    participant Game as CK3
+    participant Bridge as Windows controller
+    participant Agent as Codex in WSL
+    participant DB as Local chronicle
+    Player->>Game: Consult council
+    Game-->>Bridge: CASE and current court ticket via debug.log
+    Bridge->>DB: Read history witnessed by those present
+    Bridge->>Agent: Visible replies, people and relevant history
+    loop While the answer streams
+        Agent-->>Bridge: Dialogue fragments
+        Bridge-->>Game: Refresh the hearing panel
+    end
+    Agent-->>Bridge: Complete structured response
+    Bridge->>Bridge: Validate voters, choices and reactions
+    Bridge->>DB: Store advice
+    Bridge-->>Game: Publish tally and guarded effects for each reply
+    Player->>Game: Select a reply in the original event
+    Game->>Game: Check the case, apply political effects and select option
+    Game-->>Bridge: STAKE per adviser and one RULING
+    Bridge->>DB: Record the confirmed decision
+```
+
+The first hearing costs one model turn. A persuasion or intimidation round costs another. Committing an answer, polling the UI, checking eligibility and running autonomous politics use local code.
+
+## Source map
+
+| File or folder | Responsibility |
+| --- | --- |
+| [deploy.py](../deploy.py) and [event_windows.py](../event_windows.py) | Build the isolated profiles, read installed data and patch the relevant controls. Generate the trait checks from the local version. |
+| [living](../living) | CK3 interactions, events, scripted triggers and effects, GUI, political memory, opinions and translations. |
+| [smarter](../smarter) | Neighbouring rulers' strategic plans, autonomous decrees and war priorities. Other scoring adjustments are inserted during deployment. |
+| [background.py](../companion/background.py) | Launch CK3, protect each profile with a Windows mutex and start the hidden controller after log activity. Allow up to two restarts. |
+| [bridge.py](../companion/bridge.py) | Parse complete game reports into a `Court`. Generate bounded script commands and replace files atomically. |
+| [app.py](../companion/app.py) and [native.py](../companion/native.py) | Run the session, private audiences and formal votes. Render the chamber, writing controls and event hearings. The native controller uses a Tcl event loop. |
+| [council.py](../companion/council.py) and [stream.py](../companion/stream.py) | Build prompts, define schemas, run a Codex turn, expose speech fragments, validate the result and store witnessed history. |
+| [politics.py](../companion/politics.py) | Calculate political interests, blocs, skill checks, party-specific knowledge, majority and response effects. |
+| [deliberation.py](../companion/deliberation.py) and [rulings.py](../companion/rulings.py) | Track an event independently of a formal motion. Forecast each choice, write guarded effects and match the game's response. |
+
+## Native integration
+
+The installer copies Envoy's own scripts and reads the user's installed templates. It adds a hearing button to the two standard event windows, binds the displayed labels, and makes local variants of the selection controls. A disabled reply keeps its original position. The player can still select an ordinary event response without consulting anyone.
+
+For a consulted event, the native handler checks that the selected option remains valid and its text still matches the stored label. Its row number selects `run/envoy_answer_0.txt` through `envoy_answer_7.txt`. The script checks the player, campaign, court ticket, case identifier and current seats. It consumes the identifier before applying changes. The original `EventOption.Select` still handles the vanilla consequences. There is no model command for choosing a reply.
+
+Offensive war uses a different route. The declaration window checks the defender and the selected cause before it enables CK3's own send action. An accepted mandate gives the player an opportunity to declare. The [war rules](PLAY.md#declaring-war) describe which wars are outside the gate.
+
+## Keeping the interface responsive
+
+- CK3 emits tagged records to the profile's `logs/debug.log`. The reader waits for a complete message, including multiline speech. Replaying old entries reconstructs context without automatically repeating old requests.
+- The controller checks for changes about every half-second. One worker handles generation. The preview exposes the latest valid fragment for the current speaker. Ballots, opinion changes and deals wait for the whole response to pass validation.
+- Native panels are generated under `mod/living/gui`. Text is escaped, wrapped or shortened with a tooltip. Temporary files are replaced atomically so CK3 sees complete panels. The open, idle chamber checks for changed campaign facts roughly every five seconds.
+- The HUD checks `run/envoy_inbox.txt` roughly every six seconds. A preview ballot can update the displayed votes. Only explicit confirmation can send an agreement for ratification. If a receipt takes longer than 25 seconds, the controller requests a fresh report. It does not repeat the payment.
+- CK3 checks eligibility again when an agreement is applied. A changed petitioner, expired offer, missing sponsor or changed audience can invalidate old terms. Official game effects and the recorded terms take precedence over any generated explanation.
+
+## Privacy and boundaries
+
+**What goes to Codex.** Each generated turn can include what you typed, the date, ruler and realm reports, the people present, their political and personal details, eligible proposals and relevant memories. Consulting an event adds its visible text and replies. The bridge selects data from reports. It does not upload a save file. Avoid putting unrelated personal information into dialogue.
+
+**Who knows what.** The local chronicle separates campaigns, player characters and private channels by character identity. A private audience can recall council sessions its participants witnessed. A full council prompt excludes private exchanges. Up to ten recent eligible records and two older witnessed commitments, threats or decisions can enter a prompt. A private commitment can constrain a council ballot without disclosing the private transcript.
+
+**Where it stays.** The profile contains plain-text dialogue in `audiences.sqlite3`, debug logs and generated panel files. Keep the entire profile private. The launcher clears live panels at startup and the controller clears them on a normal exit. SQLite history lives outside a CK3 save, so loading an earlier save of the same campaign can preserve later dialogue. Back up both together. A different player character gets a separate history.
+
+**How the model runs.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
+
+**What the model can decide.** The model writes character speech and constrained votes, reactions and offers. Ruler and listener traits, office, culture, date, known facts, commitments and political rules shape each response. Period dialogue is an interpretation and can include mistakes. Generated prose never becomes executable script. Only known actions and checked values can enter generated effects. Debug mode can execute local scripts, so treat the checkout and profile as trusted code and avoid untrusted overrides.

@@ -1,0 +1,159 @@
+# Agenda selection is read-only with respect to gold, opinion, contracts and wars.
+# Recheck the petition against the living court on every dispatch.
+envoy_consider = {
+    if = { limit = { exists = scope:envoy_ready_$ROLE$_$TERM$ } clear_saved_scope = envoy_ready_$ROLE$_$TERM$ }
+    if = {
+        limit = { has_variable = envoy_$ROLE$ }
+        var:envoy_$ROLE$ = { save_scope_as = envoy_partner }
+        if = {
+            limit = {
+                envoy_eligible = yes
+                envoy_can_$TERM$ = yes
+                scope:envoy_partner = { envoy_may_petition = { TERM = $TERM$ } }
+            }
+            scope:envoy_partner = { save_scope_as = envoy_ready_$ROLE$_$TERM$ }
+        }
+    }
+}
+
+envoy_agenda = {
+    if = { limit = { exists = scope:envoy_complainant } clear_saved_scope = envoy_complainant }
+    envoy_consider = { ROLE = steward TERM = survey }
+    envoy_consider = { ROLE = chancellor TERM = reeves }
+    envoy_consider = { ROLE = marshal TERM = muster }
+    envoy_consider = { ROLE = peer TERM = pact }
+    envoy_consider = { ROLE = peer TERM = tribute }
+    envoy_consider = { ROLE = neighbor TERM = pact }
+    envoy_consider = { ROLE = neighbor TERM = tribute }
+    if = { limit = { has_variable = envoy_petitioner } remove_variable = envoy_petitioner }
+    if = { limit = { has_variable = envoy_business } remove_variable = envoy_business }
+    if = {
+        limit = { NOT = { has_variable = envoy_amends_cooldown } }
+        ordered_councillor = {
+            limit = { envoy_aggrieved = yes envoy_may_petition = { TERM = redress } }
+            order_by = var:envoy_grudge
+            max = 1
+            check_range_bounds = no
+            save_scope_as = envoy_complainant
+        }
+    }
+    if = {
+        limit = { exists = scope:envoy_complainant }
+        set_variable = { name = envoy_petitioner value = scope:envoy_complainant days = 100 }
+        set_variable = { name = envoy_business value = 1 days = 100 }
+        debug_log = "ENVOY|AGENDA|redress|[THIS.Var('envoy_petitioner').Char.GetID]"
+        if = { limit = { prestige >= 50 } debug_log = "ENVOY|STATE|can_apologise" }
+    }
+    else_if = {
+        limit = { is_at_war = yes exists = scope:envoy_ready_marshal_muster }
+        envoy_place_business = { ROLE = marshal TERM = muster INDEX = 2 }
+    }
+    # Prefer a free peace. Solicited tribute remains available to the player
+    # with 15 gold, but a messenger needs another 15 in reserve to take priority.
+    else_if = {
+        limit = {
+            NOT = { has_variable = envoy_messenger_cooldown }
+            exists = scope:envoy_ready_peer_pact
+        }
+        envoy_place_business = { ROLE = peer TERM = pact INDEX = 3 }
+    }
+    else_if = {
+        limit = {
+            NOT = { has_variable = envoy_messenger_cooldown }
+            exists = scope:envoy_ready_neighbor_pact
+        }
+        envoy_place_business = { ROLE = neighbor TERM = pact INDEX = 3 }
+    }
+    else_if = {
+        limit = {
+            NOT = { has_variable = envoy_messenger_cooldown }
+            exists = scope:envoy_ready_peer_tribute
+            gold >= 30
+        }
+        envoy_place_business = { ROLE = peer TERM = tribute INDEX = 6 }
+    }
+    else_if = {
+        limit = {
+            NOT = { has_variable = envoy_messenger_cooldown }
+            exists = scope:envoy_ready_neighbor_tribute
+            gold >= 30
+        }
+        envoy_place_business = { ROLE = neighbor TERM = tribute INDEX = 6 }
+    }
+    else_if = {
+        limit = {
+            exists = scope:envoy_ready_chancellor_reeves
+            any_held_title = { tier = tier_county county_control_baseline < 45 }
+        }
+        envoy_place_business = { ROLE = chancellor TERM = reeves INDEX = 4 }
+    }
+    else_if = {
+        limit = { exists = scope:envoy_ready_steward_survey gold < 60 }
+        envoy_place_business = { ROLE = steward TERM = survey INDEX = 5 }
+    }
+    if = {
+        limit = { has_variable = envoy_business }
+        debug_log = "ENVOY|BUSINESS|[THIS.Var('envoy_business').GetValue|0]"
+    }
+}
+
+# Let CK3 display its own character event, once per petitioner and matter.
+envoy_deliver_petition = {
+    if = {
+        limit = {
+            is_ai = no
+            is_landed = yes
+            has_variable = envoy_petitioner
+            has_variable = envoy_business
+            var:envoy_petitioner = { is_alive = yes is_imprisoned = no }
+            NOR = {
+                has_variable = envoy_composing
+                has_variable = envoy_mandate
+                has_variable = envoy_opponent
+                has_variable = envoy_petition_open
+                has_variable = envoy_petition_rest
+            }
+        }
+        var:envoy_petitioner = { save_scope_as = envoy_applicant }
+        save_scope_value_as = { name = envoy_request_kind value = var:envoy_business }
+        if = {
+            limit = { var:envoy_business = 4 }
+            var:envoy_district = { save_scope_as = envoy_watch_county }
+        }
+        set_variable = { name = envoy_petition_open days = 90 }
+        debug_log = "ENVOY|PETITION|[THIS.Var('envoy_petitioner').Char.GetID]|[THIS.Var('envoy_business').GetValue|0]"
+        trigger_event = { id = envoy_audience.2 }
+        envoy_finish_dispatch = yes
+    }
+}
+
+envoy_place_business = {
+    set_variable = { name = envoy_petitioner value = var:envoy_$ROLE$ days = 100 }
+    set_variable = { name = envoy_business value = $INDEX$ days = 100 }
+    debug_log = "ENVOY|AGENDA| $TERM$ |[THIS.Var('envoy_petitioner').Char.GetID]"
+}
+
+envoy_appease = {
+    envoy_shift = { TRUST = 3 RESPECT = 1 FEAR = -2 GRUDGE = -8 }
+    if = { limit = { has_variable = envoy_snubs } remove_variable = envoy_snubs }
+    add_opinion = { target = scope:envoy_player modifier = envoy_reconciled years = 1 }
+    if = {
+        limit = { has_variable = envoy_conspirator var:envoy_conspirator = scope:envoy_player }
+        remove_variable = envoy_conspirator
+        remove_opinion = { target = scope:envoy_player modifier = envoy_resistance }
+    }
+    if = { limit = { has_variable = envoy_plotting } remove_variable = envoy_plotting }
+    debug_log = "ENVOY|RECONCILED|[THIS.Char.GetID]"
+}
+
+# Called only after the hearing's fresh snapshot, or on explicit refusal.
+envoy_close_case = {
+    scope:envoy_applicant = {
+        if = { limit = { scope:envoy_request_kind = 1 } set_variable = { name = envoy_answered_redress value = root years = 1 } }
+        else_if = { limit = { scope:envoy_request_kind = 2 } set_variable = { name = envoy_answered_muster value = root years = 1 } }
+        else_if = { limit = { scope:envoy_request_kind = 3 } set_variable = { name = envoy_answered_pact value = root years = 1 } }
+        else_if = { limit = { scope:envoy_request_kind = 4 } set_variable = { name = envoy_answered_reeves value = root years = 1 } }
+        else_if = { limit = { scope:envoy_request_kind = 5 } set_variable = { name = envoy_answered_survey value = root years = 1 } }
+        else_if = { limit = { scope:envoy_request_kind = 6 } set_variable = { name = envoy_answered_tribute value = root years = 1 } }
+    }
+}

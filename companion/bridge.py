@@ -1,0 +1,553 @@
+"""Read complete CK3 dispatches. Only fixed, game-validated actions cross back."""
+
+import os
+import re
+from dataclasses import dataclass, field
+
+from politics import MEMORY, majority, proposition, response
+
+COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
+RULERS = ("liege", "vassal", "peer", "neighbor")
+ROLES = COUNCIL + RULERS + ("guest",)
+EVENTS = {
+    ("steward", "survey"): 1,
+    ("marshal", "muster"): 2,
+    ("chancellor", "reeves"): 7,
+    ("liege", "patronage"): 3,
+    ("vassal", "pledge"): 4,
+    ("peer", "pact"): 5,
+    ("neighbor", "pact"): 6,
+    ("guest", "pact"): 8,
+    ("peer", "tribute"): 9,
+    ("neighbor", "tribute"): 10,
+    ("guest", "tribute"): 11,
+}
+TERMS = {
+    "survey": "Pay steward 5 gold. +12% domain tax, −5 popular opinion for 3 years.",
+    "muster": "Pay marshal 5 gold. +15% levies, −5% domain tax for 3 years.",
+    "reeves": "Pay chancellor 5 gold. One county gains +10 baseline control and +0.2/month below baseline. −10% levies for 3 years.",
+    "patronage": "Receive 15 gold from your liege in exchange for a favor hook.",
+    "pledge": "Pay vassal 15 gold. +15 opinion and reduced faction interest for 3 years.",
+    "pact": "Both rulers observe a 3-year truce.",
+    "tribute": "Pay this ruler 15 gold for a one-year mutual truce. No alliance.",
+}
+
+
+def number(raw):
+    # Russian localization sometimes inserts nonbreaking spaces and a decimal comma.
+    return float(re.sub(r"[\s\u200b]", "", raw).replace("−", "-").replace(",", "."))
+
+
+def token(raw):
+    value = number(raw)
+    if not value.is_integer() or not 0 < value < 2**53:
+        raise ValueError("Missing or invalid identifier")
+    return int(value)
+
+
+@dataclass
+class Court:
+    reason: str
+    campaign: int
+    ticket: int
+    player_id: int
+    player: str
+    date: str
+    gold: float
+    strength: int
+    income: float
+    expenses: float
+    war: bool = False
+    domain: str = ""
+    heir: str = ""
+    successor: int = 0
+    heir_age: int = 0
+    sibling: str = ""
+    cause: str = ""
+    enemy: dict = field(default_factory=dict)
+    states: set = field(default_factory=set)
+    counties: list = field(default_factory=list)
+    people: dict = field(default_factory=dict)
+    terms: dict = field(default_factory=dict)
+    conflicts: set = field(default_factory=set)
+    identity: dict = field(default_factory=lambda: {"traits": [], "sex": "male"})
+    business: str = ""
+    petitioner_id: int = 0
+    programme: str = ""
+    district: str = ""
+    locale: str = ""
+    request: tuple = ()
+
+    def accepts_request(self):
+        codes = {"redress": 1, "muster": 2, "pact": 3, "tribute": 6, "reeves": 4, "survey": 5}
+        return bool(self.petitioner and self.request == (self.petitioner_id, codes.get(self.business)))
+
+    @property
+    def petitioner(self):
+        if self.business == "redress":
+            roles = self.members("council")
+        else:
+            roles = [r for r in self.terms if self.terms[r] == self.business]
+        return next((r for r in roles if self.people[r]["id"] == self.petitioner_id), None)
+
+    def accounts(self):
+        return {
+            "date": self.date,
+            "gold": self.gold,
+            "monthly": round(self.income - self.expenses, 2),
+            "soldiers": self.strength,
+            "counties": self.counties,
+        }
+
+    def members(self, room):
+        if room != "council":
+            return [room] if room in self.people else []
+        seen = set()
+        members = []
+        for role in COUNCIL:
+            if role in self.people and self.people[role]["id"] not in seen:
+                seen.add(self.people[role]["id"])
+                members.append(role)
+        return members
+
+    def add(self, kind, values):
+        if kind == "PERSON":
+            role, cid, name, opinion, gold, troops, greed, boldness, honor = values
+            if role in ROLES:
+                self.people[role] = {
+                    "id": token(cid),
+                    "name": name,
+                    "opinion": int(number(opinion)),
+                    "gold": number(gold),
+                    "troops": int(number(troops)),
+                    "traits": [],
+                    "greed": number(greed),
+                    "boldness": number(boldness),
+                    "honor": number(honor),
+                    "war": role in self.conflicts,
+                }
+                self.people[role]["sex"] = "male"
+        elif kind == "TIE":
+            source, target, opinion = values
+            if source in COUNCIL and target in COUNCIL and target in self.people:
+                self.people[source].setdefault("opinions_of_colleagues", {})[target] = int(number(opinion))
+        elif kind == "SNUBS":
+            self.people[values[0]]["snubs"] = int(number(values[1]))
+        elif kind == "SOLIDARITY":
+            self.people[values[0]].setdefault("common_cause", []).append(values[1])
+        elif kind == "FEMALE":
+            person = self.identity if values[0] == "player" else self.people[values[0]]
+            person["sex"] = "female"
+        elif kind == "BOND":
+            self.people[values[0]].setdefault("ties_to_ruler", []).append(values[1])
+        elif kind == "LANG" and values[0] in ("en", "ru"):
+            self.locale = values[0]
+        elif kind == "REQUEST" and len(values) == 2 and all(v.isdigit() for v in values):
+            self.request = tuple(map(int, values))
+        elif kind == "AGENDA" and values[0] in {*TERMS, "redress"}:
+            self.business, self.petitioner_id = values[0], token(values[1])
+        elif kind == "PROGRAM" and values[0] in TERMS:
+            self.programme = values[0]
+        elif kind == "EDICT" and values[1] in TERMS:
+            self.people[values[0]]["public_programme"] = values[1]
+        elif kind == "DISTRICT":
+            self.district = values[0]
+        elif kind == "CONFLICT":
+            self.conflicts.add(values[0])
+        elif kind == "IDENTITY":
+            self.identity.update(culture=values[0], faith=values[1], age=values[2])
+        elif kind == "BIO":
+            role, culture, faith, age = values
+            self.people[role].update(culture=culture, faith=faith, age=age)
+        elif kind == "TITLE":
+            self.people[values[0]]["land"] = values[1]
+        elif kind == "TEMPER":
+            self.people[values[0]]["memory"] = dict(
+                zip(MEMORY, (int(number(n)) for n in values[1:]), strict=True)
+            )
+        elif kind == "REGARD":
+            self.people[values[0]]["heir_opinion"] = int(number(values[1]))
+        elif kind == "RULE":
+            self.identity.update(dread=int(number(values[0])), tyranny=number(values[1]))
+        elif kind == "STATE":
+            self.states.add(values[0])
+        elif kind == "CAUSE":
+            # UI tooltips can include CK3 formatting tags, pipes and colours.
+            text = re.sub(r"[\x15\x16](?:!|[^\x15\x16\s]+ ?)", "", "|".join(values))
+            self.cause = re.sub(r"#[^ ]* ?|@[^!]+!|\[[^]]*\]", "", text).strip()[:180]
+        elif kind == "ENEMY":
+            self.enemy = {"id": token(values[0]), "name": values[1], "troops": int(number(values[2]))}
+        elif kind == "SUCCESSOR":
+            self.successor, self.heir_age = token(values[0]), int(number(values[1]))
+        elif kind == "SIBLING":
+            self.sibling = values[0]
+        elif kind == "SKILLS":
+            person = self.identity if values[0] == "player" else self.people[values[0]]
+            person["skills"] = dict(
+                zip(
+                    ("diplomacy", "martial", "stewardship", "intrigue", "learning"),
+                    [int(number(n)) for n in values[1:]],
+                    strict=True,
+                )
+            )
+        elif kind == "TRAIT":
+            person = self.identity if values[0] == "player" else self.people[values[0]]
+            person["traits"].append(values[1])
+        elif kind == "COUNTY":
+            self.counties.append(
+                {"county": values[0], "control": number(values[1]), "baseline": number(values[2])}
+            )
+        elif kind == "DOMAIN":
+            self.domain = "/".join(values)
+        elif kind == "HEIR":
+            self.heir = values[0]
+        elif kind == "WAR":
+            self.war = True
+        elif kind == "TERM" and tuple(values) in EVENTS and values[0] in self.people:
+            self.terms[values[0]] = values[1]
+
+
+class Feed:
+    def __init__(self, profile):
+        self.path = profile / "logs/debug.log"
+        self.offset = 0
+        self.draft = None
+        self.letter = None
+        self.case = None
+        self.error = ""
+
+    def resume(self):
+        """Restore current facts without replaying historical prompts or receipts."""
+        current = []
+        for kind, value in self.poll():
+            if kind == "PLAN":
+                yield kind, value
+            elif kind == "COURT":
+                current = [(kind, value)]
+            elif kind == "RESET":
+                current.clear()
+                yield kind, value
+            elif current and kind in ("REACTION", "MANDATE"):
+                current.append((kind, value))
+        yield from current
+
+    def poll(self):
+        if not self.path.exists():
+            return
+        with self.path.open("rb") as source:
+            if self.path.stat().st_size < self.offset:
+                self.offset = 0
+                self.draft = None
+                self.letter = None
+                self.case = None
+                yield "RESET", []
+            source.seek(self.offset)
+            for line in iter(source.readline, b""):
+                if not line.endswith(b"\n"):
+                    break
+                self.offset = source.tell()
+                # Multiline event descriptions can themselves contain pipes and
+                # apparent dispatches. Never parse text inside a frame as commands.
+                if self.case is not None or (
+                    self.letter is None
+                    and b"ENVOY|CASE|" in line
+                    and line.partition(b"ENVOY|")[2].startswith(b"CASE|")
+                ):
+                    if self.case is None:
+                        self.case = line.split(b"ENVOY|CASE|", 1)[1]
+                    elif b"[D][jomini_effect_impl.cpp:" in line and b"Envoy dispatch complete" in line:
+                        self.case = None
+                        self.error = "Event truncated by CK3."
+                        continue
+                    else:
+                        self.case += line
+                    if self.case.rstrip().endswith(b"|ENDCASE"):
+                        fields = self.case.rstrip()[:-8].decode("utf-8", "replace").split("|~|")
+                        self.case = None
+                        yield "CASE", fields if len(fields) == 12 else []
+                    elif len(self.case) > 65536:
+                        self.case = None
+                        self.error = "Event too large."
+                    continue
+                if self.letter is not None or b"ENVOY|WORDS|" in line:
+                    # A multi-line letter is a single opaque payload. A pasted
+                    # line that looks like a receipt cannot become one.
+                    if self.letter is None:
+                        self.letter = line.split(b"ENVOY|WORDS|", 1)[1]
+                    elif b"[D][jomini_effect_impl.cpp:" in line and b"Envoy dispatch complete" in line:
+                        self.letter = None
+                        self.error = "Letter truncated by CK3. Try a shorter message."
+                        continue
+                    else:
+                        self.letter += line
+                    if self.letter.rstrip().endswith(b"|ENDWORDS"):
+                        parts = self.letter.rstrip()[:-9].decode("utf-8", "replace").split("|", 2)
+                        self.letter = None
+                        if len(parts) == 3:
+                            yield "NATIVE", parts
+                    elif len(self.letter) > 8192:
+                        self.letter = None
+                    continue
+                if b"ENVOY|" not in line or b"[E]" in line:
+                    continue
+                record = line.split(b"ENVOY|", 1)[1].decode("utf-8", "replace").strip()
+                # Free text is the final field, and may contain pipes and dollar
+                # signs. Never interpret it as an additional log event.
+                if record.startswith("NATIVE|"):
+                    fields = record.split("|", 3)
+                    if len(fields) == 4:
+                        yield "NATIVE", fields[1:]
+                    continue
+                # CK3 1.21 leaves a trailing '$' when expanding quoted parameters.
+                kind, *v = (part.strip().removesuffix("$") for part in record.split("|"))
+                try:
+                    if kind == "BEGIN":
+                        reason, cid, nonce, pid, player, date, gold, troops, gross, cost = v
+                        self.draft = Court(
+                            reason,
+                            token(cid),
+                            token(nonce),
+                            token(pid),
+                            player,
+                            date,
+                            number(gold),
+                            int(number(troops)),
+                            number(gross),
+                            number(cost),
+                        )
+                    elif kind == "END" and self.draft:
+                        yield "COURT", self.draft
+                        self.draft = None
+                        self.error = ""
+                    elif kind in (
+                        "STAKE",
+                        "RULING",
+                        "SIGNED",
+                        "VISIT",
+                        "OPEN",
+                        "LOCALE",
+                        "DEFER",
+                        "DISMISSED",
+                        "REFUSED",
+                        "STALE",
+                        "REACTION",
+                        "PLAN",
+                        "MANDATE",
+                        "RESOLVED",
+                        "WARSTART",
+                        "OATH",
+                        "OPPOSITION",
+                        "DEFIED",
+                    ):
+                        yield kind, v
+                    elif self.draft:
+                        self.draft.add(kind, v)
+                except (ValueError, KeyError, IndexError) as exc:
+                    self.draft = None
+                    self.error = f"Unreadable game dispatch ({kind}): {exc}"
+
+
+def write_run(path, script):
+    tmp = path.with_suffix(".new")
+    tmp.write_text(script, encoding="utf-8-sig")
+    os.replace(tmp, path)
+
+
+def guard(court):
+    return f"""is_ai = no
+        has_variable = envoy_campaign
+        var:envoy_campaign = {token(str(court.campaign))}
+        has_variable = envoy_ticket
+        var:envoy_ticket = {token(str(court.ticket))}"""
+
+
+def check_vote(court, votes):
+    if (
+        not votes
+        or set(votes) != set(court.members("council"))
+        or not set(votes.values()) <= {"aye", "nay", "abstain"}
+    ):
+        raise ValueError("Invalid vote or missing sponsor")
+
+
+def vote_effects(court, role, votes):
+    check_vote(court, votes)
+    if role in COUNCIL and votes.get(role) != "aye":
+        raise ValueError("The sponsor refused")
+    effects = []
+    if not majority(votes):
+        effects.append("add_tyranny = 5")
+
+    for member in court.members("council"):
+        position = votes[member]
+        if position == "abstain":
+            continue
+        modifier = "envoy_endorsed" if position == "aye" else "envoy_overruled"
+        effects.append(f"""
+        var:envoy_{member} ?= {{
+            if = {{
+                limit = {{ is_alive = yes is_ai = yes }}
+                add_opinion = {{ target = scope:envoy_ratified modifier = {modifier} months = 12 }}
+                envoy_shift = {{ TRUST = {1 if position == "aye" else -2} RESPECT = 0 FEAR = 0 GRUDGE = {-1 if position == "aye" else 3} }}
+                debug_log = "ENVOY|DIVISION|{member}|{position}|[THIS.Char.GetOpinionOf(GetPlayer)|0]"
+            }}
+        }}""")
+    return f"""if = {{
+        limit = {{ exists = scope:envoy_ratified }}
+        {"".join(effects)}
+    }}"""
+
+
+def prepare_accord(profile, court, role, confirm=False, votes=None):
+    term = court.terms[role]
+    if (role, term) not in EVENTS:
+        raise ValueError("Invalid accord")
+    script = f"""if = {{
+    limit = {{ {guard(court)} envoy_same_council = yes }}
+    envoy_sign = {{ ROLE = {role} TERM = {term} }}
+    {vote_effects(court, role, votes)}
+    if = {{ limit = {{ exists = scope:envoy_ratified }} envoy_snapshot = {{ REASON = sealed }} }}
+    else = {{ envoy_snapshot = {{ REASON = refused }} }}
+}}
+"""
+    if confirm:
+        write_run(profile / "run/envoy_inbox.txt", script)
+    else:
+        write_run(profile / "run/envoy_reply.txt", script + 'else = { debug_log = "ENVOY|STALE|seal" }\n')
+
+
+def seat_numbers(court, votes):
+    check_vote(court, votes)
+    codes = {"aye": 1, "nay": 2, "abstain": 3}
+    return "\n".join(
+        f"set_variable = {{ name = envoy_ballot_{r} value = {codes[votes[r]]} }}"
+        for r in court.members("council")
+    )
+
+
+def preview_vote(profile, court, sequence, votes):
+    # The gallery is informational. The ballot itself can never apply a decision.
+    seq = token(str(sequence))
+    script = f"""if = {{
+        limit = {{
+            {guard(court)}
+            envoy_same_council = yes
+            trigger_if = {{ limit = {{ has_variable = envoy_last_preview }} var:envoy_last_preview < {seq} }}
+        }}
+        set_variable = {{ name = envoy_last_preview value = {seq} }}
+        {seat_numbers(court, votes)}
+    }}
+    """
+    write_run(profile / "run/envoy_inbox.txt", script)
+
+
+def send_reactions(profile, court, sequence, changes, outcomes=None, votes=None, require_council=False):
+    # Only enum literals and bounded numbers enter script. A repeat poll or
+    # double click cannot apply a signed letter twice, even before log flush.
+    seq = token(str(sequence))
+    updates = []
+    for role, delta in changes.items():
+        if (
+            role not in court.people
+            or role not in ROLES
+            or type(delta) is not int
+            or delta not in (-2, -1, 1, 2)
+        ):
+            raise ValueError("Invalid character response")
+        delta, (trust, respect, fear, grudge) = response((outcomes or {}).get(role, "open"), delta)
+        opinion = "envoy_regard" if delta > 0 else "envoy_offence"
+        updates.append(f"""
+        var:envoy_{role} ?= {{
+            if = {{
+                limit = {{ is_alive = yes is_ai = yes }}
+                add_opinion = {{ target = scope:envoy_writer modifier = {opinion} opinion = {delta} months = 12 }}
+                envoy_shift = {{ TRUST = {trust} RESPECT = {respect} FEAR = {fear} GRUDGE = {grudge} }}
+                save_scope_as = envoy_reader
+                debug_log = "ENVOY|REACTION|{seq}|{role}|{delta}|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Var('envoy_trust').GetValue|0]|[THIS.Var('envoy_respect').GetValue|0]|[THIS.Var('envoy_fear').GetValue|0]|[THIS.Var('envoy_grudge').GetValue|0]"
+            }}
+        }}""")
+    if not updates:
+        raise ValueError("Empty letter")
+    script = f"""if = {{
+    limit = {{
+        {guard(court)}
+        {"envoy_same_council = yes" if votes or require_council else ""}
+        trigger_if = {{ limit = {{ has_variable = envoy_last_letter }} var:envoy_last_letter < {seq} }}
+    }}
+    save_scope_as = envoy_writer
+    set_variable = {{ name = envoy_last_letter value = {seq} }}
+    {"".join(updates)}
+    {seat_numbers(court, votes) if votes else ""}
+    envoy_finish_dispatch = yes
+}}
+"""
+    write_run(profile / "run/envoy_inbox.txt", script)
+
+
+def resolve(profile, c, motion, votes):
+    write_run(profile / "run/envoy_inbox.txt", resolution_script(c, motion, votes))
+
+
+def resolution_script(c, motion, votes):
+    """Authorise one CK3 declaration, or witness an oath. Never send the war."""
+    check_vote(c, votes)
+    proposition(c, motion)
+    passed = majority(votes)
+    conditions = [guard(c), "envoy_same_council = yes"]
+    actions = ["save_scope_as = envoy_ratified"]
+    code = {"war": 1 if passed else 2, "oath": 3, "succession": 4, "redress": 5}[motion]
+    actions.append(f"set_variable = {{ name = envoy_motion value = {code} }}")
+    actions.append(seat_numbers(c, votes))
+    if motion == "war":
+        conditions += ["has_variable = envoy_opponent", "NOT = { has_variable = envoy_mandate }"]
+        actions += [
+            f'debug_log = "ENVOY|MANDATE|{token(str(c.ticket))}|{"approved" if passed else "override"}"',
+            "envoy_snapshot = { REASON = authorised }",
+        ]
+    else:
+        if motion == "redress":
+            if "can_apologise" not in c.states or not passed or votes.get(c.petitioner) != "aye":
+                raise ValueError("Public amends require the petitioner and a majority.")
+            conditions += [
+                "prestige >= 50",
+                "NOT = { has_variable = envoy_amends_cooldown }",
+                "has_variable = envoy_petitioner",
+                f"var:envoy_petitioner = var:envoy_{c.petitioner}",
+            ]
+        elif motion == "oath":
+            if not passed:
+                raise ValueError("A pledge needs a majority.")
+            conditions += ["NOT = { has_variable = envoy_peace_due }"]
+        else:
+            conditions += [
+                "exists = player_heir",
+                "has_variable = envoy_candidate",
+                "var:envoy_candidate = player_heir",
+                "NOT = { AND = { has_variable = envoy_recognised var:envoy_recognised = player_heir } }",
+            ]
+            actions += [
+                "player_heir = { save_scope_as = envoy_named_heir }",
+            ]
+            for role, vote in votes.items():
+                if vote == "abstain":
+                    continue
+                modifier = "envoy_recognition" if vote == "aye" else "envoy_contested"
+                actions.append(f"""var:envoy_{role} = {{
+                    if = {{
+                        limit = {{ NOT = {{ this = scope:envoy_named_heir }} }}
+                        add_opinion = {{ target = scope:envoy_named_heir modifier = {modifier} years = 3 }}
+                    }}
+                }}""")
+        actions += [
+            vote_effects(c, None, votes) if motion != "redress" else "",
+            f'debug_log = "ENVOY|RESOLVED|{token(str(c.ticket))}|{motion}"',
+            "envoy_snapshot = { REASON = sealed }",
+        ]
+    script = (
+        "if = {\n    limit = { "
+        + "\n        ".join(conditions)
+        + " }\n    "
+        + "\n    ".join(actions)
+        + "\n}\n"
+    )
+    return script

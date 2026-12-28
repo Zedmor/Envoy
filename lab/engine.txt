@@ -1,0 +1,141 @@
+# Native test profile only. The mod loader never places these callbacks in play.
+on_game_start_after_lobby = { on_actions = { envoy_engine_suite } }
+
+envoy_engine_suite = {
+    effect = {
+        debug_log = "ENVOYTEST|LOBBY"
+        every_player = {
+            limit = { is_landed = yes }
+            debug_log = "ENVOYTEST|PLAYER|[THIS.Char.GetID]"
+            envoy_snapshot = { REASON = harness }
+            # ENVOY_EXTRA
+            if = {
+                limit = { has_variable = envoy_peer has_variable = envoy_steward }
+                envoy_matrix = yes
+                set_variable = { name = envoy_opponent value = var:envoy_peer days = 30 }
+                set_variable = { name = envoy_motion value = 1 }
+                set_variable = { name = envoy_ballot_steward value = 1 }
+                envoy_roll_call = yes
+                if = {
+                    limit = { envoy_same_council = yes has_variable = envoy_mandate var:envoy_mandate = var:envoy_peer }
+                    debug_log = "ENVOYTEST|PASS|approved"
+                }
+                envoy_clear_mandate = yes
+                if = {
+                    limit = { NOT = { has_variable = envoy_mandate } tyranny < 1 }
+                    debug_log = "ENVOYTEST|PASS|cancel"
+                }
+                set_variable = { name = envoy_motion value = 3 }
+                # ENVOY_WITNESSES
+                envoy_roll_call = yes
+                if = {
+                    limit = { has_variable = envoy_peace_year }
+                    debug_log = "ENVOYTEST|PASS|sworn"
+                }
+                envoy_snapshot = { REASON = compare_before }
+                set_variable = { name = envoy_opponent value = var:envoy_peer days = 30 }
+                set_variable = { name = envoy_motion value = 2 }
+                # ENVOY_DISSENT
+                envoy_roll_call = yes
+                if = {
+                    limit = { has_variable = envoy_defiance tyranny < 1 }
+                    debug_log = "ENVOYTEST|PASS|deferred"
+                }
+                envoy_war_consequences = yes
+                envoy_snapshot = { REASON = compare_after }
+                if = {
+                    limit = {
+                        has_variable = envoy_broken
+                        NOT = { has_variable = envoy_mandate }
+                        tyranny > 0
+                        var:envoy_steward = { var:envoy_grudge = 14 var:envoy_trust = -14 }
+                    }
+                    debug_log = "ENVOYTEST|PASS|defied"
+                }
+                set_variable = { name = envoy_motion value = 3 }
+                set_variable = { name = envoy_ballot_steward value = 1 }
+                envoy_roll_call = yes
+                remove_variable = envoy_peace_year
+                envoy_seasonal_politics = yes
+                if = {
+                    limit = {
+                        has_variable = envoy_honoured
+                        NOT = { has_variable = envoy_peace_due }
+                        var:envoy_steward = { var:envoy_trust = -9 }
+                    }
+                    debug_log = "ENVOYTEST|PASS|honoured"
+                }
+                if = {
+                    limit = { exists = player_heir }
+                    set_variable = { name = envoy_motion value = 4 }
+                    envoy_roll_call = yes
+                    if = {
+                        limit = { has_variable = envoy_recognised var:envoy_recognised = player_heir }
+                        debug_log = "ENVOYTEST|PASS|succession"
+                    }
+                }
+                if = {
+                    limit = { has_variable = envoy_conspiracy }
+                    envoy_seasonal_politics = yes
+                    if = {
+                        limit = {
+                            NOT = { has_variable = envoy_conspiracy }
+                            any_councillor = { count >= 2 has_variable = envoy_conspirator }
+                        }
+                        debug_log = "ENVOYTEST|PASS|resistance"
+                    }
+                }
+                add_prestige = 100
+                envoy_snapshot = { REASON = grievances }
+                if = {
+                    limit = { has_variable = envoy_petitioner var:envoy_business = 1 }
+                    set_variable = { name = envoy_motion value = 5 }
+                    # ENVOY_WITNESSES
+                    envoy_snapshot = { REASON = redress }
+                    if = {
+                        limit = {
+                            has_variable = envoy_amends_cooldown
+                            NOT = { any_councillor = { has_variable = envoy_conspirator } }
+                            var:envoy_steward = { var:envoy_trust = -6 }
+                        }
+                        debug_log = "ENVOYTEST|PASS|redress"
+                    }
+                }
+                if = {
+                    limit = { has_variable = envoy_peer }
+                    var:envoy_peer = { save_scope_as = envoy_partner }
+                    if = {
+                        limit = { envoy_can_tribute = yes }
+                        set_variable = { name = envoy_test_paid value = gold }
+                        change_variable = { name = envoy_test_paid add = -15 }
+                        envoy_sign = { ROLE = peer TERM = tribute }
+                        if = {
+                            limit = {
+                                gold = var:envoy_test_paid
+                                has_truce = var:envoy_peer
+                                var:envoy_peer = { has_truce = scope:envoy_player }
+                                NOT = { envoy_can_tribute = yes }
+                            }
+                            debug_log = "ENVOYTEST|PASS|tribute"
+                        }
+                    }
+                }
+            }
+        }
+        # CK3 can resolve an independent ruler's liege link to the ruler.
+        title:e_byzantium.holder = {
+            if = { limit = { has_variable = envoy_plan } remove_variable = envoy_plan }
+            envoy_choose_circle = yes
+            envoy_snapshot = { REASON = sovereign }
+            if = {
+                limit = {
+                    is_independent_ruler = yes
+                    NOR = { has_variable = envoy_plan has_variable = envoy_liege has_variable = envoy_peer }
+                }
+                debug_log = "ENVOYTEST|PASS|sovereign"
+            }
+        }
+        debug_log = "ENVOYTEST|END"
+        envoy_finish_dispatch = yes
+    }
+}

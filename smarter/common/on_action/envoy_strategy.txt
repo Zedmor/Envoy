@@ -1,0 +1,15 @@
+on_game_start_after_lobby = { on_actions = { envoy_start } }
+quarterly_playable_pulse = { on_actions = { envoy_season } }
+
+envoy_start = {
+    effect = {
+        every_player = {
+            limit = { is_landed = yes }
+            envoy_choose_circle = yes
+        }
+    }
+}
+envoy_season = {
+    trigger = { is_ai = no is_landed = yes }
+    effect = { envoy_choose_circle = yes }
+}

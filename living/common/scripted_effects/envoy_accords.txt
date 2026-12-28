@@ -1,0 +1,104 @@
+# One court programme at a time. The characters pay for their policies.
+envoy_reeves_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 5 }
+    add_character_modifier = { modifier = envoy_reeves years = 3 }
+    var:envoy_district = { add_county_modifier = { modifier = envoy_wardens years = 3 } }
+}
+envoy_survey_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 5 }
+    add_character_modifier = { modifier = envoy_survey years = 3 }
+}
+envoy_muster_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 5 }
+    add_character_modifier = { modifier = envoy_muster years = 3 }
+}
+envoy_patronage_effect = {
+    scope:envoy_partner = {
+        pay_short_term_gold = { target = scope:envoy_signer gold = 15 }
+        add_hook = { type = favor_hook target = scope:envoy_signer }
+    }
+    set_variable = { name = envoy_obligation value = scope:envoy_partner years = 3 }
+}
+envoy_pledge_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 15 }
+    scope:envoy_partner = {
+        set_variable = { name = envoy_pledged value = scope:envoy_signer years = 3 }
+        add_opinion = { target = scope:envoy_signer modifier = envoy_sworn years = 3 }
+    }
+}
+envoy_pact_effect = {
+    add_truce_both_ways = { character = scope:envoy_partner years = 3 name = envoy_truce }
+}
+envoy_record_accord = {
+    create_character_memory = { type = envoy_agreement participants = { partner = scope:envoy_partner } }
+    scope:envoy_partner = {
+        create_character_memory = { type = envoy_agreement participants = { partner = scope:envoy_signer } }
+    }
+    send_interface_toast = {
+        type = event_toast_effect_good
+        title = envoy_accord_signed
+        left_icon = scope:envoy_partner
+    }
+}
+
+# Only the quarterly pulse can commission works for the previous political
+# circle. Opening the council or updating a report must never spend NPC money.
+envoy_govern_neighbours = {
+    var:envoy_liege ?= { envoy_ai_council = yes }
+    var:envoy_peer ?= { envoy_ai_council = yes }
+    var:envoy_vassal ?= { envoy_ai_council = yes }
+    var:envoy_neighbor ?= { envoy_ai_council = yes }
+}
+
+envoy_ai_council = {
+    if = {
+        limit = {
+            is_ai = yes is_landed = yes is_alive = yes is_adult = yes
+            is_imprisoned = no has_variable = envoy_plan
+            gold >= 30
+            envoy_can_commission = yes
+        }
+        save_scope_as = envoy_signer
+        if = {
+            limit = { is_at_war = yes }
+            cp:councillor_marshal ?= { envoy_ai_sponsor = { TERM = muster } }
+        }
+        else_if = {
+            limit = {
+                var:envoy_plan = 4
+                any_held_title = { tier = tier_county county_control_baseline < 45 }
+                exists = cp:councillor_chancellor
+            }
+            envoy_select_district = yes
+            cp:councillor_chancellor = { envoy_ai_sponsor = { TERM = reeves } }
+        }
+        else_if = {
+            limit = { var:envoy_plan = 2 }
+            cp:councillor_steward ?= { envoy_ai_sponsor = { TERM = survey } }
+        }
+    }
+}
+
+envoy_ai_sponsor = {
+    if = {
+        limit = {
+            is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no
+            opinion = { target = scope:envoy_signer value >= -10 }
+            NOT = { is_at_war_with = scope:envoy_signer }
+        }
+        save_scope_as = envoy_partner
+        scope:envoy_signer = {
+            if = {
+                limit = { envoy_can_$TERM$ = yes }
+                debug_log = "ENVOY|TREASURY|[THIS.Char.GetID]|[THIS.Char.GetGold|2]"
+                envoy_$TERM$_effect = yes
+                debug_log = "ENVOY|COMMISSION|[THIS.Char.GetID]| $TERM$ |[THIS.Char.GetGold|2]"
+            }
+        }
+    }
+}
+
+envoy_tribute_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 15 }
+    add_truce_both_ways = { character = scope:envoy_partner years = 1 name = envoy_truce }
+}

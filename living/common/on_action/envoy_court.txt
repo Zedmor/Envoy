@@ -1,0 +1,46 @@
+on_game_start_after_lobby = { on_actions = { envoy_arrival } }
+quarterly_playable_pulse = { on_actions = { envoy_update } }
+
+envoy_arrival = {
+    effect = {
+        every_player = {
+            limit = { is_landed = yes }
+            envoy_snapshot = { REASON = start }
+        }
+    }
+}
+
+envoy_update = {
+    trigger = { is_ai = no is_landed = yes }
+    effect = {
+        envoy_govern_neighbours = yes
+        envoy_seasonal_politics = yes
+        envoy_snapshot = { REASON = season }
+        envoy_deliver_petition = yes
+    }
+}
+
+on_war_started = { on_actions = { envoy_war_begins } }
+envoy_war_begins = {
+    effect = {
+        scope:attacker = {
+            if = {
+                limit = {
+                    is_ai = no
+                    has_variable = envoy_mandate
+                    var:envoy_mandate = scope:defender
+                }
+                envoy_war_consequences = yes
+                envoy_snapshot = { REASON = declared }
+                envoy_deliver_petition = yes
+            }
+        }
+        scope:defender = {
+            if = {
+                limit = { is_ai = no is_landed = yes }
+                envoy_snapshot = { REASON = attacked }
+                envoy_deliver_petition = yes
+            }
+        }
+    }
+}

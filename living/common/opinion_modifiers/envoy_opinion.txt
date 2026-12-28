@@ -1,0 +1,22 @@
+envoy_regard = {
+    stacking = yes
+    max = 10
+}
+envoy_offence = {
+    stacking = yes
+    min = -10
+}
+envoy_sworn = { opinion = 15 }
+envoy_endorsed = { opinion = 2 }
+envoy_overruled = { opinion = -3 }
+envoy_defied = { opinion = -12 }
+envoy_faithful = { opinion = 8 }
+envoy_perjury = { opinion = -20 }
+envoy_recognition = { opinion = 15 }
+envoy_contested = { opinion = -10 }
+envoy_resistance = { opinion = -10 }
+envoy_reconciled = { opinion = 5 }
+envoy_dismissed = { opinion = -5 }
+envoy_heeded = { stacking = yes max = 4 }
+envoy_sidelined = { stacking = yes min = -8 }
+envoy_common_cause = { opinion = 5 }
