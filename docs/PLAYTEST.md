@@ -2,6 +2,20 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Direct agreements in 0.11.0
+
+We ran a disposable 1066 court in CK3 1.21.2 with extra stories off and gave the player 100 test gold. We asked Astra for a council discussion about a market at Tabla Buții. The steward offered to organise the work. The marshal wanted room for wagons, and the priest wanted the market held on a weekday.
+
+![Astra’s council conversation and the approved site and price in the native chat](images/market-offer-ru.png)
+
+The test drove **Approve** through the chat controller and submitted its generated command to the running game. CK3 started the market, reduced the treasury from 117 to 87 and produced one [signed receipt](images/market-signed-ru.png). We also asked a fellow vassal to pay us for peace. He refused. In a fresh negotiation he agreed to take 15 gold for a year of mutual peace. Approval took the treasury to 72. The truce disappeared from his available proposals.
+
+![The compact panel with English messages and Russian names from the lab campaign](images/negotiation-compact.png)
+
+The screenshots replay the generated dialogue in the native interface. We tested both sizes and drove approvals programmatically. These checks did not measure courier travel time or automate physical mouse clicks. The test opened CK3’s marriage form without submitting it. The form could open with no candidate and logged a missing Russian label context. We added an initial marriage compatibility check. The game still decides final eligibility. We did not complete every interaction or building type.
+
+The headless [agreement fixture](../lab/agreements.py) checks a market, the marshal’s control assignment, a gift and a second attempt at the occupied site. It repeats the inbox commands and requires exactly three successful receipts, one refusal and the correct remaining balance.
+
 ## Local invitations in 0.10.3
 
 In an isolated Russian campaign, we opened a meeting with Countess Floarea. The steward accepted an invitation from the sidebar and the priest declined. We excused the steward, invited him back through the [portrait menu](images/meeting-invite-local-ru.png), and invited a local friend outside the suggested list. All of these actions occurred on 15 September 1066 with the game paused. The test created the additional friend and invoked the native GUI callbacks from a temporary test panel.

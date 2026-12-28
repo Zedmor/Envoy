@@ -164,7 +164,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     cases = {name: Path(path).read_text(encoding="utf-8-sig") for name, path in cases}
     if any(
-        not re.fullmatch(r"[a-z0-9_]+", name) or name in EXPECTED | {"quiet", "mail", "meeting"}
+        not re.fullmatch(r"[a-z0-9_]+", name) or name in EXPECTED | {"quiet", "mail", "meeting", "bargains"}
         for name in cases
     ):
         raise ValueError("Use a unique lowercase test name.")
@@ -224,9 +224,12 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
             encoding="utf-8-sig",
         )
     else:
+        from lab import agreements
         from lab.communication import fixture, verify, verify_invitations
 
-        cases.update(meeting=(ROOT / "lab/meeting.txt").read_text(), mail=fixture())
+        cases.update(
+            bargains=agreements.fixture(), meeting=(ROOT / "lab/meeting.txt").read_text(), mail=fixture()
+        )
         (profile / "mod/living/common/scripted_effects/zz_envoy_matrix.txt").write_text(
             matrix(), encoding="utf-8-sig"
         )
@@ -347,6 +350,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                         )
                     verify(txt, stories)
                     verify_invitations(txt, reports(log))
+                    agreements.verify(reports(log))
                     compare(log)
                     if lane == 2:
                         print(f"Minimum sampled free RAM {min_free:.1f} GiB")

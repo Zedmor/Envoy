@@ -1,0 +1,42 @@
+# Silver may buy a single enforceable favour. An AI lender must keep a reserve.
+envoy_can_advance = {
+    in_diplomatic_range = scope:envoy_partner
+    NOT = { has_variable = envoy_obligation }
+    NOT = { liege ?= scope:envoy_partner }
+    scope:envoy_partner = {
+        is_landed = yes
+        gold >= 65
+        is_at_war = no
+        opinion = { target = scope:envoy_signer value >= 10 }
+        can_add_hook = { target = scope:envoy_signer type = favor_hook }
+    }
+}
+envoy_can_sponsor = {
+    in_diplomatic_range = scope:envoy_partner
+    gold >= 15
+    can_add_hook = { target = scope:envoy_partner type = favor_hook }
+    scope:envoy_partner = {
+        is_landed = yes
+        gold < 30
+        NOT = { has_variable = envoy_obligation }
+        opinion = { target = scope:envoy_signer value >= 10 }
+        OR = {
+            is_at_war = yes
+            gold < 5
+            has_trait = greedy
+        }
+    }
+}
+envoy_can_indemnity = {
+    envoy_can_pact = yes
+    scope:envoy_partner = {
+        gold >= 65
+        NOT = { is_allied_to = scope:envoy_signer }
+        current_military_strength < scope:envoy_signer.current_military_strength
+        OR = { is_at_war = yes has_trait = craven }
+    }
+}
+envoy_can_silver = {
+    gold >= 5
+    in_diplomatic_range = scope:envoy_partner
+}

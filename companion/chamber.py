@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from bargains import FORMS
 from bridge import COUNCIL, ROLES, RULERS, TERMS, WAR_GUESTS
 from politics import POLICIES, SPECIAL, blocs, disposition, dossier, majority
 from stream import ENGINE_LABELS
@@ -936,6 +937,10 @@ class Chamber:
             role = self.offer[1]
             if self.ballot:
                 buttons = [(self.tr("Prepare accord", "К печати"), self.prepare)]
+            elif self.room in self.deals:
+                buttons = [(self.tr("Set aside", "Отложить"), lambda: self.decide_deal(False))]
+                if self.deals[self.room].code not in FORMS:
+                    buttons.insert(0, (self.tr("Approve", "Одобрить"), lambda: self.decide_deal(True)))
             else:
                 buttons = [(self.tr("Take to council", "На голосование"), self.submit_offer)]
         elif (
@@ -957,13 +962,14 @@ class Chamber:
             return
         else:
             return
-        detail = self.describe(c.terms[role])
+        direct = self.deals.get(self.room) if not (self.ballot or self.motion) else None
+        detail = direct.detail(self.ru) if direct else self.describe(c.terms[role])
         if self.ballot or self.motion:
             detail += "  " + self.tr(
                 "On signing, supporters +2, dissenters −3.",
                 "При подписании сторонникам +2, противникам −3.",
             )
-        if c.terms[role] == "tribute":
+        if (direct.code if direct else c.terms.get(role)) == "tribute":
             detail += self.tr(" Gold remaining ", " Останется золота ") + f"{c.gold - 15:g}."
         if override:
             detail += self.tr(" Overruling adds 5 base tyranny.", " Без большинства +5 тирании.")
@@ -1117,7 +1123,9 @@ class Chamber:
                             None,
                             [
                                 self.tr("Sealed", "Скреплено печатью"),
-                                self.tr(*MEASURES[entry["sealed"]]),
+                                self.tr(*entry["agreement"])
+                                if "agreement" in entry
+                                else self.tr(*MEASURES[entry["sealed"]]),
                                 entry.get("district"),
                                 entry.get("partner"),
                             ],

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from companion.bargains import read_effect
 from event_windows import install_events
 
 ROOT = Path(__file__).resolve().parent
@@ -200,7 +201,7 @@ def configure(profile, source, lab):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.10.3"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.11.0"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
@@ -210,6 +211,9 @@ def configure(profile, source, lab):
         else:
             (mod / "common/scripted_guis/envoy_visits.txt").unlink(missing_ok=True)
             install_events(GAME, mod)
+            (mod / "common/scripted_effects/envoy_options.txt").write_text(
+                read_effect(), encoding="utf-8-sig"
+            )
             sheet = "gui/window_character.gui"
             (mod / sheet).write_text(
                 character_window((GAME / sheet).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"

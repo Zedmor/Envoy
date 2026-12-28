@@ -173,7 +173,7 @@ class Post:
             setattr(c, field, set(getattr(c, field)))
         return c, payload, json.loads(answer) if answer else None
 
-    def send(self, c, role, message):
+    def send(self, c, role, message, *, requested=None):
         if role not in c.people or role not in c.routes or role not in ALL_ROLES:
             raise ValueError("No such correspondent.")
         current = self.active(c)
@@ -202,10 +202,13 @@ class Post:
         c.leverage = {}
         c.contacts = {}
         c.terms = {role: c.terms[role]} if role in c.terms else {}
+        c.bids = [row for row in c.bids if row[0] == role]
+        c.duties = {role: c.duties[role]} if role in c.duties else {}
         c.states = set()
         data = {
             "court": asdict(c),
             "message": message,
+            "requested": requested,
             "approach": self.a.approach,
             "language": self.a.tr("English", "Russian"),
         }
@@ -224,6 +227,10 @@ class Post:
                     json.dumps(data, default=list, ensure_ascii=False),
                 ),
             )
+        self.a.private_offers.pop(role, None)
+        self.a.deals.pop(role, None)
+        if self.a.offer and self.a.offer[0] == role:
+            self.a.offer = None
         self.a.approach = "speak"
         self.a.input.delete("1.0", "end")
         self.a.draft.pop(self.a.key(), None)
@@ -277,17 +284,8 @@ class Post:
             # Transition and append in one transaction. Replayed log lines are harmless.
             self.sql.execute("UPDATE couriers SET phase='delivered',unread=1 WHERE seq=?", (seq,))
             a.db.record(posted, role, record)
-            if (
-                answer["offer"] == role
-                and role in c.terms
-                and c.terms[role] == posted.terms.get(role)
-                and (c.terms[role] != "reeves" or c.district == posted.district)
-                and role in c.people
-                and c.people[role]["id"] == cid
-            ):
-                a.private_offers[role] = c.terms[role]
-                if a.room == role and not (a.ballot or a.tabled):
-                    a.offer = (role, role)
+            if role in c.people and c.people[role]["id"] == cid:
+                a.remember_deal(posted, role, answer)
             a.say("Reply from " + name, "Ответ · " + name)
         else:
             with self.sql:
@@ -324,6 +322,7 @@ class Post:
                     language=payload["language"],
                     approach=payload["approach"],
                     letter=True,
+                    requested=payload.get("requested"),
                 )
                 self.jobs[seq] = job, preview
             job, _ = self.jobs[seq]

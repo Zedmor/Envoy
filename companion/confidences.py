@@ -1,5 +1,6 @@
 """Private consultation rules. No scheme text, agent list or secret contents enter the model."""
 
+from bargains import FORMS
 from politics import disposition
 
 LEVERAGE = {
@@ -17,15 +18,7 @@ INTERACTIONS = {
     "envoy_meet_interaction": ("Request a meeting", "Попросить о встрече"),
     "sway_interaction": ("Sway", "Склонить к себе"),
     "befriend_interaction": ("Befriend", "Подружиться"),
-    "gift_interaction": ("Send gift", "Послать подарок"),
-    "negotiate_alliance_interaction": ("Negotiate alliance", "Обсудить союз"),
-    "call_ally_interaction": ("Call ally", "Призвать союзника"),
-    "invite_to_court_interaction": ("Invite to court", "Пригласить ко двору"),
-    "arrange_marriage_interaction": ("Arrange marriage", "Устроить брак"),
-    "educate_child_interaction": ("Educate child", "Дать образование"),
-    "offer_guardianship_interaction": ("Offer guardianship", "Предложить опеку"),
-    "ransom_interaction": ("Ransom", "Потребовать выкуп"),
-    "release_from_prison_interaction": ("Negotiate release", "Обсудить освобождение"),
+    **FORMS,
     "learn_language_interaction": ("Learn language", "Изучить язык"),
     "invite_agent_to_scheme_interaction": ("Invite as agent", "Пригласить в агенты"),
     "fabricate_hook_interaction": ("Fabricate hook", "Создать влияние"),

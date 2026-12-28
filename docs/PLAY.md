@@ -2,9 +2,9 @@
 
 [Install](INSTALL.md) · [Playtest story](PLAYTEST.md) · [Privacy](ARCHITECTURE.md#privacy-and-boundaries)
 
-**First time here?** Start with a question about rents. Try a vote for the watch if one county is difficult to govern. When a ruler sends you a letter, see whether your councillors agree about the reply.
+**First time here?** Start with a question about rents. Ask your steward to propose an affordable building and explain what it would earn. When a ruler sends you a letter, see whether your councillors agree about the reply.
 
-[Speaking](#speak-to-your-court) · [Letters and events](#consult-the-council-before-replying) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
+[Speaking](#speak-to-your-court) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 
 ## Speak to your court
 
@@ -61,7 +61,25 @@ Try asking your spouse which tutor would suit a child, or ask the steward why re
 
 The council meeting, a confidential inquiry and lobbying over a current vote are live conversations. Use those while paused. Only ordinary letters use the courier. The game’s own letters and events still follow CK3’s rules.
 
-**An offer is the beginning of a decision.** A councillor can propose a survey, muster or local watch in a meeting. **To council** carries the terms to the council without sharing the private conversation. Add your argument or call a vote. Check the effects before signing. Free-form advice alone cannot start construction, change assignments or authorize war.
+## Negotiate in chat
+
+Try “What could you build for thirty gold, and where?” in council. In a meeting or letter to a neighbouring ruler, try “What do you ask for a year of peace?” The person you address may volunteer a deal. You can also choose the terms yourself.
+
+1. Open **Offers** / **Предложения** below the message. The list on the right shows what the last CK3 report allowed. Scroll for additional people and holdings. A formal motion, a confidential inquiry or a letter already on the road can temporarily take precedence.
+2. Choose a proposal. The line above the input shows the person and terms. Add an argument if you like. **Remove terms** / **Убрать условия** keeps your writing. **Propose** / **Предложить** sends the proposal. A letter takes the ordinary round trip.
+3. Read the answer. The other party can decline or name different terms. Check the line above the input again, especially **who pays**. Only the displayed offer can be approved. A friendly sentence alone creates no obligation.
+4. **Approve** / **Одобрить** sends that exact agreement to CK3 without a vote. Wait for the signed entry. **Set aside** / **Отложить** dismisses it without spending anything. Impressions from the conversation remain. You can also write back to negotiate further.
+5. **Open in CK3** / **Открыть в CK3** leads to the ordinary game form. This is an invitation to negotiate. Choose the participants and check the final costs, acceptance and consequences there. CK3 can still reject the deal or find no eligible candidate.
+
+![A ruler agrees to accept 15 gold for a year of peace. The player can approve, set aside, consult the council or propose alternatives.](images/negotiation-compact.png)
+
+**What can I ask for?** In full council the list focuses on official business. Ask the marshal to restore control in an eligible personal county, or the steward to increase prosperity. Each new duty replaces the officer’s current assignment. Restoring control cannot raise a county’s baseline. For construction the steward needs a legal site, enough gold and a free construction queue. Approval starts work. It does not complete a building instantly.
+
+In a letter or meeting you can also discuss personal deals. A hard-pressed ruler may exchange a favour for money. A stronger neighbour may demand silver for peace. Offers depend on the parties, treasury, war, distance, obligations and current relationships. Envoy supports a fixed [set of direct effects](#what-can-change). Other negotiations include alliances, joining a war, fealty, contracts, hostages, wards, marriages and ransoms through CK3 forms. **Actions & intrigue** also lets you go straight to the game’s interactions.
+
+**When is a vote involved?** Where available, **To council** / **На совет** deliberately puts the terms of an accord before the council. It keeps the private transcript out of the debate. Council motions, war declarations and event consultations still use their own procedures. Approving an ordinary chat deal carries no override penalty or ballot opinion effects.
+
+### An optional vote
 
 ![Three councillors oppose the steward's plan, two support it and one abstains.](images/meeting-vote-ru.png)
 
@@ -195,7 +213,7 @@ The inspiration is the distinction between advising the ruler and agreeing to ex
 | Persuasion | Cycle through plain speech, persuasion, intimidation or deception. Ruler skills and traits face the listener's abilities, boldness and political history. A threat can force an aye at the cost of resentment. Someone who sees through a deception votes against it. |
 | Opposition with stories on | Open **Reports & accounts** / **Отчёты и казна**. Shared priorities, mutual opinions and grievances connect councillors. Two willing, aggrieved colleagues can start organising on a quarterly check. Address their complaints before the next check. If opposition becomes public, the ruler loses 25 prestige, the organisers give −10 opinion and eligible vassals gain faction interest for a year. The opposition resists proposals. This is a court challenge, without automatic assassinations or civil war. |
 | Promises and succession | Vote to recognise the current heir. Supporters gain +15 opinion of the heir and opponents −10 for three years. CK3's inheritance law still decides who inherits. A majority can witness a binding one-year peace vow. The next quarterly review after expiry rewards the original living witnesses with +8 opinion. Declaring an offensive war through the council before expiry costs −20 with those witnesses. Only explicit oaths, vote commitments and listed contracts are binding. |
-| Diplomacy | Invite a foreign ruler through **Write privately**. A willing eligible peer or independent counterpart can negotiate a three-year truce. Take the terms to a public vote. The private transcript stays between you. The reports panel shows soldiers, wars and treaties. A sufficiently skilled spymaster with few grievances can report a suspected strategy tracked by Smarter Kingdoms. |
+| Diplomacy | Invite a foreign ruler through **Write privately**. A willing eligible peer or independent counterpart can negotiate a three-year truce. Approve in chat or choose a public vote when offered. The private transcript stays between you. The reports panel shows soldiers, wars and treaties. A sufficiently skilled spymaster with few grievances can report a suspected strategy tracked by Smarter Kingdoms. |
 
 Authorising a war without a majority costs 10 base tyranny when the war starts. Dissenters get −12 opinion for two years in that case, or −3 for one year when the majority supported war. Supporters get +2 for a year. A broken oath adds a separate penalty. Forcing an ordinary accord or recognition vote without a majority costs 5 base tyranny. A sponsor's refusal still blocks their programme.
 
@@ -204,6 +222,11 @@ Authorising a war without a majority costs 10 base tyranny when the war starts. 
 | Decision | Game effect |
 | --- | --- |
 | Conversation | Each distinct audience member gains or loses 1–2 opinion of you for 12 months, including silent listeners. Each sign caps at 10. Hearing a petition alone has no effect. |
+| Council assignment | Replace the named officer’s current task. No Envoy fee. Progress on the old task may be lost. |
+| Commission construction | The steward starts one eligible first-level project in a personal holding. The quoted price is 30 gold for a building or 50 for a district. |
+| Gift of silver | Pay 5 gold without creating a hook or a truce. A regular CK3 gift uses its own form and cost instead. |
+| Favour for money | One side gives 15 gold and gains a favour hook on the recipient. The offer states who pays. An outside lender must be at peace with at least 65 gold and have at least +10 opinion of you. A ruler selling you a favour must have under 30 gold and a reason to need it. |
+| Paid protection | A wealthier but militarily weaker ruler who is already fighting or craven can offer you 15 gold for a year of mutual peace. They can still prefer a free pact. |
 | Steward’s survey | Pay 5 gold to the steward for +12% domain tax and −5 popular opinion for three years. |
 | Marshal’s muster | Pay 5 gold to the marshal for +15% levies and −5% domain tax for three years. |
 | Chancellor's local watch | Pay 5 gold and commit 10% of levies for three years. Your eligible county with the lowest baseline gains +10 baseline control and +0.2 monthly control below baseline. Actual control recovers gradually. Only one of the three programmes can run at a time. |

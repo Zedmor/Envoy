@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 
 from annotations import directory
+from bargains import choices as trade_choices
 from bridge import COUNCIL, RULERS, TERMS
 from confidences import confidence
 from politics import (
@@ -33,7 +34,16 @@ Keep translated speech in the language requested, including titles. Never put an
 On a scheduled petition address the reported matter first. Do not invent an incident that caused a grievance.
 Where the terms fix a price, use that price even in opening demands. A truce binds only the named rulers.
 Older memories are recollections, never proof of the present situation or of an enduring obligation.
-An offer is a proposal only. It still needs a council vote and the ruler's seal.
+Ordinary agreements require only the ruler's approval. No ballot. Never say execution has occurred without a sealed record.
+available_offers_by_maker lists the exact keys you can put in offer. The first part before a colon is the speaker who must consent.
+Each description is from the PLAYER'S perspective. 'You' in those terms is the player. Never read keys aloud.
+An explicit request deserves an answer. Accept by choosing that exact key, refuse with none, or counter with a different
+listed key. When proposing a concrete act yourself, also select it. Only one offer at a time. Pure advice, jokes, conditional
+promises, refusals without a concrete alternative, and requests for unlisted terms must use none. State who pays whom.
+'Final terms and decision in CK3' means you can propose opening negotiations only. Leave parties, price and consent open.
+Act for your own house. Weigh military exposure, remaining coin, loyalties, obligations, pride, past insults and rivals.
+Do not surrender leverage for flattery. Reject a poor exchange or seek a better one. A weaker ruler may buy safety.
+A secure ruler needs a reason to pay. For an assignment name the duty it displaces. A building starts construction only.
 When proposing terms, say what you will personally undertake, at what cost and whose interests are at risk.
 Do not keep selling an unrelated proposal when the ruler wants advice or a personal conversation.
 An entry marked advice records the council's recommendations. It does not reveal which reply
@@ -236,7 +246,7 @@ def validate(reply, members, eligible, petition=False, *, division=False):
         ):
             raise ValueError("Unexpected speaker or response.")
         speakers.append(role)
-    if offer != "none" and (offer not in speakers or offer not in eligible):
+    if offer != "none" and (offer not in eligible or offer.partition(":")[0] not in speakers):
         raise ValueError("An absent person cannot offer terms.")
     return reply
 
@@ -267,18 +277,17 @@ def audience(
     inquiry=None,
     disclose=False,
     letter=False,
+    requested=None,
 ):
     if invoke is None:
         invoke = Preview(c, room)
     members = c.members(room)
     if not members:
         raise ValueError("No one is present. Appoint a councillor first.")
-    eligible = {r: TERMS[c.terms[r]] for r in members if r in c.terms}
-    if room == "meeting":
-        if any((inquiry, motion, lobby, case, sounding, disclose)):
-            raise ValueError("Separate the meeting from confidential enquiries and formal votes.")
-        # Let a present councillor sponsor a motion, without making guests voters.
-        eligible = {r: term for r, term in eligible.items() if r in COUNCIL}
+    options = trade_choices(c, room) if not (motion or lobby or inquiry or case or sounding) else {}
+    eligible = {k: item.detail() for k, item in options.items()}
+    if room == "meeting" and any((inquiry, motion, lobby, case, sounding, disclose)):
+        raise ValueError("Separate the meeting from confidential enquiries and formal votes.")
     if inquiry:
         if room == "council" or any((motion, petition, case, lobby, sounding)):
             raise ValueError("A confidential enquiry needs one private listener.")
@@ -321,10 +330,10 @@ def audience(
             members.insert(0, c.petitioner)
         eligible = {}
     elif motion:
-        if motion in COUNCIL and motion in eligible:
+        if motion in COUNCIL and motion in members and motion in c.terms:
             members.remove(motion)
             members.insert(0, motion)
-            terms = eligible[motion]
+            terms = TERMS[c.terms[motion]]
         elif motion in (*RULERS, "guest") and motion in c.terms and negotiation == (c.ticket, motion):
             terms = TERMS[c.terms[motion]]
         else:
@@ -423,6 +432,15 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if requested is not None:
+        if requested not in eligible:
+            raise ValueError("The proposed terms have lapsed.")
+        data["ruler_proposes"] = requested
+        data["answer_terms"] = (
+            "This identifies the exact attached terms. The named speaker should weigh them for their own benefit. "
+            "Use this same key for assent, another available key for an explicit counteroffer or none to decline. "
+            "A request to discuss a CK3 form leaves final consent open."
+        )
     if letter:
         data["correspondence"] = (
             "A courier has delivered a letter. Write a brief reply from your own court. No stage directions, "
@@ -565,7 +583,13 @@ def audience(
             + json.dumps(data, ensure_ascii=False),
             schema(members, eligible, petition),
         )
-        result = validate(answer, members, eligible, petition)
+        result = dict(validate(answer, members, eligible, petition))
+        result.pop("choice", None)
+        if result["offer"] in options:
+            key = result["offer"]
+            result["offer"] = options[key].role
+            if key != result["offer"]:
+                result["choice"] = key
     if inquiry:
         result["confidence"] = {"subject": brief["name"], "disclosed": brief.get("shared_by_ruler", [])}
     result["outcomes"] = outcomes
@@ -646,6 +670,7 @@ class Chronicle:
                     k: entry[k]
                     for k in (
                         "sealed",
+                        "agreement",
                         "partner",
                         "commitment",
                         "appeal",
@@ -754,11 +779,18 @@ class Chronicle:
 
 def exchange(c, message, answer):
     maker = answer.get("offer", "none")
+    item = trade_choices(c, maker).get(answer.get("choice", maker)) if maker != "none" else None
     return {
         "ruler": message,
         **(
-            {"offer": {"maker": c.people[maker]["name"], "terms": c.terms[maker]}}
-            if maker in c.terms and "votes" not in answer
+            {
+                "offer": {
+                    "maker": c.people[maker]["name"],
+                    "terms": item.code,
+                    **({"proposal": item.detail()} if "choice" in answer else {}),
+                }
+            }
+            if item and "votes" not in answer
             else {}
         ),
         **({"confidence": answer["confidence"]} if "confidence" in answer else {}),

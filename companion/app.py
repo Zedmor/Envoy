@@ -8,6 +8,7 @@ import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from bargains import FORMS, choices, instruction
 from bridge import (
     COUNCIL,
     ROLES,
@@ -52,6 +53,9 @@ class Council(Chamber):
         self.last_petition = 0
         self.draft = {}
         self.private_offers = {}
+        self.deals = {}
+        self.signing = None
+        self.attached = None
         self.reset_motion()
         self.setup(root, profile)
         self.poll()
@@ -108,7 +112,8 @@ class Council(Chamber):
             self.reports = False
             self.render()
             return
-        self.offer = None
+        self.offer = self.attached = None
+        self.deals.pop("council", None)
         self.reset_motion()
         self.motion = role
         if self.key() != previous:
@@ -148,6 +153,63 @@ class Council(Chamber):
             }[self.approach]
         )
 
+    def options(self):
+        if (
+            not self.court
+            or self.ballot
+            or self.motion
+            or self.tabled
+            or self.inquiry
+            or self.soliciting
+            or self.sounding
+            or self.seal
+            or self.order
+            or self.reports
+        ):
+            return {}
+        return choices(self.court, self.room)
+
+    def active_deal(self):
+        item = self.deals.get(self.room)
+        if item and self.offer == (self.room, item.role) and item in self.options().values():
+            return item
+
+    def remember_deal(self, c, room, result):
+        # A delayed reply cannot bind a successor, another county or a different duty.
+        maker = result["offer"]
+        key = result.get("choice", maker)
+        item = choices(c, room).get(key)
+        self.deals.pop(room, None)
+        self.private_offers.pop(room, None)
+        if self.offer and self.offer[0] == room:
+            self.offer = None
+        if not item or item.role != maker or item != choices(self.court, room).get(key):
+            return
+        self.deals[room] = item
+        if room not in ("council", "meeting"):
+            self.private_offers[room] = item.code
+        if self.room == room and not (self.ballot or self.tabled):
+            self.offer = room, maker
+
+    def decide_deal(self, approve):
+        item = self.active_deal()
+        if not item or self.task or self.pending or self.attached:
+            return
+        if approve:
+            if item.code in FORMS:
+                return
+            write_run(self.profile / "run/envoy_inbox.txt", instruction(self.court, self.room, item))
+            self.seal = (self.room, item.role, self.court.ticket)
+            self.signing = item
+            self.confirming = time.monotonic()
+            self.say("Checking the agreement in CK3…", "Игра проверяет условия…")
+        else:
+            self.say("Set aside. Nothing enacted.", "Предложение отложено. Ничего не изменилось.")
+        self.offer = None
+        self.deals.pop(self.room, None)
+        self.private_offers.pop(self.room, None)
+        self.render()
+
     def submit_offer(self):
         if (
             not self.offer
@@ -159,11 +221,13 @@ class Council(Chamber):
             or self.tabled
             or self.offer[0] != self.room
             or self.offer[1] not in self.court.terms
+            or (self.room in self.deals and self.deals[self.room].code != self.court.terms[self.offer[1]])
             or self.offer[1] not in self.court.members(self.room)
         ):
             return
         role = self.offer[1]
         self.private_offers.pop(role, None)
+        self.deals.pop(self.room, None)
         if role not in COUNCIL:
             self.negotiate = (self.court.ticket, role)
         self.choose("council")
@@ -236,9 +300,13 @@ class Council(Chamber):
             self.motion = self.ballot["sponsor"]
         if self.offer and self.offer[0] == "meeting" and room != "meeting":
             self.offer = None
+        self.attached = None
         self.room = room
-        if room in self.private_offers and not (self.ballot or self.tabled):
-            self.offer = (room, room)
+        if not (self.ballot or self.tabled):
+            if room in self.deals:
+                self.offer = room, self.deals[room].role
+            elif room in self.private_offers:
+                self.offer = room, room
         self.input.delete("1.0", "end")
         self.input.insert("1.0", self.draft.get(self.key(), ""))
         self.render()
@@ -302,7 +370,7 @@ class Council(Chamber):
     def inference(self, c, room):
         return Preview(c, room, self.engine)
 
-    def send(self, petition=False, opening=False):
+    def send(self, petition=False, opening=False, *, requested=None):
         if self.task or not self.court or self.pending or self.order:
             self.say(
                 "Waiting for CK3 or a reply. Keep the game paused.",
@@ -342,7 +410,7 @@ class Council(Chamber):
             and not petition
             and not (self.soliciting or self.sounding or self.inquiry or motion)
         ):
-            self.post.send(c, room, message)
+            self.post.send(c, room, message, requested=requested)
             return
         history = self.db.history(c, room, True, motion=motion)
         self.motion = motion
@@ -370,6 +438,7 @@ class Council(Chamber):
             sounding=self.tabled if self.sounding else None,
             inquiry=self.inquiry,
             disclose=self.disclose,
+            requested=requested,
         )
         self.sounding = False
         self.disclose = False
@@ -433,16 +502,11 @@ class Council(Chamber):
                 if "votes" in result:
                     preview_vote(self.profile, c, seq, result["votes"])
                 self.say("The court awaits your reply.", "Совет ждёт ответа.")
-            if room not in ("council", "meeting") and room == result["offer"]:
-                self.private_offers[room] = c.terms[room]
-            elif room != "council" and not (
-                self.inquiry or "commitment" in result or "inclination" in result
-            ):
-                self.private_offers.pop(room, None)
-                if self.offer and self.offer[0] == room:
-                    self.offer = None
-            if result["offer"] != "none" and (room == "council" or not (self.ballot or self.tabled)):
-                self.offer = room, result["offer"]
+            if "votes" in result:
+                if result["offer"] != "none":
+                    self.offer = room, result["offer"]
+            elif not (self.inquiry or "commitment" in result or "inclination" in result):
+                self.remember_deal(c, room, result)
         except ClaudeError as exc:
             self.say(*exc.messages)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
@@ -450,8 +514,23 @@ class Council(Chamber):
         self.render()
 
     def receive(self, kind, value):
+        if kind == "SIGNED" and (
+            not self.seal
+            or len(value) not in (3, 4)
+            or [
+                self.seal[1],
+                self.signing.code if self.signing else self.court.terms.get(self.seal[1]),
+                str(self.seal[2]),
+            ]
+            != value[:3]
+        ):
+            return
         if kind in ("RESET", "COURT", "SIGNED", "REFUSED", "STALE"):
             self.private_offers.clear()
+            self.deals.clear()
+            self.attached = None
+            if kind != "SIGNED":
+                self.signing = None
         if kind == "RESET":
             self.court = self.offer = self.pending = self.seal = None
             self.reset_motion()
@@ -468,6 +547,7 @@ class Council(Chamber):
                 c.reason = "hearing" if c.accepts_request() else "lapsed"
             same = old and (old.campaign, old.player_id) == (c.campaign, c.player_id)
             previous = self.key()
+            was_meeting = self.room == "meeting"
             if previous:
                 self.draft[previous] = self.input.get("1.0", "end-1c")
             self.court = c
@@ -482,7 +562,9 @@ class Council(Chamber):
                 or old.people[self.room]["id"] != c.people[self.room]["id"]
             ):
                 self.room = "council"
-            if c.reason == "meeting" and c.available_guests():
+            if (
+                c.reason == "meeting" or (same and was_meeting and c.reason in ("sealed", "refused"))
+            ) and c.available_guests():
                 self.room = "meeting"
             if c.reason == "private" and "guest" in c.people:
                 self.room = next(
@@ -592,6 +674,11 @@ class Council(Chamber):
                 self.seal[0],
                 {
                     "sealed": value[1],
+                    **(
+                        {"agreement": [self.signing.detail(), self.signing.detail(True)]}
+                        if self.signing
+                        else {}
+                    ),
                     "partner": self.court.people[value[0]]["name"],
                     "district": self.court.district if value[1] == "reeves" else "",
                     "division": self.ballot["votes"] if self.ballot else {},
@@ -600,7 +687,8 @@ class Council(Chamber):
             )
             write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
             write_run(self.profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
-            self.seal = None
+            self.seal = self.signing = None
+            self.confirming = False
             self.say("The accord was sealed in CK3.", "Договор скреплён печатью в CK3.")
         elif kind in ("REFUSED", "STALE"):
             self.seal = None
@@ -637,7 +725,7 @@ class Council(Chamber):
                     self.profile / "run/envoy_inbox.txt",
                     f"if = {{ limit = {{ {guard(self.court)} }} envoy_snapshot = {{ REASON = sync }} }}",
                 )
-                self.pending = self.order = self.offer = self.seal = self.negotiate = None
+                self.pending = self.order = self.offer = self.seal = self.negotiate = self.signing = None
                 self.reset_motion()
                 self.render()
                 self.say(

@@ -6,19 +6,23 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.10.3 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.11.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
 ![The countess, steward and priest discuss a survey in the native meeting. The steward can take it to a vote.](docs/images/meeting-ru.png)
 
-**Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or [invite someone nearby](docs/PLAY.md#invite-someone-into-the-conversation) with **+** or a right-click. They can decline. If a councillor offers a plan, use **To council** to debate the terms.
+**Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or [invite someone nearby](docs/PLAY.md#invite-someone-into-the-conversation) with **+** or a right-click. They can decline. A guest can make a concrete proposal during the conversation.
+
+**Negotiate in chat.** Choose [Offers](docs/PLAY.md#negotiate-in-chat), select terms and send them with your own words. A character can agree, refuse or counter. **Approve** a supported agreement right there, without a vote. Try asking the steward to build a market or a neighbour to name a price for peace. CK3 handles the final choices for marriages, alliances and other multi-step interactions.
+
+![The steward offers to build a market for 30 gold. The other councillors weigh in.](docs/images/market-offer-ru.png)
 
 **Write instead.** Right-click **Write privately** and advance the game. A courier travels both ways. The reply arrives in the **Inbox**.
 
 **Play with CK3’s own events.** The default launcher keeps Envoy’s extra story events off. Use **Envoy Launcher** to opt into seasonal court politics and petitions. Meetings, correspondence, war councils and advice on CK3 events work either way.
 
-[Try a negotiation](docs/PLAY.md#ask-in-confidence) · [See what happened over fifteen gold](docs/PLAYTEST.md#fifteen-gold-for-peace)
+[Try a negotiation](docs/PLAY.md#negotiate-in-chat) · [See what happened over fifteen gold](docs/PLAYTEST.md#fifteen-gold-for-peace)
 
 ## A decision with a history
 

@@ -74,6 +74,8 @@ class Court:
     counties: list = field(default_factory=list)
     people: dict = field(default_factory=dict)
     terms: dict = field(default_factory=dict)
+    bids: list = field(default_factory=list)
+    duties: dict = field(default_factory=dict)
     conflicts: set = field(default_factory=set)
     identity: dict = field(default_factory=lambda: {"traits": [], "sex": "male"})
     business: str = ""
@@ -310,6 +312,10 @@ class Court:
             self.heir = values[0]
         elif kind == "WAR":
             self.war = True
+        elif kind == "BID" and len(values) in (2, 4) and values[0] in self.people:
+            self.bids.append(values)
+        elif kind == "DUTY" and len(values) == 2 and values[0] in COUNCIL:
+            self.duties[values[0]] = values[1]
         elif kind == "TERM" and tuple(values) in EVENTS and values[0] in self.people:
             self.terms[values[0]] = values[1]
 
@@ -549,6 +555,19 @@ def preview_vote(profile, court, sequence, votes):
     write_run(profile / "run/envoy_inbox.txt", script)
 
 
+def attendance(court):
+    present = court.members("meeting")
+    if not present:
+        raise ValueError("No meeting")
+    return f"""envoy_running_meeting = yes
+            var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
+        f"""exists = var:envoy_{r}
+            is_target_in_variable_list = {{ name = envoy_listeners target = var:envoy_{r} }}
+            var:envoy_{r} = {{ envoy_nearby_listener = {{ HOST = scope:envoy_host }} }}"""
+        for r in present[1:]
+    )
+
+
 def send_reactions(
     profile, court, sequence, changes, outcomes=None, votes=None, require_council=False, meeting=False
 ):
@@ -581,20 +600,14 @@ def send_reactions(
         }}""")
     if not updates:
         raise ValueError("Empty letter")
-    attendance = ""
+    attendance_check = ""
     if meeting:
         present = court.members("meeting")
         if set(changes) != set(present):
             raise ValueError("The meeting changed.")
-        attendance = f"""envoy_running_meeting = yes
-            var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
-            f"""exists = var:envoy_{r}
-            is_target_in_variable_list = {{ name = envoy_listeners target = var:envoy_{r} }}
-            var:envoy_{r} = {{ envoy_nearby_listener = {{ HOST = scope:envoy_host }} }}"""
-            for r in present[1:]
-        )
+        attendance_check = attendance(court)
     if guests:
-        attendance = " ".join(
+        attendance_check = " ".join(
             f"exists = var:envoy_{r} var:envoy_{r} = {{ envoy_can_attend_war_council = {{ HOST = scope:envoy_host }} }}"
             for r in sorted(guests)
         )
@@ -602,7 +615,7 @@ def send_reactions(
 if = {{
     limit = {{
         {guard(court)}
-        {attendance}
+        {attendance_check}
         {"envoy_same_council = yes" if votes or require_council else ""}
         trigger_if = {{ limit = {{ has_variable = envoy_last_letter }} var:envoy_last_letter < {seq} }}
     }}

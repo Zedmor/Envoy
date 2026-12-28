@@ -136,6 +136,7 @@ envoy_snapshot = {
     save_scope_as = envoy_signer
     if = {
         limit = { has_variable = envoy_ticket }
+        envoy_orders = yes
         envoy_check_term = { ROLE = steward TERM = survey }
         envoy_check_term = { ROLE = marshal TERM = muster }
         envoy_check_term = { ROLE = chancellor TERM = reeves }
@@ -204,6 +205,7 @@ envoy_participant = {
     set_variable = { name = envoy_tmp_bold value = ai_boldness }
     set_variable = { name = envoy_tmp_honor value = ai_honor }
     debug_log = "ENVOY|PERSON| $ROLE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_troops').GetValue|0]|[THIS.Var('envoy_tmp_greed').GetValue|0]|[THIS.Var('envoy_tmp_bold').GetValue|0]|[THIS.Var('envoy_tmp_honor').GetValue|0]"
+    scope:envoy_player = { envoy_bargains = { ROLE = $ROLE$ } }
     remove_variable = envoy_tmp_troops
     remove_variable = envoy_tmp_greed
     remove_variable = envoy_tmp_bold

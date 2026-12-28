@@ -20,7 +20,7 @@ python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
 python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
-python -m coverage report --include="*/courier.py,*/research.py" --fail-under=80
+python -m coverage report --include="*/courier.py,*/research.py,*/bargains.py" --fail-under=80
 ```
 
 On Windows use `py -3.12 -m venv .venv`, `.venv\Scripts\Activate.ps1` and set `$env:PYTHONUTF8 = '1'` and `$env:CK3_GAME = '__no_game__'` in PowerShell. The `python -m` commands are the same. A quick check with only the standard library is `python -m unittest discover -s tests -v`.
@@ -35,6 +35,7 @@ Remove the temporary game-path override before switching back to local game test
 | --- | --- | --- |
 | Political rules and war | A tie passes, a broken oath is free or the wrong councillor reacts | [Politics](../tests/test_politics.py), [engine](../tests/test_engine.py), [simulation](../simulate.py) |
 | Events and relationships | A disabled option is recommended, an old ruling fires twice or dissenters ally after one disagreement | [Hearings](../tests/test_event_council.py), [rulings](../tests/test_rulings.py) |
+| Direct offers | A counteroffer signs the original request, a later official inherits a deal or construction charges twice | [Agreement tests](../tests/test_bargains.py), [CK3 fixture](../lab/agreements.py) |
 | Council and private diplomacy | A confidential appeal leaks, an expired truce changes price or a payment retries | [Sessions](../tests/test_sessions.py), [voting](../tests/test_envoy.py), [petitions](../tests/test_petitions.py) |
 | Meetings and couriers | A seated guest votes twice, a successor inherits a letter or a private draft reaches a group | [Correspondence](../tests/test_correspondence.py) |
 | Streaming and native controls | An unfinished vote appears, an old button works, a long Russian name overflows | [Stream](../tests/test_stream.py), [native interface](../tests/test_native.py) |
@@ -69,7 +70,7 @@ Use the [installed setup](INSTALL.md). Leave the normal play profile closed duri
 
 The headless runner uses the original executable. It checks game effects, including all 729 ballots, and cannot show a GUI. Prefer grouping cases in one process. `--jobs 2` is available for separate test worlds if the memory checks allow it. A hands-off test substitutes the observed ruler for some player checks in its own profile. The ruler remains under game AI control.
 
-Both short runs include the [meeting fixture](../lab/meeting.txt) and [communication checks](../lab/communication.py). The fixture asks two friends at the same location to join. The original guest’s rival refuses. The test verifies the exact witnesses across admission, refusal, dismissal and a new meeting. The harness also verifies the data CK3 emits for six requests, opens a French war council, advances the outward and return timers separately and repeats courier operations to check idempotency. It checks that the war guests match the invited lords in order, with no duplicates or sitting councillors among them. The default harness also tests optional stories. It does not change the launcher choice in the play profile.
+Both short runs exercise [direct agreements](../lab/agreements.py) before the [meeting fixture](../lab/meeting.txt) and [communication checks](../lab/communication.py). The meeting fixture asks two friends at the same location to join. The original guest’s rival refuses. The test verifies the exact witnesses across admission, refusal, dismissal and a new meeting. The harness also verifies the data CK3 emits for six requests, opens a French war council, advances the outward and return timers separately and repeats courier operations to check idempotency. It checks that the war guests match the invited lords in order, with no duplicates or sitting councillors among them. The default harness also tests optional stories. It does not change the launcher choice in the play profile.
 
 To add a trusted CK3 case, copy the pattern in [lab/control.txt](../lab/control.txt). Emit `debug_log = "ENVOYTEST|PASS|my_check"` only when the desired assertion is true, then run `python3 engine.py --case my_check lab/my_check.txt`. Each extra effect runs in the same world before the main suite. Use separate runs for changes to titles or council membership.
 

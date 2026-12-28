@@ -12,6 +12,7 @@ from pathlib import Path
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
 from app import Council
+from bargains import DUTIES, FORMS, WORKS, choices
 from bridge import COUNCIL, RULERS, TERMS, write_run
 from chamber import MANNERS, MEASURES, TRAITS
 from confidences import INTERACTIONS, LEVERAGE, QUESTIONS, caution, confidants
@@ -238,7 +239,7 @@ def transcript(a, history, width, size):
                             None,
                             (
                                 a.tr("Sealed", "Скреплено печатью"),
-                                a.tr(*MEASURES[e["sealed"]]),
+                                a.tr(*e["agreement"]) if "agreement" in e else a.tr(*MEASURES[e["sealed"]]),
                                 e.get("district"),
                                 e.get("partner"),
                             ),
@@ -288,7 +289,9 @@ class Panel:
             self.busy = True
         self.add = self.parts.append
 
-    def button(self, x, y, w, title, action=None, h=34, selected=False, raw=None, wrap=False, hint=None):
+    def button(
+        self, x, y, w, title, action=None, h=34, selected=False, raw=None, wrap=False, hint=None, card=None
+    ):
         if action and not self.busy and (not self.a.seal or action in ("confirm", "cancel")):
             key = f"e{self.rev}_{action}"
             self.actions[key] = action
@@ -311,14 +314,20 @@ class Panel:
         if not calls:
             detail = (detail + " " + self.tr(*HINTS["busy" if self.busy else "unavailable"])).strip()
         explanation = full + (" — " + detail if detail else "")
+        if card:
+            explanation = card + " — " + detail
+            shown = ""
         tip = f'raw_tooltip = "{decorate(literal(explanation), resources=True)}"'
         shown = decorate(shown, resources="tyranny" in shown or "тирани" in shown)
-        self.add(f'''button_standard = {{
+        markup = f'''button_standard = {{
             position = {{ {x} {y} }} size = {{ {w} {h} }}
             raw_text = "{shown}" {tip}
             enabled = {"yes" if calls else "no"} down = {"yes" if selected else "no"}
             {fn}
-        }}\n''')
+        }}\n'''
+        if card:
+            return markup
+        self.add(markup)
         if rows:
             for i, row in enumerate(rows[:2]):
                 if i == 1 and len(rows) > 2:
@@ -338,6 +347,8 @@ class Panel:
 
     def consequence(self, action):
         t = self.tr
+        if action == "approve" and (item := self.a.active_deal()):
+            return item.detail(self.a.ru) + " " + t(*HINTS[action])
         if action and action.startswith("act_"):
             return t(*HINTS["dealings"])
         if action in HINTS:
@@ -588,8 +599,8 @@ class Panel:
                             note(s)
                             for s in lines(
                                 t(
-                                    "Write below or propose a motion. Choose a name on the left to speak in private.",
-                                    "Напишите совету или внесите предложение. Для личной беседы выберите имя слева.",
+                                    "Ask for advice or choose Offers to propose a task or a project. Select a name to write in private.",
+                                    "Спросите совета или откройте «Предложения», чтобы выбрать поручение или стройку. Для личной переписки выберите имя слева.",
                                 )
                                 if public
                                 else invitation
@@ -648,7 +659,7 @@ class Panel:
                             body,
                             pitch,
                             names=names or self.names,
-                            resources=style == "high",
+                            resources=style in ("high", "P"),
                         )
                     )
                     y += pitch
@@ -800,9 +811,10 @@ class Panel:
         if a.private_offers:
             section(t("Offers awaiting you", "Предложения для вас"), self.consequence("business"))
             for r, term in a.private_offers.items():
+                item = a.deals.get(r)
                 entry(
-                    c.people[r]["name"] + " · " + t(*MEASURES[term]),
-                    a.describe(term),
+                    c.people[r]["name"] + (" · " + t(*MEASURES[term]) if term in MEASURES else ""),
+                    item.detail(a.ru) if item else a.describe(term),
                     t("Read letter", "Читать письмо"),
                     "room_" + r,
                     "aside_" + r,
@@ -1385,6 +1397,86 @@ class Panel:
             row(text, "weak", self.consequence("attend"))
         self.scroll("envoy_listeners", self.w - 250, 77, 232, self.h - 106, cards)
 
+    def proposals(self):
+        a, c, t = self.a, self.c, self.tr
+        x = self.w - 250
+        cards = []
+
+        def row(text, style="high", tip=None):
+            cards.append(
+                "widget = { size = { 212 22 } " + label(1, 0, 209, text, style, 15, 22, tip=tip) + " }"
+            )
+
+        self.add(
+            label(
+                x,
+                75,
+                222,
+                t("Propose terms", "Предложить условия"),
+                "bold",
+                18,
+                26,
+                tip=t(*HINTS["offers"]),
+            )
+        )
+        self.add(
+            label(
+                x,
+                103,
+                226,
+                t("Choose, then send in chat", "Выберите и отправьте"),
+                "weak",
+                15,
+                21,
+                tip=t(*HINTS["offers"]),
+            )
+        )
+        last = None
+        for i, item in enumerate(a.options().values()):
+            code = item.code
+            if code in DUTIES:
+                section = t("Duties", "Поручения")
+            elif code in WORKS:
+                section = t("Build", "Строительство")
+            elif code in FORMS:
+                section = t("Discuss in CK3", "Оформить в игре")
+            else:
+                section = t("Terms", "Условия")
+            name = c.people[item.role]["name"]
+            if (name, section) != last:
+                last = name, section
+                row(section + " · " + name.split(" (")[0], "bold", name + " · " + section)
+            detail = item.detail(a.ru)
+            if code in WORKS:
+                title = detail.split(" · ", 1)[1]
+            elif code in FORMS:
+                title = t(*FORMS[code])
+            elif code in MEASURES and code not in ("pact", "tribute", "pledge", "patronage"):
+                title = t(*MEASURES[code])
+            else:
+                title = detail.split(t(" · Replaces ", " · Заменит "))[0]
+            body = lines(title, 189, 14, resources=True)
+            height = 10 + 18 * len(body)
+            button = self.button(
+                0,
+                0,
+                211,
+                title,
+                "bid_" + str(i),
+                height,
+                a.attached == item,
+                hint="offers",
+                card=name + " · " + detail,
+            )
+            labels = "".join(
+                label(7, 5 + 18 * n, 196, part, "high", 14, 18, "center", resources=True)
+                for n, part in enumerate(body)
+            )
+            cards.append(f"widget = {{ size = {{ 212 {height + 1} }} {button} {labels} }}")
+        if not cards:
+            row(t("No current terms", "Нет доступных условий"), "weak")
+        self.scroll("envoy_terms", x, 136, 232, self.h - 161, cards)
+
     def agenda(self):
         a, c, t = self.a, self.c, self.tr
         self.add(plate(self.w - 262, 62, 250, self.h - 76))
@@ -1411,6 +1503,8 @@ class Panel:
             )
             y += 36
 
+        if a.sidebar == "offers" and not (a.seal or a.ballot or a.motion):
+            return self.proposals()
         if a.room == "meeting":
             self.meeting_guests()
             return
@@ -1511,7 +1605,7 @@ class Panel:
                         resources=True,
                     )
             return
-        row(t("Motions", "Предложения"), "bold", tip=t(*HINTS["vote"]))
+        row(t("Motions", "На голосование"), "bold", tip=t(*HINTS["vote"]))
         available = bool(c.members("council")) and not a.seal and not a.ballot
         motions = [r for r in COUNCIL if r in c.terms]
         if c.reason == "war" and c.enemy and not a.released:
@@ -1608,9 +1702,9 @@ class Panel:
         vs = "GetVariableSystem"
         content = "GetGameRules.GetPresetSaveName"
         ready = f"{vs}.HasValue('envoy_writer','{owner}')"
-        valid = f"And({ready},Not(EqualTo_string({content},'')))"
+        valid = ready if a.attached else f"And({ready},Not(EqualTo_string({content},'')))"
         submit = f"{vs}.Set('envoy_submit',Select_CString({valid},'{action}',''))"
-        target = t("Send", "Отправить")
+        target = t("Propose", "Предложить") if a.attached else t("Send", "Отправить")
         tip = t(
             "Enter to send. Each reader gains or loses 1–2 opinion for one year.",
             "Enter — отправить. Мнение каждого читателя изменится на 1–2 на год.",
@@ -1755,9 +1849,28 @@ class Panel:
                 "−50 престижа. Сторонники покинут оппозицию и получат +5 к мнению на год. Нужны согласие просителя и большинство.",
             )
         buttons = [(t(*MANNERS[a.approach]), "manner")]
-        if a.room == "meeting" and a.offer and a.offer[0] == "meeting":
-            message = c.people[sponsor]["name"] + " · " + a.describe(term)
-            buttons.append((t("To council", "На совет"), "submit"))
+        item = a.active_deal()
+        if a.signing:
+            message = a.signing.detail(a.ru)
+            buttons = [(t("Awaiting CK3", "Ждём ответа игры"), None)]
+        elif a.attached and a.attached in a.options().values():
+            message = (
+                t("Propose · ", "Предложить · ")
+                + c.people[a.attached.role]["name"]
+                + " · "
+                + a.attached.detail(a.ru)
+            )
+            buttons.append((t("Remove terms", "Убрать условия"), "detach"))
+        elif item:
+            message = c.people[item.role]["name"] + " · " + item.detail(a.ru)
+            buttons = [
+                (t("Open in CK3", "Открыть в CK3"), "form")
+                if item.code in FORMS
+                else (t("Approve", "Одобрить"), "approve"),
+                (t("Set aside", "Отложить"), "decline"),
+            ]
+            if item.code == c.terms.get(item.role):
+                buttons.append((t("To council", "На совет"), "submit"))
         elif a.room == "meeting":
             message = t("Present · ", "Вас слышат · ") + ", ".join(
                 c.people[r]["name"] for r in c.members("meeting")
@@ -1825,7 +1938,7 @@ class Panel:
                     "Советник отказал. Приведите доводы или поговорите с ним наедине.",
                 )
             buttons.append((t("Withdraw", "Отозвать"), "withdraw"))
-        elif a.offer and a.offer[0] == a.room:
+        elif a.offer and a.offer[0] == a.room and a.room not in a.deals:
             buttons.append((t("To council", "На совет"), "submit"))
         elif not public and a.room in votes:
             if a.soliciting:
@@ -1839,6 +1952,10 @@ class Panel:
             buttons.append((t("Back to council", "На совет"), "room_council"))
         elif not b and a.room not in c.routes:
             buttons.append((t("Give the floor", "Дать слово"), "floor"))
+        if (a.options() or a.sidebar == "offers") and not (a.reports or a.post.status(c, a.room)):
+            buttons.append(
+                (t("Back", "Назад") if a.sidebar == "offers" else t("Offers", "Предложения"), "offers")
+            )
         if a.task:
             message = (
                 (t("Speaking… ", "Слово держит ") + c.people[a.partial[-1][0]]["name"])
@@ -1866,7 +1983,7 @@ class Panel:
             )
         if not (self.busy or a.seal or a.reports):
             self.composer()
-        elif a.seal:
+        elif a.seal and not a.signing:
             self.add(
                 label(
                     self.cx + 13,
@@ -1886,7 +2003,25 @@ class Panel:
             )
         bw = (self.cw - 16) // len(buttons)
         for i, (title, action) in enumerate(buttons):
-            self.button(self.cx + 10 + bw * i, self.h - 82, bw - 5, title, action, 34)
+            x = self.cx + 10 + bw * i
+            if action == "form" and item and item.code in FORMS and not self.busy:
+                valid = f"And(Character.IsValid,EqualTo_uint32(Character.GetID,'(uint32){item.person}'))"
+                valid = f"And({valid},EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('envoy_ticket').GetValue,'(CFixedPoint){c.ticket}'))"
+                self.add(f"""widget = {{
+                    position = {{ {x} {self.h - 82} }} size = {{ {bw - 5} 34 }}
+                    datacontext = "[GetPlayer.MakeScope.Var('envoy_{item.role}').Char]"
+                    button_standard = {{
+                        size = {{ {bw - 5} 34 }} raw_text = "{title}"
+                        enabled = "[And({valid},And(Character.IsPlayerInteractionShown('{item.code}'),Character.IsPlayerInteractionValid('{item.code}')))]"
+                        tooltip = "[Character.GetPlayerInteractionTooltip('{item.code}')]"
+                        onclick = "[GetScriptedGui('envoy_note_action').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+                        onclick = "[Character.OpenPlayerInteraction('{item.code}')]"
+                        onclick = "[{self.close_calls()[0]}]"
+                        onclick = "[{self.close_calls()[1]}]"
+                    }}
+                }}""")
+            else:
+                self.button(x, self.h - 82, bw - 5, title, action, 34)
         if not self.busy:
             style = "high" if a.room == "meeting" and c.invitee else "weak"
             self.add(label(self.cx + 13, self.h - 45, width, a.status.text, style, 15, 26, "center"))
@@ -2331,12 +2466,35 @@ class NativeCouncil(Council):
                     (int(action[5:]), self.court.campaign, self.court.player_id),
                 )
             return
+        if action == "offers":
+            self.sidebar = "profile" if self.sidebar == "offers" else "offers"
+            return
+        if action in ("approve", "decline"):
+            self.decide_deal(action == "approve")
+            return
+        if action == "detach":
+            self.attached = None
+            return
+        if action.startswith("bid_") and action[4:].isdigit():
+            items = list(self.options().values())
+            index = int(action[4:])
+            if index < len(items) and not (
+                self.task or self.pending or self.post.status(self.court, self.room)
+            ):
+                self.attached = items[index]
+                self.sidebar = "profile"
+                self.say(
+                    "Add a message or press Propose. Nothing is signed.",
+                    "Добавьте слова или нажмите «Предложить». Обязательств пока нет.",
+                )
+            return
         if action == "business":
             self.reports = False if self.reports == "business" else "business"
             return
         if action.startswith("aside_"):
             role = action[6:]
             self.private_offers.pop(role, None)
+            self.deals.pop(role, None)
             if self.offer and self.offer[0] == role:
                 self.offer = None
             return
@@ -2426,11 +2584,22 @@ class NativeCouncil(Council):
             )
             self.send()
         elif action == "speak":
+            requested = None
+            if self.attached:
+                item = self.attached
+                if item not in self.options().values() or self.post.status(self.court, self.room):
+                    self.say("Check the current terms and courier.", "Проверьте условия и статус гонца.")
+                    return
+                requested = next(k for k, v in self.options().items() if v == item)
+                person = self.court.people[item.role]
+                name = person.get("first", person["name"])
+                message = name + ", " + item.question(self.ru) + " " + message
+                self.attached = None
             if message.strip():
                 self.input.insert("1.0", message.strip())
                 if self.room == "council" and self.ballot:
                     self.motion = self.ballot["sponsor"]
-                self.send()
+                self.send(requested=requested)
             else:
                 self.say("No message sent.", "Речь отменена.")
         elif action == "manner":
@@ -2513,7 +2682,7 @@ class NativeCouncil(Council):
                 action = self.actions[cmd]
                 self.actions = {}
                 self.dirty = True
-                if action == "speak" and message.strip():
+                if action == "speak" and (message.strip() or self.attached):
                     self.queued_cmd = cmd, self.writer()
                 self.dispatch(action, message)
             return
@@ -2524,6 +2693,8 @@ class NativeCouncil(Council):
             changed = (
                 value.ticket != c.ticket
                 or value.terms != c.terms
+                or value.bids != c.bids
+                or value.duties != c.duties
                 or {r: p["id"] for r, p in value.people.items()}
                 != {r: p["id"] for r, p in c.people.items()}
             )
@@ -2565,6 +2736,8 @@ class NativeCouncil(Council):
                     self.disclose = False
                 if changed:
                     self.private_offers.clear()
+                    self.attached = None
+                    self.deals.clear()
                     if self.offer and self.offer[0] != "council":
                         self.offer = None
                 self.court = value
@@ -2575,7 +2748,7 @@ class NativeCouncil(Council):
                 return
         # A refusal refreshes the CK3 ticket but leaves the original audience
         # intact. Keep their proposal only while its terms and sponsor match.
-        retained = None
+        retained = keep = None
         if (
             kind == "COURT"
             and value.invitee
@@ -2589,11 +2762,18 @@ class NativeCouncil(Council):
             if (
                 self.key() == (value.campaign, value.player_id, self.db.channel(value, "meeting"))
                 and sponsor in value.members("meeting")
-                and sponsor in value.terms
-                and self.court.terms.get(sponsor) == value.terms[sponsor]
+                and (
+                    (self.active_deal() and self.active_deal() in choices(value, "meeting").values())
+                    or (
+                        "meeting" not in self.deals
+                        and sponsor in value.terms
+                        and self.court.terms.get(sponsor) == value.terms[sponsor]
+                    )
+                )
                 and self.court.people[sponsor]["id"] == value.people[sponsor]["id"]
             ):
                 retained = self.offer
+                keep = self.active_deal()
         if kind in ("RESET", "COURT"):
             self.actions = {}
             self.sidebar = "profile"
@@ -2607,6 +2787,8 @@ class NativeCouncil(Council):
             cid, name = value.invitee
             if cid in value.declined:
                 self.offer = retained
+                if keep:
+                    self.deals["meeting"] = keep
                 self.say(f"{name} declined the invitation.", f"Приглашение отклонено · {name}")
             elif cid in value.invited:
                 self.say(f"{name} joined the meeting.", f"Приглашение принято · {name}")

@@ -102,3 +102,17 @@ envoy_tribute_effect = {
     pay_short_term_gold = { target = scope:envoy_partner gold = 15 }
     add_truce_both_ways = { character = scope:envoy_partner years = 1 name = envoy_truce }
 }
+
+envoy_advance_effect = { envoy_patronage_effect = yes }
+envoy_sponsor_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 15 }
+    add_hook = { type = favor_hook target = scope:envoy_partner }
+    scope:envoy_partner = { set_variable = { name = envoy_obligation value = scope:envoy_signer years = 3 } }
+}
+envoy_indemnity_effect = {
+    scope:envoy_partner = { pay_short_term_gold = { target = scope:envoy_signer gold = 15 } }
+    add_truce_both_ways = { character = scope:envoy_partner years = 1 name = envoy_truce }
+}
+envoy_silver_effect = {
+    pay_short_term_gold = { target = scope:envoy_partner gold = 5 }
+}

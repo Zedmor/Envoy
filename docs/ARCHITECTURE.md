@@ -107,6 +107,15 @@ The game reports only category flags for hooks, secrets the ruler already knows 
 
 **Actions & intrigue** checks the displayed character's ID, then uses CK3's `IsPlayerInteractionShown` and `IsPlayerInteractionValid`. A player's click calls `OpenPlayerInteraction` and marks the court for refresh. CK3 owns targeting, costs, acceptance and execution. Model output cannot launch a dialog or send an interaction.
 
+## Direct offers and counteroffers
+
+[The catalogue](../companion/bargains.py) generates the CK3 availability checks at install time. A report combines the existing single `TERM` per sponsor for formal motions with `DUTY` and multiple `BID` records. County and holding records carry both an internal title key and a display name. Keys are restricted by title tier, character role and a fixed list of actions. The native panel and reply schema use the same filtered choices. Full council sees official business. Meetings and letters also allow bilateral deals.
+
+- A selected attachment travels as `ruler_proposes` alongside the player’s words. Only the named recipient’s choices enter a courier payload. A delayed reply is compared with the current person, action, location and known previous duty.
+- Codex can ask `court_bargain` for the named speaker’s alternatives, priorities, relative strength and obligations. It reads the scoped report. It has no authority to spend or sign. An ordinary reply selects one key or `none`. Only a speaker who actually responded can propose an agreement. The key can differ from the player’s request.
+- After any opinion receipts, approval issues one guarded command. [Diplomatic conditions](../living/common/scripted_triggers/envoy_exchange.txt) run again in CK3. A task change checks the officeholder and the target, then verifies the assignment. Construction checks ownership, district, slot, queue, funds and CK3’s construction trigger. The script charges the quoted cost only on a newly started queue and only when CK3 left the balance unchanged.
+- A fresh report replaces the ticket. A repeated poll cannot execute the previous payment. The chat requires a matching sponsor, action and ticket on `SIGNED` before recording a completed deal. A rejected order never becomes a signed memory. Courses of action involving additional parties or choices use a separate, player-clicked native form. Opening one creates no signature.
+
 ## Keeping the interface responsive
 
 The play and visual lab launchers use `-filewatcher` with debug mode off. On CK3 1.21.2 the game still emits reports to `debug.log` and processes the scripted HUD inbox in normal play. The watcher makes changed GUI files visible while the game runs. Removing both launch flags leaves the council display stale. The separate automated engine harness retains developer mode for its isolated script tests.

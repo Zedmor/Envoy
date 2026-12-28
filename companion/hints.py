@@ -1,6 +1,19 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "offers": (
+        "Choose terms to add to a message. The other person may accept, refuse or counter. You decide whether to sign.",
+        "Выберите условия для сообщения. Собеседник может согласиться, отказаться или предложить свои. Решение за вами.",
+    ),
+    "approve": (
+        "Approve these exact terms without a vote. CK3 checks again before acting.",
+        "Одобрить без голосования. Игра ещё раз проверит условия перед выполнением.",
+    ),
+    "decline": (
+        "Close the offer without signing. Earlier reactions remain.",
+        "Закрыть предложение без согласия. Прежняя реакция сохранится.",
+    ),
+    "detach": ("Remove the proposal and keep your words.", "Убрать условия, сохранив текст сообщения."),
     "attend": (
         "Ask them to join. They may decline. If they accept, they hear new messages only. Each group keeps a separate record and draft.",
         "Позвать на встречу. Гость может отказаться. В случае согласия он услышит только дальнейшую беседу. У каждой группы свои записи и черновик.",
