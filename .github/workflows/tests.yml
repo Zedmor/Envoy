@@ -52,3 +52,5 @@ jobs:
         run: python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
       - name: Political logic and event hearings
         run: python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
+      - name: Couriers and character enquiries
+        run: python -m coverage report --include="*/courier.py,*/research.py" --fail-under=80

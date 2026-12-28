@@ -144,7 +144,18 @@ class Council(Chamber):
         )
 
     def submit_offer(self):
-        if not self.offer or self.pending or self.task or self.seal:
+        if (
+            not self.offer
+            or self.pending
+            or self.task
+            or self.seal
+            or self.order
+            or self.ballot
+            or self.tabled
+            or self.offer[0] != self.room
+            or self.offer[1] not in self.court.terms
+            or self.offer[1] not in self.court.members(self.room)
+        ):
             return
         role = self.offer[1]
         self.private_offers.pop(role, None)
@@ -218,6 +229,8 @@ class Council(Chamber):
         ):
             self.motion = self.ballot["sponsor"]
         self.draft[self.key()] = self.input.get("1.0", "end-1c")
+        if self.offer and self.offer[0] == "meeting" and room != "meeting":
+            self.offer = None
         self.room = room
         if room in self.private_offers and not (self.ballot or self.tabled):
             self.offer = (room, room)
@@ -316,6 +329,14 @@ class Council(Chamber):
         if not message or len(message) > 2000:
             self.say("Enter 1–2000 characters.", "Введите от 1 до 2000 знаков.")
             return
+        if (
+            getattr(self, "post", None)
+            and room in c.routes
+            and not petition
+            and not (self.soliciting or self.sounding or self.inquiry or motion)
+        ):
+            self.post.send(c, room, message)
+            return
         history = self.db.history(c, room, True)
         self.motion = motion
         self.input.configure(state="disabled")
@@ -389,7 +410,13 @@ class Council(Chamber):
                 self.reset_motion()
             if not petition:
                 send_reactions(
-                    self.profile, c, seq, result["reactions"], result["outcomes"], result.get("votes")
+                    self.profile,
+                    c,
+                    seq,
+                    result["reactions"],
+                    result["outcomes"],
+                    result.get("votes"),
+                    meeting=room == "meeting",
                 )
                 self.approach = "speak"
                 self.input.delete("1.0", "end")
@@ -399,7 +426,7 @@ class Council(Chamber):
                 if "votes" in result:
                     preview_vote(self.profile, c, seq, result["votes"])
                 self.say("The court awaits your reply.", "Совет ждёт ответа.")
-            if room != "council" and room == result["offer"]:
+            if room not in ("council", "meeting") and room == result["offer"]:
                 self.private_offers[room] = c.terms[room]
             elif room != "council" and not (
                 self.inquiry or "commitment" in result or "inclination" in result
@@ -448,6 +475,8 @@ class Council(Chamber):
                 or old.people[self.room]["id"] != c.people[self.room]["id"]
             ):
                 self.room = "council"
+            if c.reason == "meeting" and c.available_guests():
+                self.room = "meeting"
             if c.reason == "private" and "guest" in c.people:
                 self.room = next(
                     r for r in ROLES if r in c.people and c.people[r]["id"] == c.people["guest"]["id"]

@@ -13,15 +13,17 @@ from launch import ENGINES, companion_environment
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "support"))
-parser = argparse.ArgumentParser(allow_abbrev=False)
+parser = argparse.ArgumentParser(allow_abbrev=False, add_help=False)
 parser.add_argument("--engine", choices=ENGINES, default="codex")
+parser.add_argument("--launcher", action="store_true")
+parser.add_argument("--stories", action="store_true")
 parser.add_argument("exe")
 args, options = parser.parse_known_args()
 exe = args.exe
 lab = "-nosound" in options
 wide = lab and os.getenv("ENVOY_TEST_WIDE") == "1"
 mute_marker = HERE / "lab-muted-ck3"
-adjust_audio = lab or mute_marker.exists()
+adjust_audio = "-nographics" not in options and (lab or mute_marker.exists())
 if adjust_audio:
     from pycaw.pycaw import AudioUtilities
 native_play = not lab or os.getenv("ENVOY_LAB_COUNCIL") == "1"
@@ -38,7 +40,17 @@ if native_play:
     from native import EMPTY, NO_HEARING, hearing_target, target
 
     ru = (profile / "pdx_settings.txt").is_file() and russian_settings(profile)
+    from features import configure_stories, select_options
+
+    if args.launcher:
+        selection = select_options(ru)
+        if not selection:
+            raise SystemExit(0)
+        args.engine, args.stories = selection
     child_env = companion_environment(args.engine, ru)
+    configure_stories(profile, args.stories)
+    write_run(profile / "run/envoy_research.txt", "save_scope_as = envoy_idle\n")
+    write_run(profile / "run/envoy_post.txt", "save_scope_as = envoy_idle\n")
     write_run(profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
     write_run(profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
     write_run(target(profile), EMPTY)

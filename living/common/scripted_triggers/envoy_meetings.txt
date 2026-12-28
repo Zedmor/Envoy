@@ -1,0 +1,21 @@
+envoy_present_guest = {
+    is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no
+    is_at_same_location = scope:envoy_host
+    NOT = { is_at_war_with = scope:envoy_host }
+}
+
+# The invited guest already answered the interaction. Additional listeners must
+# be free, nearby and willing in their own right, even if pinned by the player.
+envoy_willing_listener = {
+    envoy_present_guest = yes
+    is_available_adult = yes
+    NOR = { has_relation_nemesis = scope:envoy_host has_relation_rival = scope:envoy_host }
+    OR = {
+        has_relation_friend = scope:envoy_host
+        opinion = { target = scope:envoy_host value >= 0 }
+        AND = {
+            is_spouse_of = scope:envoy_host
+            opinion = { target = scope:envoy_host value >= -20 }
+        }
+    }
+}

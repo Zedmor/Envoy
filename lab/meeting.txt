@@ -1,0 +1,22 @@
+save_scope_as = envoy_host
+primary_spouse ?= {
+    if = {
+        limit = { envoy_present_guest = yes }
+        save_scope_as = envoy_visitor
+    }
+}
+if = {
+    limit = { NOT = { exists = scope:envoy_visitor } }
+    random_courtier = {
+        limit = { envoy_present_guest = yes }
+        save_scope_as = envoy_visitor
+    }
+}
+if = {
+    limit = { exists = scope:envoy_visitor }
+    envoy_begin_meeting = yes
+    if = {
+        limit = { exists = var:envoy_visitor var:envoy_visitor = scope:envoy_visitor }
+        debug_log = "ENVOYTEST|PASS|meeting"
+    }
+}

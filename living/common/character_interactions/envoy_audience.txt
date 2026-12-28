@@ -1,4 +1,8 @@
 envoy_audience_interaction = {
+    common_interaction = yes
+    interface_priority = 194
+    ignores_pending_interaction_block = yes
+    ai_will_do = { base = 0 }
     category = interaction_category_diplomacy
     icon = scroll_scales
     desc = envoy_audience_interaction_desc
@@ -11,5 +15,70 @@ envoy_audience_interaction = {
     on_accept = {
         scope:recipient = { save_scope_as = envoy_addressee }
         scope:actor = { envoy_open_letter = yes }
+    }
+}
+
+# CK3 scores and accepts the invitation. No promise in dialogue moves an NPC.
+envoy_meet_interaction = {
+    category = interaction_category_friendly
+    common_interaction = yes
+    interface_priority = 195
+    icon = council
+    desc = envoy_meet_desc
+    use_diplomatic_range = yes
+    auto_accept = no
+    can_send_despite_rejection = yes
+    ai_will_do = { base = 0 }
+    is_shown = {
+        scope:actor = { is_ai = no is_landed = yes }
+        scope:recipient = { is_ai = yes is_alive = yes }
+    }
+    is_valid = {
+        scope:actor = { is_available_adult = yes }
+        scope:recipient = {
+            is_available_adult = yes
+            NOT = { is_at_war_with = scope:actor }
+        }
+    }
+    ai_accept = {
+        base = 12
+        opinion_modifier = {
+            who = scope:recipient
+            opinion_target = scope:actor
+            multiplier = 1
+            desc = AI_OPINION_REASON
+        }
+        modifier = { add = -45 scope:recipient = { has_relation_rival = scope:actor } desc = WE_ARE_RIVALS }
+        modifier = { add = -100 scope:recipient = { has_relation_nemesis = scope:actor } desc = WE_ARE_NEMESES }
+        modifier = { add = 25 scope:recipient = { has_relation_friend = scope:actor } desc = WE_ARE_FRIENDS }
+        modifier = { add = 20 scope:recipient = { is_spouse_of = scope:actor } desc = envoy_meet_spouse }
+        modifier = {
+            add = -20
+            scope:recipient = { NOT = { is_at_same_location = scope:actor } }
+            desc = envoy_meet_journey
+        }
+        modifier = {
+            add = -25
+            scope:recipient = { is_landed = yes highest_held_title_tier > scope:actor.highest_held_title_tier }
+            desc = RANK_DIFFERENCE_REASON
+        }
+        modifier = {
+            add = -15
+            scope:recipient = { has_trait = shy }
+            desc = envoy_meet_shy
+        }
+    }
+    on_accept = {
+        scope:actor = { save_scope_as = envoy_host }
+        scope:recipient = {
+            save_scope_as = envoy_visitor
+            if = {
+                limit = { is_at_same_location = scope:actor }
+                scope:actor = { envoy_begin_meeting = yes }
+            }
+            else = {
+                envoy_travel_to_meeting = yes
+            }
+        }
     }
 }

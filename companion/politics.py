@@ -17,6 +17,33 @@ def majority(votes):
     return sum(v == "aye" for v in votes.values()) * 2 > len(votes)
 
 
+def war_interests(c):
+    """Separate the ruler's bargaining position from the liege's legal restrictions."""
+    seats = {c.people[r]["id"]: r for r in c.members("council")}
+    advice = {
+        1: "The crown is weak. Seek individual bargains and identify what local lords stand to lose.",
+        2: "Consult the great lords about burdens beyond their accustomed obligations.",
+        3: "Regular contributions are stronger. Weigh reluctance to support extra costs or exposed lands.",
+        4: "The ruler can rely more on ordinary dues. Pressing for more can still breed resentment.",
+    }
+    return {
+        "ruler_authority": advice.get(c.crown.get("ruler"), "Use local custom. Do not assume a crown law."),
+        "liege_authority": {
+            3: "Check restrictions on internal wars with your liege.",
+            4: "Check your liege's restrictions on both internal and external wars.",
+        }.get(c.crown.get("liege"), "No specific restriction reported."),
+        "powerful_direct_vassals": [
+            {"name": name, "council_seat": seats.get(cid)} for cid, name in c.magnates.items()
+        ],
+        "instruction": (
+            "Let a seated magnate argue from their own lands, obligations and interests. "
+            "Others are absent. No absent voice, invented pledge or extra vote. "
+            "Distinguish customary dues from voluntary assistance. No promise of extra coin or men. "
+            "The council cannot establish legal permission for war. Never cite numbered authority levels."
+        ),
+    }
+
+
 def disposition(c, role):
     p = c.people[role]
     traits = set(p["traits"])

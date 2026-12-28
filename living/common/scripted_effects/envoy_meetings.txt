@@ -1,0 +1,79 @@
+envoy_travel_to_meeting = {
+    start_travel_plan = {
+        destination = scope:envoy_host.location
+        on_arrival_event = envoy_post.1
+    }
+}
+
+envoy_begin_meeting = {
+    set_variable = { name = envoy_meeting_guest value = scope:envoy_visitor days = 1 }
+    envoy_snapshot = { REASON = meeting }
+}
+
+envoy_meeting_attendee = {
+    if = {
+        limit = { exists = var:envoy_$ROLE$ }
+        var:envoy_$ROLE$ = {
+            if = {
+                limit = { envoy_willing_listener = yes }
+                debug_log = "ENVOY|HERE| $ROLE$ "
+            }
+        }
+    }
+}
+
+envoy_read_meeting = {
+    save_scope_as = envoy_host
+    if = {
+        limit = {
+            is_available_adult = yes
+            exists = var:envoy_meeting_guest
+            var:envoy_meeting_guest = { envoy_present_guest = yes }
+        }
+        var:envoy_meeting_guest = { envoy_participant = { ROLE = visitor } }
+        debug_log = "ENVOY|HERE|visitor"
+        envoy_meeting_attendee = { ROLE = steward }
+        envoy_meeting_attendee = { ROLE = marshal }
+        envoy_meeting_attendee = { ROLE = chancellor }
+        envoy_meeting_attendee = { ROLE = spymaster }
+        envoy_meeting_attendee = { ROLE = chaplain }
+        envoy_meeting_attendee = { ROLE = spouse }
+        if = { limit = { has_variable = envoy_pin1 } remove_variable = envoy_pin1 }
+        if = { limit = { has_variable = envoy_pin2 } remove_variable = envoy_pin2 }
+        if = { limit = { has_variable = envoy_pin3 } remove_variable = envoy_pin3 }
+        if = { limit = { has_variable = envoy_pin4 } remove_variable = envoy_pin4 }
+        if = { limit = { has_variable = envoy_pin5 } remove_variable = envoy_pin5 }
+        every_pinned_character = {
+            limit = {
+                envoy_willing_listener = yes
+                NOT = { this = scope:envoy_host.var:envoy_meeting_guest }
+                NOT = { is_councillor_of = scope:envoy_host }
+            }
+            if = {
+                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin1 } } }
+                envoy_participant = { ROLE = pin1 }
+                debug_log = "ENVOY|HERE|pin1"
+            }
+            else_if = {
+                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin2 } } }
+                envoy_participant = { ROLE = pin2 }
+                debug_log = "ENVOY|HERE|pin2"
+            }
+            else_if = {
+                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin3 } } }
+                envoy_participant = { ROLE = pin3 }
+                debug_log = "ENVOY|HERE|pin3"
+            }
+            else_if = {
+                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin4 } } }
+                envoy_participant = { ROLE = pin4 }
+                debug_log = "ENVOY|HERE|pin4"
+            }
+            else_if = {
+                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin5 } } }
+                envoy_participant = { ROLE = pin5 }
+                debug_log = "ENVOY|HERE|pin5"
+            }
+        }
+    }
+}

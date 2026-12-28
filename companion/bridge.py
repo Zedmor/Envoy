@@ -9,7 +9,9 @@ from politics import MEMORY, majority, proposition, response
 
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
 RULERS = ("liege", "vassal", "peer", "neighbor")
+GUESTS = ("visitor", "pin1", "pin2", "pin3", "pin4", "pin5")
 ROLES = COUNCIL + RULERS + ("guest",)
+ALL_ROLES = ROLES + GUESTS
 EVENTS = {
     ("steward", "survey"): 1,
     ("marshal", "muster"): 2,
@@ -82,6 +84,30 @@ class Court:
     contacts: dict = field(default_factory=dict)
     leverage: dict = field(default_factory=dict)
 
+    here: set = field(default_factory=set)
+    invited: set = field(default_factory=set)
+    routes: dict = field(default_factory=dict)
+    crown: dict = field(default_factory=dict)
+    magnates: dict = field(default_factory=dict)
+
+    def available_guests(self):
+        # Always put the accepted guest first. Prefer the official title for
+        # councillors who were pinned or invited directly.
+        seen = {self.player_id}
+        result = []
+        if "visitor" not in self.here:
+            return result
+        for key in ("visitor", *COUNCIL, *GUESTS[1:]):
+            if key not in self.here or key not in self.people:
+                continue
+            cid = self.people[key]["id"]
+            if cid not in seen:
+                seen.add(cid)
+                result.append(
+                    next(r for r in ALL_ROLES if r in self.people and self.people[r]["id"] == cid)
+                )
+        return result
+
     def accepts_request(self):
         codes = {"redress": 1, "muster": 2, "pact": 3, "tribute": 6, "reeves": 4, "survey": 5}
         return bool(self.petitioner and self.request == (self.petitioner_id, codes.get(self.business)))
@@ -104,6 +130,12 @@ class Court:
         }
 
     def members(self, room):
+        if room == "meeting":
+            return [
+                r
+                for i, r in enumerate(self.available_guests())
+                if i == 0 or self.people[r]["id"] in self.invited
+            ]
         if room != "council":
             return [room] if room in self.people else []
         seen = set()
@@ -115,7 +147,25 @@ class Court:
         return members
 
     def add(self, kind, values):
-        if kind == "LEVER":
+        if (
+            kind == "CROWN"
+            and len(values) == 2
+            and values[0] in ("ruler", "liege")
+            and values[1] in ("1", "2", "3", "4")
+        ):
+            self.crown[values[0]] = int(values[1])
+        elif kind == "MAGNATE" and len(values) == 2 and len(self.magnates) < 3:
+            self.magnates[token(values[0])] = values[1]
+        elif kind == "HERE" and len(values) == 1 and values[0] in self.people:
+            self.here.add(values[0])
+        elif (
+            kind == "POST"
+            and len(values) == 2
+            and values[0] in self.people
+            and values[1] in ("1", "3", "7", "18")
+        ):
+            self.routes[values[0]] = int(values[1])
+        elif kind == "LEVER":
             role, fact = values
             if role in self.people and fact in LEVERAGE:
                 self.leverage.setdefault(role, set()).add(fact)
@@ -125,7 +175,7 @@ class Court:
                 self.contacts[slot] = (token(cid), name)
         elif kind == "PERSON":
             role, cid, name, opinion, gold, troops, greed, boldness, honor = values
-            if role in ROLES:
+            if role in ALL_ROLES:
                 self.people[role] = {
                     "id": token(cid),
                     "name": name,
@@ -336,6 +386,7 @@ class Feed:
                         self.draft = None
                         self.error = ""
                     elif kind in (
+                        "MAIL",
                         "STAKE",
                         "RULING",
                         "SIGNED",
@@ -457,7 +508,9 @@ def preview_vote(profile, court, sequence, votes):
     write_run(profile / "run/envoy_inbox.txt", script)
 
 
-def send_reactions(profile, court, sequence, changes, outcomes=None, votes=None, require_council=False):
+def send_reactions(
+    profile, court, sequence, changes, outcomes=None, votes=None, require_council=False, meeting=False
+):
     # Only enum literals and bounded numbers enter script. A repeat poll or
     # double click cannot apply a signed letter twice, even before log flush.
     seq = token(str(sequence))
@@ -465,7 +518,7 @@ def send_reactions(profile, court, sequence, changes, outcomes=None, votes=None,
     for role, delta in changes.items():
         if (
             role not in court.people
-            or role not in ROLES
+            or role not in ALL_ROLES
             or type(delta) is not int
             or delta not in (-2, -1, 1, 2)
         ):
@@ -484,9 +537,21 @@ def send_reactions(profile, court, sequence, changes, outcomes=None, votes=None,
         }}""")
     if not updates:
         raise ValueError("Empty letter")
-    script = f"""if = {{
+    attendance = ""
+    if meeting:
+        present = court.members("meeting")
+        if set(changes) != set(present):
+            raise ValueError("The meeting changed.")
+        attendance = f"""is_available_adult = yes exists = var:envoy_meeting_guest
+            var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
+            f"exists = var:envoy_{r} var:envoy_{r} = {{ {'envoy_willing_listener' if i else 'envoy_present_guest'} = yes }}"
+            for i, r in enumerate(present)
+        )
+    script = f"""{"save_scope_as = envoy_host" if meeting else ""}
+if = {{
     limit = {{
         {guard(court)}
+        {attendance}
         {"envoy_same_council = yes" if votes or require_council else ""}
         trigger_if = {{ limit = {{ has_variable = envoy_last_letter }} var:envoy_last_letter < {seq} }}
     }}

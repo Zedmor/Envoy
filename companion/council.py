@@ -1,12 +1,23 @@
 """Text-only audiences using the selected dialogue engine."""
 
 import json
+import re
 import sqlite3
+from contextlib import closing
 
 from annotations import directory
 from bridge import COUNCIL, RULERS, TERMS
 from confidences import confidence
-from politics import SPECIAL, assess, blocs, disposition, dossier, interest, proposition
+from politics import (
+    SPECIAL,
+    assess,
+    blocs,
+    disposition,
+    dossier,
+    interest,
+    proposition,
+    war_interests,
+)
 from stream import Preview
 
 SYSTEM = """Play a scene in a living medieval court, in the specified game language, even if
@@ -22,6 +33,9 @@ Keep translated speech in the language requested, including titles. Never put an
 On a scheduled petition address the reported matter first. Do not invent an incident that caused a grievance.
 Where the terms fix a price, use that price even in opening demands. A truce binds only the named rulers.
 Older memories are recollections, never proof of the present situation or of an enduring obligation.
+An offer is a proposal only. It still needs a council vote and the ruler's seal.
+When proposing terms, say what you will personally undertake, at what cost and whose interests are at risk.
+Do not keep selling an unrelated proposal when the ruler wants advice or a personal conversation.
 An entry marked advice records the council's recommendations. It does not reveal which reply
 the ruler actually chose or whether anything happened afterwards.
 Only a ruling records an actual reply. Remember whose counsel carried the day and who was
@@ -235,6 +249,7 @@ def audience(
     sounding=None,
     inquiry=None,
     disclose=False,
+    letter=False,
 ):
     if invoke is None:
         invoke = Preview(c, room)
@@ -242,6 +257,11 @@ def audience(
     if not members:
         raise ValueError("No one is present. Appoint a councillor first.")
     eligible = {r: TERMS[c.terms[r]] for r in members if r in c.terms}
+    if room == "meeting":
+        if any((inquiry, motion, lobby, case, sounding, disclose)):
+            raise ValueError("Separate the meeting from confidential enquiries and formal votes.")
+        # Let a present councillor sponsor a motion, without making guests voters.
+        eligible = {r: term for r, term in eligible.items() if r in COUNCIL}
     if inquiry:
         if room == "council" or any((motion, petition, case, lobby, sounding)):
             raise ValueError("A confidential enquiry needs one private listener.")
@@ -303,7 +323,10 @@ def audience(
         people[r].update(disposition=disposition(c, r), interest=interest(p), response=outcomes[r])
         if room == "council":
             people[r]["aligned_with"] = [ally for g in groups if r in g for ally in g if r != ally]
-        if p["id"] in plans:
+        if room == "meeting":
+            for field in ("opinions_of_colleagues", "common_cause", "gold", "troops", "memory"):
+                people[r].pop(field, None)
+        elif p["id"] in plans:
             people[r]["private_policy"] = plans[p["id"]]
     situation = {"ruler": c.player, "background": c.identity, "date": c.date, "at_war": c.war}
     decrees = {
@@ -311,7 +334,8 @@ def audience(
         for r in members
         if c.people[r].get("public_programme") in DECREES
     }
-    if room == "council" or room in COUNCIL:
+    enquiries = getattr(invoke, "tools", None)
+    if (room == "council" or room in COUNCIL) and not enquiries:
         if c.programme in DECREES:
             decrees[c.player] = DECREES[c.programme]
         for r in RULERS:
@@ -346,7 +370,7 @@ def audience(
                 if r in c.people
             },
         )
-    if room == "council" and c.programme:
+    if room == "council" and c.programme and not enquiries:
         record = next(
             (
                 entry
@@ -367,12 +391,28 @@ def audience(
         meeting=room,
         approach=manner,
         available_offers_by_maker=eligible,
-        recent_history=history,
+        recent_history=history[-3:] if enquiries else history,
         petition=petition,
         **(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if letter:
+        data["correspondence"] = (
+            "A courier has delivered a letter. Write a brief reply from your own court. No stage directions, "
+            "shared room or instant conversation. Consider the travel time. A return journey still lies ahead."
+        )
+        data["days_each_way"] = c.routes.get(room)
+    if enquiries:
+        from research import GUIDANCE
+
+        data["lookup_rules"] = GUIDANCE
+    if room == "meeting":
+        data["meeting_instructions"] = (
+            "Face to face with exactly these guests. Everyone listed hears everything. In a group, let two or three relevant voices exchange short replies. "
+            "Answer one another. If the ruler addresses one person, give them the floor. If asked for all opinions, let all speak. "
+            "Never claim to have voted, sent an order or agreed on anyone else's behalf. Do not invent a setting or location."
+        )
     if inquiry:
         data["in_confidence_about"] = brief
         data["instructions_for_confidant"] = (
@@ -441,6 +481,7 @@ def audience(
             "committed_votes": required,
         }
         if motion == "war":
+            data["motion"]["interests"] = war_interests(c)
             data["motion"]["cause_shown_in_game"] = c.cause or "unknown"
             data["motion"]["enemy"] = {k: v for k, v in c.enemy.items() if k != "id"}
         elif motion not in SPECIAL and motion not in members:
@@ -476,7 +517,16 @@ def audience(
         result["appeal"] = lobby["measure"]
     else:
         answer = invoke(
-            SYSTEM + "\n" + json.dumps(data, ensure_ascii=False), schema(members, eligible, petition)
+            (
+                SYSTEM.replace(
+                    "Never use tools, search", "Use only the supplied court enquiries. Never search"
+                )
+                if getattr(invoke, "tools", None)
+                else SYSTEM
+            )
+            + "\n"
+            + json.dumps(data, ensure_ascii=False),
+            schema(members, eligible, petition),
         )
         result = validate(answer, members, eligible, petition)
     if inquiry:
@@ -490,7 +540,8 @@ class Chronicle:
     """Store audiences by campaign and character identity, including who heard each one."""
 
     def __init__(self, profile):
-        self.db = sqlite3.connect(profile / "audiences.sqlite3")
+        self.path = profile / "audiences.sqlite3"
+        self.db = sqlite3.connect(self.path)
         self.db.execute("""CREATE TABLE IF NOT EXISTS turns (
            seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, channel TEXT,
            day TEXT, present TEXT, entry TEXT)""")
@@ -498,6 +549,11 @@ class Chronicle:
 
     @staticmethod
     def channel(c, room):
+        if room == "meeting":
+            ids = sorted(c.people[r]["id"] for r in c.members(room))
+            if not ids:
+                raise ValueError("No guest present.")
+            return str(ids[0]) if len(ids) == 1 else "meeting_" + "_".join(map(str, ids))
         return "council" if room == "council" else str(c.people[room]["id"])
 
     def record(self, c, room, entry):
@@ -526,6 +582,52 @@ class Chronicle:
             )
         ]
 
+    def recall(self, c, room, about=""):
+        """Look up witnessed speech on demand, on the model worker's own read-only connection."""
+        channel = self.channel(c, room)
+        other = "council" if channel.isdecimal() else channel
+        who = {c.people[r]["id"] for r in c.members(room)}
+        if not who:
+            return []
+        words = {w for w in re.findall(r"\w+", about.casefold()) if len(w) > 2}
+        found = []
+        with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            for key, day, present, raw in db.execute(
+                """SELECT channel, day, present, entry FROM turns WHERE campaign=? AND player=?
+                AND channel IN (?,?) ORDER BY seq DESC LIMIT 500""",
+                (c.campaign, c.player_id, channel, other),
+            ):
+                if not who.issubset(json.loads(present)):
+                    continue
+                entry = json.loads(raw)
+                memory = {
+                    k: entry[k]
+                    for k in (
+                        "sealed",
+                        "partner",
+                        "commitment",
+                        "appeal",
+                        "ruling",
+                        "measure",
+                        "offer",
+                        "approach",
+                    )
+                    if k in entry
+                }
+                important = any(k in memory for k in ("sealed", "commitment", "ruling", "offer"))
+                memory.update(
+                    date=day,
+                    public=key == "council",
+                    ruler=entry.get("ruler", "")[:320],
+                    voices=[(v["name"], v["speech"][:220]) for v in entry.get("voices", [])[:8]],
+                )
+                text = str(memory).casefold()
+                hits = sum(w in text for w in words)
+                if hits or not words:
+                    found.append((hits, important, memory))
+        found.sort(key=lambda row: row[:2], reverse=True)
+        return [m for _, _, m in found[:4]]
+
     def reaction(self, c, sequence, role, change):
         # These receipts belong only to the player-facing record.
         with self.db:
@@ -545,7 +647,9 @@ class Chronicle:
         channel = self.channel(c, room)
         # In private someone may recall council sessions they attended. In public
         # exclude private correspondence and sessions unknown to new members.
-        channels = (channel, "council") if prompt else (channel, channel)
+        channels = (
+            (channel, "council") if prompt and not channel.startswith("meeting_") else (channel, channel)
+        )
         rows = self.db.execute(
             """SELECT channel,day,present,entry FROM turns WHERE campaign=?
             AND player=? AND channel IN (?,?) ORDER BY seq DESC LIMIT 80""",
@@ -560,7 +664,17 @@ class Chronicle:
             if prompt:
                 stored.pop("_roster", None)
                 stored.pop("_receipts", None)
-            history.append(dict(date=day, meeting="council" if key == "council" else "private", **stored))
+            history.append(
+                dict(
+                    date=day,
+                    meeting="council"
+                    if key == "council"
+                    else "meeting"
+                    if key.startswith("meeting_")
+                    else "private",
+                    **stored,
+                )
+            )
             if prompt and len(history) >= 10:
                 # Reach beyond the recent conversation only for witnessed decisions,
                 # threats and promises. Never put a private pledge in the public transcript.
@@ -580,7 +694,11 @@ class Chronicle:
                         older.append(
                             dict(
                                 date=day,
-                                meeting="council" if key == "council" else "private",
+                                meeting="council"
+                                if key == "council"
+                                else "meeting"
+                                if key.startswith("meeting_")
+                                else "private",
                                 recollection=True,
                                 **event,
                             )
@@ -593,8 +711,14 @@ class Chronicle:
 
 
 def exchange(c, message, answer):
+    maker = answer.get("offer", "none")
     return {
         "ruler": message,
+        **(
+            {"offer": {"maker": c.people[maker]["name"], "terms": c.terms[maker]}}
+            if maker in c.terms and "votes" not in answer
+            else {}
+        ),
         **({"confidence": answer["confidence"]} if "confidence" in answer else {}),
         "approach": answer.get("approach", "speak"),
         **(

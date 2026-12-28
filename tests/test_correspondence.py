@@ -1,0 +1,435 @@
+"""Exercise the actual chat, mail queue, memory, briefing and ballot controllers offline."""
+
+import copy
+import json
+import sys
+import tempfile
+import threading
+import tkinter as tk
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "companion"))
+
+from bridge import Feed, send_reactions
+from council import audience
+from courier import Post, script
+from features import configure_stories
+from native import NativeCouncil, Panel
+from politics import war_interests
+from research import Enquiries, build, parse, permitted, report
+from stream import Preview
+
+from lab.example_court import example, war_court
+
+
+def meeting():
+    c = example()
+    c.reason = "meeting"
+    c.people["visitor"] = dict(c.people["spouse"])
+    c.people["pin1"] = dict(c.people["peer"])
+    c.here = {"visitor", "pin1", "steward", "spouse", "marshal"}
+    c.routes = dict.fromkeys(c.people, 3)
+    return c
+
+
+def words(*roles, offer="none"):
+    return {
+        "lines": [{"role": r, "speech": "Words of " + r} for r in roles],
+        "reactions": dict.fromkeys(roles, 1),
+        "offer": offer,
+    }
+
+
+class Conversations(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.profile = Path(tmp.name)
+        (self.profile / "mod/living/gui").mkdir(parents=True)
+        (self.profile / "pdx_settings.txt").write_text("l_english")
+        (self.profile / "run").mkdir()
+        self.a = NativeCouncil(tk.Tcl(), self.profile)
+        self.addCleanup(self.a.close)
+        self.c = meeting()
+        self.a.receive("COURT", self.c)
+        self.model = self.enterContext(patch("stream.Preview.__call__"))
+        self.a.poll()
+
+    def settle(self):
+        self.a.task[0].result(timeout=3)
+        self.a.poll()
+        self.assertIsNone(self.a.task)
+        err = self.profile / "native-error.log"
+        if err.exists():
+            self.fail(err.read_text())
+
+    def test_admission_and_individual_drafts(self):
+        a, c = self.a, self.c
+        self.assertEqual(a.room, "meeting")
+        self.assertEqual(c.available_guests(), ["spouse", "steward", "marshal", "peer"])
+        self.assertEqual(c.members("meeting"), ["spouse"])
+        a.input.insert("1.0", "Only for Matilda")
+        owner = a.writer()
+        a.dispatch("join_spymaster", "")
+        a.dispatch("join_spouse", "")
+        self.assertEqual(a.writer(), owner)
+        a.dispatch("join_marshal", "")
+        self.assertNotEqual(a.writer(), owner)
+        self.assertEqual(a.input.text, "")
+        self.assertEqual(c.members("meeting"), ["spouse", "marshal"])
+        a.dispatch("join_marshal", "")
+        self.assertEqual(a.input.text, "Only for Matilda")
+        a.dispatch("join_peer", "")
+        self.assertEqual(c.members("meeting"), ["spouse", "peer"])
+        self.assertEqual(a.input.text, "")
+        for ru in (True, False):
+            a.ru = ru
+            panel = Panel(a)
+            text = panel.build()
+            self.assertIn("join_peer", panel.actions.values())
+            self.assertNotIn("join_spymaster", panel.actions.values())
+            self.assertNotIn("Only for Matilda", text)
+            self.assertEqual(text.count("{"), text.count("}"))
+        new = copy.deepcopy(c)
+        new.reason = "sync"
+        new.here.clear()
+        new.ticket += 1
+        a.receive("COURT", new)
+        self.assertEqual(a.room, "council")
+        self.assertNotIn("room_meeting", Panel(a).build())
+        self.assertEqual(a.input.text, "")
+
+    def test_sponsor_to_ballot_no_transcript_no_automatic_payment(self):
+        a, c = self.a, self.c
+        self.model.return_value = words("spouse", "steward", offer="steward")
+        a.dispatch("join_steward", "")
+        a.dispatch("speak", "Keep this secret")
+        self.settle()
+        self.assertEqual(a.offer, ("meeting", "steward"))
+        inbox = self.profile / "run/envoy_inbox.txt"
+        self.assertIn("envoy_willing_listener", inbox.read_text())
+        seq = str(a.pending[0])
+        for r in c.members("meeting"):
+            a.receive("REACTION", [seq, r, "1", "6"])
+        a.poll()
+        self.assertIn("submit", a.actions.values())
+        a.dispatch("submit", "")
+        self.assertEqual((a.room, a.motion), ("council", "steward"))
+        members = c.members("council")
+        self.model.return_value = {
+            "ballots": {r: {"vote": "aye", "reason": "A fair price."} for r in members},
+            "reactions": dict.fromkeys(members, 0),
+        }
+        a.dispatch("vote", "")
+        self.settle()
+        self.assertNotIn("Keep this secret", self.model.call_args.args[0])
+        self.assertEqual(a.ballot["measure"], "survey")
+        self.assertNotIn("envoy_sign =", inbox.read_text())
+        a.dispatch("prepare", "")
+        self.assertNotIn("envoy_sign =", inbox.read_text())
+        a.dispatch("confirm", "")
+        self.assertIn("envoy_sign =", inbox.read_text())
+
+    def test_no_guest_vote_no_unheard_offer(self):
+        c = self.c
+        c.invited.add(c.people["steward"]["id"])
+        with self.assertRaises(ValueError):
+            audience(c, "meeting", "Question", [], {}, motion="war")
+        with self.assertRaises(ValueError):
+            audience(
+                c, "meeting", "Question", [], {}, invoke=lambda *_: words("spouse", "steward", offer="peer")
+            )
+        with self.assertRaises(ValueError):
+            send_reactions(self.profile, c, 15, {"spouse": 1}, meeting=True)
+        self.model.return_value = words("spouse", "steward", offer="steward")
+        self.a.dispatch("speak", "our proposal")
+        self.settle()
+        self.a.pending = None
+        self.a.dispatch("join_steward", "")
+        self.a.dispatch("submit", "")
+        self.assertIsNone(self.a.offer)
+        self.assertIsNone(self.a.motion)
+
+    def test_recall_by_witness_and_subject(self):
+        a, c = self.a, self.c
+        a.db.record(
+            c, "spouse", {"ruler": "orchard personal", "commitment": "aye", "_receipts": {"spouse": 1}}
+        )
+        c.invited.add(c.people["steward"]["id"])
+        a.db.record(c, "meeting", {"ruler": "orchard shared", "sealed": "survey"})
+        a.db.record(c, "council", {"ruler": "orchard public"})
+        for _ in range(100):
+            a.db.record(c, "meeting", {"ruler": "something else"})
+        self.assertNotIn("orchard", str(a.db.history(c, "meeting", True)))
+        preview = a.inference(c, "meeting")
+        heard = a.executor.submit(
+            preview.tools.call, "court_remember", {"speaker": "steward", "about": "orchard"}
+        ).result(timeout=3)
+        self.assertIn("orchard shared", str(heard))
+        self.assertNotIn("personal", str(heard))
+        self.assertNotIn("orchard public", str(heard))
+        private = str(a.db.recall(c, "spouse", "orchard"))
+        self.assertIn("personal", private)
+        self.assertIn("orchard public", private)
+        self.assertNotIn("_receipts", private)
+        self.assertNotIn("_roster", private)
+        c.people["spouse"]["id"] += 500
+        self.assertEqual(a.db.recall(c, "spouse"), [])
+        c.campaign += 1
+        self.assertEqual(a.db.recall(c, "steward"), [])
+
+    def test_war_brief_does_not_duplicate_voters_or_authority(self):
+        c = war_court()
+        c.add("CROWN", ["ruler", "1"])
+        c.add("CROWN", ["liege", "4"])
+        c.add("CROWN", ["ruler", "5"])
+        for role in ("marshal", "peer"):
+            c.add("MAGNATE", [str(c.people[role]["id"]), c.people[role]["name"]])
+        facts = war_interests(c)
+        self.assertIn("weak", facts["ruler_authority"])
+        self.assertIn("external", facts["liege_authority"])
+        self.assertEqual([p["council_seat"] for p in facts["powerful_direct_vassals"]], ["marshal", None])
+        seats = c.members("council")
+        self.model.return_value = {
+            "ballots": {r: {"vote": "aye", "reason": "Agreed."} for r in seats},
+            "reactions": dict.fromkeys(seats, 0),
+        }
+        self.a.receive("COURT", c)
+        self.a.poll()
+        self.settle()
+        self.assertEqual(set(self.a.ballot["votes"]), set(seats))
+        self.assertIn("Powerful vassals", Panel(self.a).build())
+        prompt = json.loads(self.model.call_args.args[0].splitlines()[-1])
+        self.assertEqual(prompt["motion"]["interests"], facts)
+        self.assertNotIn("1001", str(facts))
+        c.crown.clear()
+        self.assertIn("custom", war_interests(c)["ruler_authority"])
+
+    def test_launcher_story_flag(self):
+        dest = self.profile / "mod/living/common/scripted_triggers/envoy_features.txt"
+        dest.parent.mkdir(parents=True)
+        configure_stories(self.profile, True)
+        self.assertIn("always = yes", dest.read_text())
+        configure_stories(self.profile)
+        self.assertEqual(
+            dest.read_text(encoding="utf-8-sig"),
+            (ROOT / "living/common/scripted_triggers/envoy_features.txt").read_text(encoding="utf-8-sig"),
+        )
+        self.assertFalse(dest.with_suffix(".new").exists())
+        self.assertIn("envoy_settle_oath", (ROOT / "living/common/on_action/envoy_court.txt").read_text())
+
+    def test_enquiry_scope_and_parsing(self):
+        c = self.c
+        self.assertTrue(permitted(c, "meeting", "spouse", "family"))
+        self.assertTrue(permitted(c, "meeting", "spouse", "tutors"))
+        c.invited.add(c.people["steward"]["id"])
+        preview = self.a.inference(c, "meeting")
+        tools = preview.tools
+        self.assertFalse(permitted(c, "meeting", "spouse", "family"))
+        self.assertFalse(permitted(c, "meeting", "steward", "estates"))
+        self.assertFalse(permitted(c, "peer", "peer", "estates"))
+        self.assertFalse(permitted(c, "council", "marshal", "estates"))
+        self.assertIsNone(tools.call("court_estates", {"speaker": "steward"}))
+        self.assertIsNone(tools.call("court_matches", {"speaker": "peer"}))
+        self.assertIsNone(tools.call("court_matches", {"speaker": "spouse", "source": "secret"}))
+        c.people["steward"]["ties_to_ruler"] = ["rival"]
+        self.assertFalse(permitted(c, "steward", "steward", "estates"))
+        with self.assertRaises(ValueError):
+            build(c, "meeting", "spouse", "family", "000000000000")
+        with self.assertRaises(ValueError):
+            build(c, "peer", "peer", "neighbours", "dangerous")
+        nonce = "000000000001"
+        lines = [
+            "start|101",
+            "speaker|1001",
+            "tutor|Lady Ada|15|20|faith|culture",
+            "tutor|Lady Ada|15|20|faith|culture",
+            "secret|none",
+            "end",
+        ]
+        raw = "\n".join(f"ENVOYREAD|{nonce}|{v}" for v in lines)
+        self.assertIsNone(parse(raw, nonce, 101, 1009))
+        self.assertIsNone(parse(raw[:-3], nonce, 101, 1001))
+        self.assertEqual(len(report(parse(raw, nonce, 101, 1001), "tutors")["records"]), 1)
+        self.assertEqual(report(None, "family"), {"unavailable": True})
+        self.assertEqual(
+            report([["match", "orphan"], ["ruler", "local", "Duke"], ["match", "Alex"]], "matches")[
+                "records"
+            ],
+            [["local", "Duke", "Alex"]],
+        )
+        with patch.object(Enquiries, "query", return_value={"result": 1}) as live:
+            for _ in range(2):
+                self.assertTrue(tools.call("court_matches", {"speaker": "spouse"}))
+            live.assert_called_once()
+            self.assertEqual(preview.activity, "thinking")
+            preview.cancel()
+            self.assertIsNone(tools.call("court_matches", {"speaker": "spouse"}))
+
+    def test_reads_live_answer_only_for_requesting_id(self):
+        c = self.c
+        preview = Preview(c, "spouse")
+        tools = Enquiries(self.profile, c, "spouse", preview)
+        path = self.profile / "logs/debug.log"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("ENVOYREAD|abc|old")
+        scriptfile = self.profile / "run/envoy_research.txt"
+
+        def reply(_):
+            self.assertEqual(preview.activity, "family")
+            cmd = scriptfile.read_text()
+            nonce = cmd.split("ENVOYREAD|")[1].split("|")[0]
+            with path.open("a") as log:
+                for row in ("start|101", "speaker|1005", "child|John|6|he", "end"):
+                    log.write(f"\nENVOYREAD|{nonce}|{row}")
+
+        with patch("research.time.sleep", side_effect=reply):
+            result = tools.call("court_family", {"speaker": "spouse"})
+        self.assertEqual(result["records"], [["child", "John", "6", "he"]])
+        self.assertIn("envoy_idle", scriptfile.read_text())
+        self.model.return_value = words("spouse")
+        preview.tools = tools
+        audience(c, "spouse", "Who can teach?", [], {}, invoke=preview)
+        payload = json.loads(self.model.call_args.args[0].splitlines()[-1])
+        self.assertNotIn("treasury", payload["situation"])
+        self.assertNotIn("intelligence", payload["situation"])
+        self.assertIn("lookup_rules", payload)
+
+    def post(self):
+        a = self.a
+        a.dispatch("room_steward", "")
+        a.dispatch("speak", "Please discuss the accounts")
+        self.model.assert_not_called()
+        return a.post.active(self.c)[0][0]
+
+    def ack(self, seq, phase, who=1000):
+        self.a.receive("MAIL", ["1234", "101", str(seq), phase, str(who), "7 Feb 1100"])
+
+    def test_courier_two_legs_replay_and_confirmed_consequences(self):
+        a, c = self.a, self.c
+        seq = self.post()
+        self.assertEqual(a.post.status(c, "steward")[4], "posting")
+        self.assertIn("Please discuss", str(a.post.pending(c, "steward")))
+        a.dispatch("speak", "duplicate")
+        self.assertEqual(len(a.post.active(c)), 1)
+        self.ack(seq, "reading")
+        self.assertFalse(a.post.jobs)
+        self.ack(seq, "out")
+        a.post.close()
+        a.post = Post(a)
+        a.post.poll()
+        self.model.assert_not_called()
+        self.assertIn("envoy_post_0_wait", a.post.path.read_text())
+        self.ack(seq, "reading")
+        self.model.return_value = words("steward", offer="steward")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.assertEqual(a.post.status(c, "steward")[4], "back")
+        self.assertIn("add_opinion", a.post.path.read_text())
+        self.assertIn("days = 3", a.post.path.read_text())
+        self.assertNotIn("Please discuss", a.post.path.read_text())
+        self.assertNotIn("envoy_sign", a.post.path.read_text())
+        self.assertFalse(a.db.history(c, "steward"))
+        self.assertFalse(a.post.unread(c))
+        self.assertFalse(a.private_offers)
+        self.ack(seq, "delivered")
+        self.ack(seq, "delivered")
+        self.assertEqual(len(a.post.unread(c)), 1)
+        self.assertEqual(len(a.db.history(c, "steward")), 1)
+        self.assertEqual(a.db.history(c, "steward")[0]["_receipts"], {"steward": 1})
+        self.assertEqual(a.private_offers, {"steward": "survey"})
+        self.assertEqual(a.offer, ("steward", "steward"))
+        a.dispatch("room_steward", "")
+        self.assertEqual(a.post.unread(c), [])
+        a.dispatch("submit", "")
+        self.assertEqual(a.motion, "steward")
+        self.model.assert_called_once()
+
+    def test_no_redirection_to_new_steward(self):
+        a, c = self.a, self.c
+        seq = self.post()
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        c.people["steward"]["id"] = 50000
+        self.model.return_value = words("steward", offer="steward")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.ack(seq, "delivered")
+        self.assertFalse(a.private_offers)
+        self.assertEqual(a.post.unread(c)[0][1], 1000)
+        self.assertFalse(a.db.history(c, "steward"))
+        a.reports = "business"
+        view = Panel(a)
+        self.assertIn("Words of steward", view.build())
+        a.dispatch("read_" + str(seq), "")
+        self.assertFalse(a.post.unread(c))
+
+    def test_pending_letters_do_not_block_live_dialogue(self):
+        a = self.a
+        seq = self.post()
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        waiting = threading.Event()
+        release = threading.Event()
+
+        def delayed(*_):
+            waiting.set()
+            release.wait(timeout=5)
+            return words("steward")
+
+        self.model.side_effect = delayed
+        try:
+            a.post.poll()
+            self.assertTrue(waiting.wait(timeout=2))
+            self.assertFalse(a.post.jobs[seq][0].done())
+            self.assertEqual(a.executor.submit(lambda: "ready").result(timeout=2), "ready")
+        finally:
+            release.set()
+            a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.assertFalse(a.post.jobs)
+
+    def test_gui_never_runs_two_console_commands_at_the_same_time(self):
+        for block in (ROOT / "living/gui/envoy.gui").read_text().split("state = {"):
+            self.assertLessEqual(block.count("ExecuteConsoleCommand"), 1)
+
+    def test_failed_route_or_provider_never_applies_opinion(self):
+        a, c = self.a, self.c
+        seq = self.post()
+        self.ack(seq, "out", 4444)
+        self.assertFalse(a.post.active(c))
+        seq = self.post()
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        self.model.side_effect = RuntimeError("No connection")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.assertFalse(a.post.active(c))
+        self.assertNotIn("add_opinion", a.post.path.read_text())
+        self.assertFalse(a.db.history(c, "steward"))
+        for args in [
+            ("unknown", 0, 1, "out"),
+            ("steward", 5, 1, "out"),
+            ("steward", 0, "text", "out"),
+            ("steward", 0, 1, "back", 3),
+        ]:
+            with self.assertRaises(ValueError):
+                script(c, *args)
+
+    def test_new_feed_tokens_and_cancellation(self):
+        path = self.profile / "logs/debug.log"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("ENVOY|MAIL|1|2|3|out|4|today\n")
+        self.assertEqual(list(Feed(self.profile).poll()), [("MAIL", ["1", "2", "3", "out", "4", "today"])])
+        self.post()
+        self.c.campaign = 987654
+        self.a.post.poll()
+        self.assertFalse(self.a.post.active(self.c))
+        self.assertIn("envoy_idle", self.a.post.path.read_text())

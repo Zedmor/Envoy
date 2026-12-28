@@ -1,6 +1,14 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "attend": (
+        "Add or remove a willing local guest. Only those selected hear new messages. A different audience opens its own record and draft. Up to eight listeners.",
+        "Пригласить или исключить гостя. Новые слова услышат только выбранные люди. Для каждого состава сохраняются свои записи и черновик. До восьми слушателей.",
+    ),
+    "room_meeting": (
+        "Return to the current face-to-face conversation.",
+        "Вернуться к текущей личной встрече.",
+    ),
     "business": (
         "Return to offers, outstanding votes, active schemes or recent conversations. Unsealed offers expire on a fresh court report.",
         "Вернитесь к предложениям, голосованиям, схемам и беседам. Незаключённые сделки действуют до обновления сведений о дворе.",

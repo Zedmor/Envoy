@@ -101,6 +101,7 @@ envoy_agenda = {
 envoy_deliver_petition = {
     if = {
         limit = {
+            envoy_stories_enabled = yes
             is_ai = no
             is_landed = yes
             has_variable = envoy_petitioner

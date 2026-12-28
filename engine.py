@@ -146,7 +146,7 @@ def audit_history(log, years):
     return len(courts), purchases
 
 
-def run(timeout=240, graphics=False, cases=(), lane=0, years=0):
+def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, journey=False):
 
     import fcntl
 
@@ -157,16 +157,28 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0):
     )
     name = "engine" if lane == 0 else f"engine-{lane}"
     if years:
-        name = "engine-history"
+        name = "engine-journey" if journey else "engine-history"
     profile = home / "AppData/Local/CK3Envoy" / name
     profile.mkdir(parents=True, exist_ok=True)
     lock = (profile / "engine.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     cases = {name: Path(path).read_text(encoding="utf-8-sig") for name, path in cases}
-    if any(not re.fullmatch(r"[a-z0-9_]+", name) or name in EXPECTED for name in cases):
+    if any(
+        not re.fullmatch(r"[a-z0-9_]+", name) or name in EXPECTED | {"quiet", "mail", "meeting"}
+        for name in cases
+    ):
         raise ValueError("Use a unique lowercase test name.")
     configure(profile, home / "Documents/Paradox Interactive/Crusader Kings III", True)
+    # The legacy matrix exercises petitions and seasonal politics explicitly.
+    from features import configure_stories
+
+    configure_stories(profile, stories)
+    expected = EXPECTED if stories else (EXPECTED - {"redress", "resistance"}) | {"quiet"}
     if years:
+        if journey:
+            from lab.journey import install_journey, verify_journey
+
+            install_journey(profile / "mod/living")
         common = profile / "mod/living/common"
         # Treat the current holder as the player in the isolated observer profile only.
         strategy = profile / "mod/smarter/common"
@@ -212,6 +224,9 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0):
             encoding="utf-8-sig",
         )
     else:
+        from lab.communication import fixture, verify
+
+        cases.update(meeting=(ROOT / "lab/meeting.txt").read_text(), mail=fixture())
         (profile / "mod/living/common/scripted_effects/zz_envoy_matrix.txt").write_text(
             matrix(), encoding="utf-8-sig"
         )
@@ -319,15 +334,18 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0):
                                 f"Campaign check failed {len(courts)} reports, {faults}, {relevant[:8]}"
                             )
                         count, purchases = audit_history(log, years)
+                        if journey:
+                            verify_journey(log)
                         print(
                             f"Reached {courts[-1].date} with {count} reports, {purchases} NPC commissions",
                             flush=True,
                         )
                         return
-                    if relevant or (EXPECTED | set(cases)) - checks or "END" not in records:
+                    if relevant or (expected | set(cases)) - checks or "END" not in records:
                         raise SystemExit(
-                            f"Missing {(EXPECTED | set(cases)) - checks}. Errors {relevant[:6]}"
+                            f"Missing {(expected | set(cases)) - checks}. Errors {relevant[:6]}"
                         )
+                    verify(txt, stories)
                     compare(log)
                     if lane == 2:
                         print(f"Minimum sampled free RAM {min_free:.1f} GiB")
@@ -352,6 +370,16 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, terminate)
     parser = argparse.ArgumentParser()
     parser.add_argument("--windowed", action="store_true")
+    parser.add_argument(
+        "--journey",
+        action="store_true",
+        help="Watch one guest and one courier travel on CK3's clock in a separate year-long test",
+    )
+    parser.add_argument(
+        "--no-stories",
+        action="store_true",
+        help="Check the default play profile without Envoy petitions or seasonal stories",
+    )
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument(
         "--case",
@@ -372,12 +400,23 @@ if __name__ == "__main__":
         "--years", type=int, default=0, help="Run a separate long campaign for this many game years"
     )
     args = parser.parse_args()
+    if args.journey:
+        if args.years:
+            parser.error("--journey runs its own one-year campaign")
+        args.years, args.no_stories = 1, True
     if args.years and (not 1 <= args.years <= 300 or args.jobs != 1 or args.windowed or args.case):
         parser.error("--years needs one headless campaign without synthetic cases")
     if len({k for k, v in args.case}) != len(args.case):
         parser.error("Duplicate case name")
     if args.jobs == 1:
-        run(args.timeout, args.windowed, args.case, years=args.years)
+        run(
+            args.timeout,
+            args.windowed,
+            args.case,
+            years=args.years,
+            stories=not args.no_stories,
+            journey=args.journey,
+        )
     else:
         if args.windowed:
             parser.error("Parallel runs use headless mode")
@@ -387,7 +426,10 @@ if __name__ == "__main__":
         print(f"Starting with {free:.1f} GiB free.")
         start = time.monotonic()
         with ThreadPoolExecutor(max_workers=2) as pool:
-            jobs = [pool.submit(run, args.timeout, False, args.case[i::2], i + 1) for i in range(2)]
+            jobs = [
+                pool.submit(run, args.timeout, False, args.case[i::2], i + 1, stories=not args.no_stories)
+                for i in range(2)
+            ]
             for job in jobs:
                 job.result()
         print(f"Both workers finished in {time.monotonic() - start:.1f}s including cleanup.")

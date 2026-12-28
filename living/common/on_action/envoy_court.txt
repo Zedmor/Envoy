@@ -13,8 +13,12 @@ envoy_arrival = {
 envoy_update = {
     trigger = { is_ai = no is_landed = yes }
     effect = {
-        envoy_govern_neighbours = yes
-        envoy_seasonal_politics = yes
+        if = {
+            limit = { envoy_stories_enabled = yes }
+            envoy_govern_neighbours = yes
+            envoy_seasonal_politics = yes
+        }
+        else = { envoy_settle_oath = yes }
         envoy_snapshot = { REASON = season }
         envoy_deliver_petition = yes
     }

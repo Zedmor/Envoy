@@ -4,7 +4,7 @@
 
 The game owns the court, money, relationships and decisions. A hidden Windows Python process turns selected game reports into dialogue and renders the reply inside CK3. The selected engine runs through Codex in WSL or the Anthropic Messages API from Windows. The player only interacts with CK3.
 
-## Follow one letter through the system
+## Follow an event through the system
 
 ```mermaid
 sequenceDiagram
@@ -57,6 +57,28 @@ For a consulted event, the native handler checks that the selected option remain
 
 Offensive war uses a different route. The declaration window checks the defender and the selected cause before it enables CK3's own send action. An accepted mandate gives the player an opportunity to declare. The [war rules](PLAY.md#declaring-war) describe which wars are outside the gate.
 
+## Meetings, letters and information
+
+[Character interactions](../living/common/character_interactions/envoy_audience.txt) distinguish an invitation from a letter. CK3 scores the invitation and handles travel. A hidden arrival callback checks the host and the original visitor. [Attendance](../living/common/scripted_effects/envoy_meetings.txt) is computed from the invited person, councillors and up to five other pinned candidates. Characters may appear under several offices. Identity determines whether someone has already been counted.
+
+The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well. Formal votes check the full sitting council. The war briefing reads local and liege Crown Authority separately, and lists up to three powerful direct vassals. Its advice cannot change legal restrictions or add voters.
+
+[Courier delivery](../companion/courier.py) stores pending text and answers in a local SQLite queue. CK3 owns the recipient reference and travel timers. A letter carries a sequence number scoped to the current campaign and sender. The game binds the addressee on dispatch. Later stages use that saved character even if the office changes hands. A failed identity check cannot pass a proposal to the successor.
+
+| Stage | Trigger and effect |
+| --- | --- |
+| Sealed | Bind one of four courier slots to a valid current recipient and start the outward timer. |
+| On the road | Wait 1, 3, 7 or 18 game days according to distance at dispatch. |
+| Delivered to recipient | Start a model turn. No dialogue is visible to the sender yet. |
+| Reply on its way | Apply the bounded reaction once. Start the return timer. |
+| Delivered to sender | Show a native notification. Append the exchange and mark the reply unread in one local transaction. Repeated acknowledgements have no further effect. |
+
+[Enquiries](../companion/research.py) are available to Codex in ordinary conversations. A turn receives a fixed list of allowed speakers for each lookup. The controller checks the requested topic and speaker again. It can look up the speaker's children, tutors, possible matches, nearby rulers, accounts or witnessed words. CK3 queries use fixed script templates, a fresh request identifier, player and speaker checks and a bounded wait. No model-supplied text is interpolated into a command. Competence, loyalties and personality still shape the character’s interpretation. Some questions will have no answer.
+
+Live dialogue sends up to three recent entries with the enquiries enabled. The recall tool searches at most 500 rows and returns at most four matching memories. It filters by campaign, ruler and recorded witnesses. Group chat never receives a private transcript. A private correspondent may remember sittings of the full council they attended. All group speakers share one generation, so restricted household lookups are unavailable to mixed groups. The other providers use the existing snapshot and history path. They do not have these dynamic tools.
+
+[Launcher options](../companion/features.py) write a fixed yes/no scripted trigger before the game starts. With stories off, agenda generation, custom petitions, seasonal opposition and neighbouring commissions are inactive. Honouring a sworn oath, war consequences and player-initiated actions are independent of this flag. Existing saves keep effects that have already occurred.
+
 ## Correspondence and privacy
 
 The installer adds a letter action to the installed character sheet. The scripted GUI checks that the sender is a landed player and the recipient is a living AI character. CK3 remembers up to three recent addressees. The council, other ruler contacts and current guest all resolve to stable character IDs, so a change of office cannot hand a private conversation to the new officeholder.
@@ -78,7 +100,7 @@ The play and visual lab launchers use `-filewatcher` with debug mode off. On CK3
 - CK3 emits tagged records to the profile's `logs/debug.log`. The reader waits for a complete message, including multiline speech. Replaying old entries reconstructs context without automatically repeating old requests.
 - The controller checks for changes about every half-second. One worker handles generation. The preview exposes the latest valid fragment for the current speaker. Ballots, opinion changes and deals wait for the whole response to pass validation.
 - Native panels are generated under `mod/living/gui`. Text is escaped, wrapped or shortened with a tooltip. Temporary files are replaced atomically so CK3 sees complete panels. The open, idle chamber checks for changed campaign facts roughly every five seconds.
-- The HUD checks `run/envoy_inbox.txt` roughly every six seconds. A preview ballot can update the displayed votes. Only explicit confirmation can send an agreement for ratification. If a receipt takes longer than 25 seconds, the controller requests a fresh report. It does not repeat the payment.
+- The HUD checks `run/envoy_inbox.txt`, `run/envoy_post.txt` and `run/envoy_research.txt` in separate frames on a four-second cycle. CK3 can drop commands started together. A dedicated mail worker keeps generated letters from blocking a live discussion. Both workers share one lock for the game enquiry file. A preview ballot can update the displayed votes. Only explicit confirmation can send an agreement for ratification. If a receipt takes longer than 25 seconds, the controller requests a fresh report. It does not repeat the payment.
 - CK3 checks eligibility again when an agreement is applied. A changed petitioner, expired offer, missing sponsor or changed audience can invalidate old terms. Official game effects and the recorded terms take precedence over any generated explanation.
 
 ## Privacy and boundaries
@@ -89,7 +111,7 @@ The play and visual lab launchers use `-filewatcher` with debug mode off. On CK3
 
 **Where it stays.** The profile contains plain-text dialogue in `audiences.sqlite3`, debug logs and generated panel files. Keep the entire profile private. The launcher clears live panels at startup and the controller clears them on a normal exit. SQLite history lives outside a CK3 save, so loading an earlier save of the same campaign can preserve later dialogue. Back up both together. A different player character gets a separate history.
 
-**Codex by default.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
+**Codex by default.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. Only Envoy's bounded enquiries are registered for ordinary conversation. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
 
 **Personal Claude Code installation.** [claude_code.py](../companion/claude_code.py) runs the player's own executable in Ubuntu. Before CK3 starts and before each turn, it checks the CLI's [sign-in status](https://code.claude.com/docs/en/cli-reference). Only the status code crosses back to Windows. The plan launcher stops on a missing login, a different authentication method or a conflicting provider setting. Envoy never opens token files, signs anyone in or hosts requests.
 
@@ -99,6 +121,6 @@ The Windows controller waits for the Ubuntu helper to confirm the check before w
 
 [claude_api.py](../companion/claude_api.py) sends the selected context over HTTPS directly to the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with a fixed model, no tools and the same structured reply fields. It removes the unsupported array upper bound from the [wire schema](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules) and retains the local speech count check. Only text deltas enter the preview. A reply requires the expected model, a complete stream, a normal end of turn and the expected field structure. The same political validation and CK3 guards apply to both providers.
 
-**Changing engines.** Exit the game and choose a different launcher. There is no automatic fallback or cross-provider retry. All three launchers use the same chronicle. A new provider can therefore receive earlier relevant exchanges that the current participants witnessed. A separate campaign has a separate history.
+**Changing engines.** Exit the game and choose a different launcher. There is no automatic fallback or cross-provider retry. The launchers share the same chronicle. A new provider can therefore receive earlier relevant exchanges that the current participants witnessed. A separate campaign has a separate history.
 
 **What the model can decide.** The model writes character speech and constrained votes, reactions and offers. Ruler and listener traits, office, culture, date, known facts, commitments and political rules shape each response. Period dialogue is an interpretation and can include mistakes. Generated prose never becomes executable script. Only known actions and checked values can enter generated effects. The HUD can run local scripts with debug mode off. Treat the checkout and profile as trusted code and avoid untrusted overrides.

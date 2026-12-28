@@ -2,6 +2,10 @@
 # saved by CK3, never a name or an ID supplied by the language model.
 envoy_snapshot = {
     save_scope_as = envoy_player
+    if = {
+        limit = { NOT = { has_variable = envoy_mail_owner } }
+        set_variable = { name = envoy_mail_owner value = this }
+    }
     envoy_roll_call = yes
     set_variable = { name = envoy_fresh days = 1 }
     set_variable = { name = envoy_balance value = gold }
@@ -121,6 +125,7 @@ envoy_snapshot = {
     var:envoy_older ?= {
         if = { limit = { is_alive = yes is_ai = yes } debug_log = "ENVOY|CONTACT|older|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]" }
     }
+    envoy_read_meeting = yes
     save_scope_as = envoy_signer
     if = {
         limit = { has_variable = envoy_ticket }
@@ -135,7 +140,12 @@ envoy_snapshot = {
         envoy_check_term = { ROLE = peer TERM = tribute }
         envoy_check_term = { ROLE = neighbor TERM = tribute }
         envoy_check_term = { ROLE = guest TERM = tribute }
-        envoy_agenda = yes
+        if = { limit = { envoy_stories_enabled = yes } envoy_agenda = yes }
+        else = {
+            if = { limit = { has_variable = envoy_petition_open } remove_variable = envoy_petition_open }
+            if = { limit = { has_variable = envoy_petitioner } remove_variable = envoy_petitioner }
+            if = { limit = { has_variable = envoy_business } remove_variable = envoy_business }
+        }
     }
     if = {
         limit = { exists = scope:envoy_applicant exists = scope:envoy_request_kind }
@@ -207,6 +217,19 @@ envoy_participant = {
     envoy_skills = { ROLE = $ROLE$ }
     envoy_read_politics = { ROLE = $ROLE$ }
     envoy_read_confidences = { ROLE = $ROLE$ }
+    if = {
+        limit = { is_at_same_location = scope:envoy_player }
+        debug_log = "ENVOY|POST| $ROLE$ |1"
+    }
+    else_if = {
+        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 10000 } } }
+        debug_log = "ENVOY|POST| $ROLE$ |3"
+    }
+    else_if = {
+        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 120000 } } }
+        debug_log = "ENVOY|POST| $ROLE$ |7"
+    }
+    else = { debug_log = "ENVOY|POST| $ROLE$ |18" }
     envoy_traits = { ROLE = $ROLE$ }
 }
 

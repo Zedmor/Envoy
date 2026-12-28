@@ -2,6 +2,19 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Meetings and correspondence in 0.10.0
+
+The [meeting screenshots](PLAY.md#meet-in-person-or-write-a-letter) come from a disposable 1066 campaign with debug mode off. The controller used the signed-in Codex account and Astra. A scripted fixture admitted the guest and drove the controller actions. The test did not click through the right-click invitation dialog.
+
+1. The countess requested the tutor list from CK3 and distinguished two courtiers with the same name. In a subsequent letter she recalled the two preferred tutors.
+2. When the steward and priest joined the countess, they debated taxes. CK3 confirmed all three opinions separately. The steward offered the five-gold survey.
+3. Reloading the HUD to correct the polling schedule interrupted the first ballot. The controller discarded that stale result. The repeated vote divided 2 for, 3 against, 1 abstention. An explicit override and signature reduced the treasury to 13 and raised tyranny from 0 to 4 after modifiers.
+4. A letter remained hidden during transit and arrived in the native inbox. The graphical test advanced the two timers manually. A separate [one-year observer test](../lab/journey.py) verified the elapsed time with CK3's simulation running.
+
+The observer dispatched a three-day letter on 29 September 1066. The first reading occurred on 2 October. The fixture issued a response on 4 October and received it on 7 October. A travelling guest appeared on 30 October with the same identity as at departure. The fixture starts after invitation acceptance. It does not estimate how often characters will agree.
+
+A separate 1066 French briefing reported Crown Authority 1 and the dukes of Normandy, Champagne and Flanders. A test court verifies that a magnate with an office still casts just one vote and a lord outside the chamber casts none.
+
 ## Streaming with the local CLI
 
 We asked how to raise revenue without ruining the peasants in a Russian CK3 1.21.2 test campaign. The following screenshots show Envoy 0.9.6 at 1440 × 810 with debug mode off. **The service response was simulated.** We tested the installed Claude Code 2.1.267 executable with a disposable configuration and a local test server. We tested the signed-out launcher separately. This exercise cannot establish live account access or response quality.

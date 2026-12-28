@@ -6,13 +6,17 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.9.6 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.10.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
-![A council session with linked character names, troop counts, gold and a text field in the chamber](docs/images/council-letters-ru.png)
+![The countess, steward and priest discuss a survey in the native meeting. The steward can take it to a vote.](docs/images/meeting-ru.png)
 
-**Start with a private letter.** Pause, open **Call council** and choose a name on the left. Type in the chamber. Use **Ask in confidence** to get a second opinion without forwarding the letter. The **Inbox** keeps open terms and unresolved votes together. **Actions & intrigue** opens CK3's own interactions for that person.
+**Try a meeting.** Right-click a character and choose **Request a meeting**. A guest can refuse or need time to travel. Talk privately, or add willing people nearby in the same chat. Ask what they would do about your rents. If a councillor offers a plan, use **To council** to debate the terms.
+
+**Write instead.** Right-click **Write privately** and advance the game. A courier travels both ways. The reply arrives in the **Inbox**.
+
+**Play with CK3’s own events.** The default launcher keeps Envoy’s extra story events off. Use **Envoy Launcher** to opt into seasonal court politics and petitions. Meetings, correspondence, war councils and advice on CK3 events work either way.
 
 [Try a negotiation](docs/PLAY.md#ask-in-confidence) · [See what happened over fifteen gold](docs/PLAYTEST.md#fifteen-gold-for-peace)
 
@@ -30,7 +34,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 | When you take their advice | When you keep overruling them |
 | --- | --- |
-| Trust and respect rise. Grievances ease. | Repeated dissenters can find allies. If they organize and hold together, you can lose prestige and face political opposition. |
+| Trust and respect rise. Grievances ease. | Repeated dissenters can find allies. With Envoy story events enabled, if they organize and hold together, you can lose prestige and face political opposition. |
 
 [![The steward and chaplain in opposition after the count repeatedly dismissed their advice](docs/images/stakes-opposition.png)](docs/PLAYTEST.md)
 
@@ -40,7 +44,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 - **Plan with your council.** Ask about taxes, succession, control or war readiness. Ask a follow-up in your own words. Replies appear inside CK3 as they stream.
 - **Negotiate in private.** Approach a ruler for a truce. Seek a councillor's vote. Discover how a threat changes the next conversation.
-- **Hear petitions.** An ordinary event brings the request to you, with a price, duration and the consequences of refusal.
+- **Hear optional petitions.** An ordinary event brings the request to you, with a price, duration and the consequences of refusal.
 - **Govern against resistance.** Debate an offensive war. A majority gives a mandate. Overruling the council exposes you to tyranny and personal fallout.
 - **Watch neighboring rulers.** Their strategic priorities affect construction, faction behavior and marriage decisions through game scripts.
 

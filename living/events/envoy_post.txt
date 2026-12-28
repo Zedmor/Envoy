@@ -1,0 +1,22 @@
+namespace = envoy_post
+
+# The guest may arrive after a death, a move or a change of ruler.
+envoy_post.1 = {
+    type = character_event
+    hidden = yes
+    immediate = {
+        scope:envoy_host ?= {
+            if = {
+                limit = {
+                    is_alive = yes is_ai = no is_landed = yes is_available_adult = yes
+                    exists = scope:envoy_visitor
+                    scope:envoy_visitor = { envoy_present_guest = yes }
+                }
+                envoy_begin_meeting = yes
+            }
+            else = {
+                send_interface_toast = { type = event_toast_effect_bad title = envoy_missed }
+            }
+        }
+    }
+}

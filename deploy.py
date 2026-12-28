@@ -200,7 +200,7 @@ def configure(profile, source, lab):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.9.6"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.10.0"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
@@ -253,6 +253,8 @@ def configure(profile, source, lab):
             text = re.sub(r'("volume.bus:/"=\{[^}]*?value=)\S+', r"\g<1>0.000000", text)
         settings.write_text(text, encoding="utf-8", newline="\r\n")
     reply = profile / "run/envoy_reply.txt"
+    (profile / "run/envoy_research.txt").write_text("save_scope_as = envoy_idle\n", encoding="utf-8-sig")
+    (profile / "run/envoy_post.txt").write_text("save_scope_as = envoy_idle\n", encoding="utf-8-sig")
     inbox = profile / "run/envoy_inbox.txt"
     for index in range(8):
         (profile / "run" / f"envoy_answer_{index}.txt").write_text(
@@ -263,7 +265,11 @@ def configure(profile, source, lab):
 
 
 def write_launchers(home, pythonw, exe, command):
-    launchers = {"Council only": ["native.py"]}
+    launchers = {
+        "Council only": ["native.py"],
+        "Envoy Launcher": ["background.py", "--launcher", exe, *command],
+        "Play Envoy - Stories": ["background.py", "--stories", exe, *command],
+    }
     for engine, title in LAUNCHERS.items():
         flags = [] if engine == "codex" else ["--engine", engine]
         launchers[title] = ["background.py", *flags, exe, *command]

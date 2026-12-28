@@ -17,14 +17,28 @@ widget = {
     state = {
         name = "listening"
         alpha = 0.995
-        duration = 3
+        duration = 1
         next = "read_letters"
     }
     state = {
         name = "read_letters"
         alpha = 1
         on_start = "[ExecuteConsoleCommand('run envoy_inbox.txt')]"
-        duration = 3
+        duration = 1
+        next = "carry_mail"
+    }
+    state = {
+        name = "carry_mail"
+        alpha = 0.995
+        on_start = "[ExecuteConsoleCommand('run envoy_post.txt')]"
+        duration = 1
+        next = "consult_records"
+    }
+    state = {
+        name = "consult_records"
+        alpha = 1
+        on_start = "[ExecuteConsoleCommand('run envoy_research.txt')]"
+        duration = 1
         next = "listening"
     }
     widget = {

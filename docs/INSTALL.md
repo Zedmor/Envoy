@@ -28,7 +28,7 @@ Pillow lets the installer measure CK3's installed typeface. The panel uses estim
 
 ## Choose your engine
 
-Deployment installs all three play launchers. The choice lasts until you quit CK3. Look under the chamber title or at the top of a hearing to confirm which engine is active. Switching launchers keeps the same local saves and history. **The next request can share relevant earlier exchanges with the newly chosen provider.** Use a separate campaign if you want to keep histories apart.
+Deployment installs a launcher menu and direct shortcuts for all three providers. The choice lasts until you quit CK3. Look under the chamber title or at the top of a hearing to confirm which engine is active. Switching launchers keeps the same local saves and history. **The next request can share relevant earlier exchanges with the newly chosen provider.** Use a separate campaign if you want to keep histories apart.
 
 ### Codex in Ubuntu (default)
 
@@ -88,6 +88,18 @@ python3 deploy.py --start
 ```
 
 Omit `--start` to install without launching. Envoy creates two local mods and loads them in the isolated profile. It reads the installed game and writes its overrides to the profile. No Steam launcher playset is required.
+
+## Choose the events you want
+
+After running the installer, open `%LOCALAPPDATA%\CK3Envoy` in Explorer. **Envoy Launcher.cmd** opens a small English or Russian setup window before CK3 starts. Choose an engine and optionally check **Add Envoy story events**. The default is Codex with stories off. Closing the launcher cancels startup.
+
+| Shortcut | What starts |
+| --- | --- |
+| **Play Envoy.cmd** | Codex with Envoy story events off |
+| **Play Envoy - Stories.cmd** | Codex with petitions, seasonal opposition and neighbouring court commissions enabled |
+| **Play Envoy - Claude Code.cmd** or **Play Envoy - Claude.cmd** | The selected Claude engine with story events off |
+
+The launcher applies this choice to the isolated profile before each start. A direct shortcut restores its own settings. Turning off stories leaves existing opinion changes, agreements and previous campaign effects in place. The council, war vote, character interactions, courier notifications and advice on CK3 events stay available. The Smarter Kingdoms strategy scripts remain loaded.
 
 ## Start your first audience
 

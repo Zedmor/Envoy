@@ -68,6 +68,23 @@ class InstallTests(unittest.TestCase):
         self.enterContext(patch.object(deploy, "GAME", self.game))
         self.enterContext(patch.object(deploy, "windows_path", Path.as_posix))
 
+    def test_launcher_is_opt_in_and_does_not_change_the_regular_shortcut(self):
+        deploy.write_launchers(
+            self.base, "pythonw.exe", "ck3.exe", deploy.game_options(self.profile, False)
+        )
+        regular = (self.base / "Play Envoy.cmd").read_text()
+        menu = (self.base / "Envoy Launcher.cmd").read_text()
+        stories = (self.base / "Play Envoy - Stories.cmd").read_text()
+        self.assertIn("--launcher", menu)
+        self.assertNotIn("--stories", menu)
+        self.assertIn("--stories", stories)
+        self.assertEqual(regular, menu.replace("--launcher ", ""))
+        self.assertEqual(regular, stories.replace("--stories ", ""))
+        for line in (regular, menu, stories):
+            self.assertIn("-filewatcher", line)
+            self.assertNotIn("-debug_mode", line)
+            self.assertNotIn("-nosound", line)
+
     def test_play_uses_live_gui_without_debug_mode_or_lab_overrides(self):
         play = deploy.game_options(self.profile, lab=False)
         self.assertEqual(play, [f"-userdir={self.profile.as_posix()}/", "-filewatcher"])

@@ -11,8 +11,8 @@
 1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for your [chosen dialogue engine](INSTALL.md#choose-your-engine). Leave your normal Steam campaigns in their original profile.
 2. Play a landed ruler and pause the game. Use **Call council** / **Малый совет** at the top of the screen to open or resume the chamber. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
 3. Choose **Full council** / **Общий совет** or a name on the left. To write to another living AI character, use **Find a character** / **Найти персонажа**, inspect their sheet and choose **Send a private message** / **Личное письмо**. The diplomacy menu also offers **Write privately** where available. Formal agreements have their own eligibility rules.
-4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Switching rooms keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
-5. Watch replies arrive in batches. Scroll over the conversation for earlier exchanges and over the left column for more people. Each exchange reads from top to bottom, newest exchange first. The history loads twelve exchanges at a time, up to eighty per room. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
+4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Changing the audience keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
+5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. Scroll over the conversation for earlier exchanges and over the left column for more people. Each exchange reads from top to bottom, newest exchange first. The history loads twelve exchanges at a time, up to eighty per conversation. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
 6. **Reports & accounts** / **Отчёты и казна** opens the political and foreign reports. **Domain and accounts** / **Владения и казна** shows gold, income, troop counts and actual and baseline county control, with comparisons from your last active agreement where available.
 
 ![A split vote with the original conversation below and a separate list of councillors](images/council-vote-ru.png)
@@ -20,6 +20,32 @@
 *Write your own question, for example “If I spend five gold on the watch, which county benefits and how long until our rents recover?”*
 
 Choose **English** or **Russian** in CK3 settings. The chamber, petitions and new replies follow the language CK3 applies, even if you write in the other language. Follow any restart prompt from CK3. Past conversations stay in their original language.
+
+![The full council, private contacts and composer inside CK3](images/council-letters-ru.png)
+
+## Meet in person or write a letter
+
+**Request a meeting** / **Попросить о встрече** appears when you right-click a living AI character. CK3 checks availability, diplomatic range and hostility. Opinion, friendship, rivalry, marriage, shyness, distance and differences in rank can affect the answer. Advance the game for the invitation and any journey. The visitor must reach the host. A missed meeting creates no conversation.
+
+Pause on arrival. Your guest is the first listener. Use **+** on the right to add willing local councillors or pinned guests, and **−** to remove them before speaking. Pin people before the meeting. Envoy lists up to five eligible additional pinned characters and permits eight listeners total. The invitation lasts one game day. Check the names above the composer. Each group has its own history and draft. A one-to-one meeting shares that person's private history. A silent listener can still form an opinion.
+
+Try asking your spouse which tutor would suit a child, or ask the steward why rents are low. In ordinary Codex conversations, the speaker can check family, available tutors, nearby rulers, possible matches, finances or earlier exchanges. A brief status appears during live enquiries. Access depends on who is present. An outsider cannot look up household accounts. A potential match still needs a legal marriage proposal in CK3.
+
+**Write privately** / **Написать лично** sends ordinary correspondence by courier. The inbox shows whether the letter has left, reached its recipient or is on its way back. Local delivery takes one day each way. Longer routes take 3, 7 or 18 days each way, estimated from the distance at dispatch. Unpause to travel. The recipient needs additional real time to compose a reply. Up to four people can have mail in flight, one letter per person. The reply stays sealed until it arrives, even if you open the chat.
+
+![The messenger carrying a letter to the countess. The inbox shows the estimated travel time.](images/courier-ru.png)
+
+The council meeting, a confidential inquiry and lobbying over a current vote are live conversations. Use those while paused. Only ordinary letters use the courier. The game’s own letters and events still follow CK3’s rules.
+
+**An offer is the beginning of a decision.** A councillor can propose a survey, muster or local watch in a meeting. **To council** carries the terms to the council without sharing the private conversation. Add your argument or call a vote. Check the effects before signing. Free-form advice alone cannot start construction, change assignments or authorize war.
+
+![Three councillors oppose the steward's plan, two support it and one abstains.](images/meeting-vote-ru.png)
+
+In this 1066 test, the countess wanted grain checked before assessing rents. The priest wanted ploughmen heard. The steward answered the priest, then took his offer of a survey for five gold to a divided council. The ruler overruled the result and signed. The treasury fell from 18 to 13. The base penalty of five tyranny became four after CK3 modifiers.
+
+![The countess recalls a previous private conversation about tutors when the ruler writes later.](images/witnessed-reply-ru.png)
+
+The same countess remembers a separate conversation about who should teach the children. These images are from a disposable campaign. The test advanced the two courier timers explicitly while the calendar was paused.
 
 ## Ask in confidence
 
@@ -77,6 +103,8 @@ This covers the standard character and letter windows with two to eight listed o
 
 ## Petitions and votes
 
+**Optional stories.** Enable **Add Envoy story events** before launching to see petitions and seasonal opposition. Council votes also work with this setting off.
+
 When a petition is ready, CK3 displays a character event. It names the petitioner and shows the costs, benefits, duration and any affected county. Green and red figures describe the outcome if you approve the proposal.
 
 | Response | Immediate result |
@@ -121,13 +149,21 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 
 The war gate covers the ordinary landed player's declaration window, including its confirmation shortcut. Defensive wars, AI declarations, faction ultimatums, script-generated wars, unlanded play and unrelated vanilla decisions remain outside it. CK3 still checks legal causes, costs and eligibility. This requires the hidden process, working access to your selected engine and at least one eligible voter. The launcher attempts to restore a stopped process. Reopen a hearing if needed. Older requests in the log never start paid interactions on their own.
 
+### Should my vassals have a say?
+
+The war briefing lists up to three powerful direct vassals, ordered by military strength. Hover over a name to see whether they have a seat. A magnate who already sits on your council votes once. An absent lord casts no vote and makes no promise. You can approach them separately before opening the declaration window.
+
+If CK3 reports Crown Authority, the council considers your laws separately from your liege’s. Low authority encourages bargaining over additional burdens. At higher authority advisers can place more weight on customary obligations. Your own authority does not grant permission to ignore your liege. Envoy leaves military contributions, exemptions, legal war checks and the final declaration to CK3. It does not turn other government systems into feudal monarchies.
+
+The inspiration is the distinction between advising the ruler and agreeing to extra demands. In medieval England, the [king's inner council and larger assemblies](https://www.parliament.uk/about/living-heritage/evolutionofparliament/originsofparliament/birthofparliament/overview/origins/) had different roles. [Funding wars gave representatives bargaining power](https://www.parliament.uk/about/living-heritage/evolutionofparliament/originsofparliament/birthofparliament/overview/edward/). Envoy’s majority rule is a game design choice. Political customs varied across CK3’s regions and centuries.
+
 ### Political choices
 
 | Feature | What to try |
 | --- | --- |
 | Memory | Open a name to see trust, respect, fear and grievance. The display combines personal memories with opinion, personality and the ruler's reputation. CK3 saves individual memories by character, so a change of office does not transfer them to a successor. |
 | Persuasion | Cycle through plain speech, persuasion, intimidation or deception. Ruler skills and traits face the listener's abilities, boldness and political history. A threat can force an aye at the cost of resentment. Someone who sees through a deception votes against it. |
-| Opposition | Open **Reports & accounts** / **Отчёты и казна**. Shared priorities, mutual opinions and grievances connect councillors. Two willing, aggrieved colleagues can start organising on a quarterly check. Address their complaints before the next check. If opposition becomes public, the ruler loses 25 prestige, the organisers give −10 opinion and eligible vassals gain faction interest for a year. The opposition resists proposals. This is a court challenge, without automatic assassinations or civil war. |
+| Opposition with stories on | Open **Reports & accounts** / **Отчёты и казна**. Shared priorities, mutual opinions and grievances connect councillors. Two willing, aggrieved colleagues can start organising on a quarterly check. Address their complaints before the next check. If opposition becomes public, the ruler loses 25 prestige, the organisers give −10 opinion and eligible vassals gain faction interest for a year. The opposition resists proposals. This is a court challenge, without automatic assassinations or civil war. |
 | Promises and succession | Vote to recognise the current heir. Supporters gain +15 opinion of the heir and opponents −10 for three years. CK3's inheritance law still decides who inherits. A majority can witness a binding one-year peace vow. The next quarterly review after expiry rewards the original living witnesses with +8 opinion. Declaring an offensive war through the council before expiry costs −20 with those witnesses. Only explicit oaths, vote commitments and listed contracts are binding. |
 | Diplomacy | Invite a foreign ruler through **Write privately**. A willing eligible peer or independent counterpart can negotiate a three-year truce. Take the terms to a public vote. The private transcript stays between you. The reports panel shows soldiers, wars and treaties. A sufficiently skilled spymaster with few grievances can report a suspected strategy tracked by Smarter Kingdoms. |
 

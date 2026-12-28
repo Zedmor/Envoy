@@ -160,6 +160,7 @@ envoy_may_petition = {
 
 # Re-check the petitioner, the actual terms (including truce price) and the county.
 envoy_current_case = {
+    envoy_stories_enabled = yes
     scope:envoy_applicant = { is_alive = yes is_imprisoned = no }
     has_variable = envoy_petitioner
     var:envoy_petitioner = scope:envoy_applicant

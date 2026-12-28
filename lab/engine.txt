@@ -56,7 +56,8 @@ envoy_engine_suite = {
                 set_variable = { name = envoy_ballot_steward value = 1 }
                 envoy_roll_call = yes
                 remove_variable = envoy_peace_year
-                envoy_seasonal_politics = yes
+                if = { limit = { envoy_stories_enabled = yes } envoy_seasonal_politics = yes }
+                else = { envoy_settle_oath = yes }
                 if = {
                     limit = {
                         has_variable = envoy_honoured
@@ -75,7 +76,7 @@ envoy_engine_suite = {
                     }
                 }
                 if = {
-                    limit = { has_variable = envoy_conspiracy }
+                    limit = { envoy_stories_enabled = yes has_variable = envoy_conspiracy }
                     envoy_seasonal_politics = yes
                     if = {
                         limit = {
@@ -86,7 +87,28 @@ envoy_engine_suite = {
                     }
                 }
                 add_prestige = 100
+                if = {
+                    limit = { envoy_stories_enabled = no }
+                    # Simulate loading a save with a pending story petition.
+                    set_variable = { name = envoy_petitioner value = var:envoy_steward }
+                    set_variable = { name = envoy_business value = 5 }
+                    envoy_deliver_petition = yes
+                    set_variable = { name = envoy_petition_open }
+                }
                 envoy_snapshot = { REASON = grievances }
+                if = {
+                    limit = {
+                        envoy_stories_enabled = no
+                        has_variable = envoy_honoured
+                        NOR = {
+                            has_variable = envoy_petition_open
+                            has_variable = envoy_petitioner
+                            has_variable = envoy_business
+                            has_variable = envoy_conspiracy
+                        }
+                    }
+                    debug_log = "ENVOYTEST|PASS|quiet"
+                }
                 if = {
                     limit = { has_variable = envoy_petitioner var:envoy_business = 1 }
                     set_variable = { name = envoy_motion value = 5 }
@@ -121,6 +143,14 @@ envoy_engine_suite = {
                     }
                 }
             }
+        }
+        title:k_france.holder = {
+            save_scope_as = envoy_player
+            set_variable = { name = envoy_opponent value = title:e_byzantium.holder }
+            debug_log = "ENVOYTEST|WAR_BRIEF"
+            envoy_read_realm = yes
+            debug_log = "ENVOYTEST|BRIEF_END"
+            remove_variable = envoy_opponent
         }
         # CK3 can resolve an independent ruler's liege link to the ruler.
         title:e_byzantium.holder = {

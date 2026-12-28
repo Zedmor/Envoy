@@ -3,6 +3,7 @@ namespace = envoy_audience
 # The speaker and request belong to this event, not to a later agenda.
 envoy_audience.2 = {
     type = character_event
+    trigger = { envoy_stories_enabled = yes }
     title = envoy_petition_arrived
     theme = diplomacy
     left_portrait = scope:envoy_applicant

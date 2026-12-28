@@ -61,6 +61,8 @@ class Preview:
         self.latest = ""
         self.abort = None
         self.cancelled = False
+        self.activity = ""
+        self.tools = None
 
     def __call__(self, prompt, shape):
         if self.cancelled:
@@ -158,7 +160,7 @@ def request(prompt, shape, progress, preview=None):
         watchdog = threading.Timer(125, proc.kill)
         watchdog.start()
         try:
-            return exchange(proc, prompt, shape, progress)
+            return exchange(proc, prompt, shape, progress, getattr(preview, "tools", None))
         finally:
             watchdog.cancel()
             if preview:
@@ -170,12 +172,19 @@ def request(prompt, shape, progress, preview=None):
                 proc.kill()
 
 
-def exchange(proc, prompt, shape, progress):
+def exchange(proc, prompt, shape, progress, tools=None):
     def send(**msg):
         proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
         proc.stdin.flush()
 
-    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.6"}})
+    send(
+        id=1,
+        method="initialize",
+        params={
+            "clientInfo": {"name": "envoy_ck3", "version": "0.10.0"},
+            **({"capabilities": {"experimentalApi": True}} if tools else {}),
+        },
+    )
     thread = turn = None
     body = ""
     item = None
@@ -186,7 +195,26 @@ def exchange(proc, prompt, shape, progress):
         method = event.get("method")
         result = event.get("result", {})
         data = event.get("params", {})
-        if seq is not None and method:
+        if (
+            seq is not None
+            and method == "item/tool/call"
+            and tools
+            and thread
+            and turn
+            and data.get("threadId") == thread
+            and data.get("turnId") == turn
+            and not data.get("namespace")
+        ):
+            output = tools.call(data.get("tool"), data.get("arguments"))
+            content = json.dumps(output if output is not None else {"denied": True}, ensure_ascii=False)
+            send(
+                id=seq,
+                result={
+                    "success": output is not None,
+                    "contentItems": [{"type": "inputText", "text": content}],
+                },
+            )
+        elif seq is not None and method:
             send(id=seq, error={"code": -32601, "message": "No tools or approvals available"})
         elif "error" in event:
             raise RuntimeError(
@@ -208,7 +236,13 @@ def exchange(proc, prompt, shape, progress):
                     "ephemeral": True,
                     "sandbox": "read-only",
                     "approvalPolicy": "never",
-                    "baseInstructions": "You write historical game dialogue. Return only the requested structured reply. Never use tools.",
+                    "baseInstructions": "You write historical game dialogue. Return only the requested structured reply. "
+                    + (
+                        "Only use the supplied court enquiries. Never use unrelated tools."
+                        if tools
+                        else "Never use tools."
+                    ),
+                    **({"dynamicTools": tools.definitions} if tools else {}),
                 },
             )
         elif seq == 3:

@@ -89,6 +89,24 @@ class TestStream(unittest.TestCase):
         output = []
         self.assertEqual(play(events), json.loads(final))
         self.assertEqual(output, [final[:24], final])
+        calls = []
+        tools = SimpleNamespace(
+            definitions=[{"name": "court_family"}],
+            call=lambda name, args: calls.append((name, args)) or {"records": []},
+        )
+        request = msg("item/tool/call", tool="court_family", arguments={"speaker": "spouse"})
+        wrong = msg("item/tool/call", tool="court_family", arguments={}, turnId="old")
+        messages = events[:4] + [dict(request, id=77), dict(wrong, id=78)] + events[4:]
+        proc = SimpleNamespace(stdin=io.StringIO(), stdout=map(json.dumps, messages))
+        self.assertEqual(exchange(proc, "private", {}, output.append, tools), json.loads(final))
+        results = [json.loads(s) for s in proc.stdin.getvalue().splitlines()]
+        self.assertEqual(calls, [("court_family", {"speaker": "spouse"})])
+        self.assertTrue(next(r for r in results if r.get("id") == 77)["result"]["success"])
+        self.assertIn("error", next(r for r in results if r.get("id") == 78))
+        self.assertEqual(
+            next(r for r in results if r.get("method") == "thread/start")["params"]["dynamicTools"],
+            tools.definitions,
+        )
         with self.assertRaises(RuntimeError):
             play(events[:-1])
         events[-1]["params"]["turn"]["status"] = "interrupted"

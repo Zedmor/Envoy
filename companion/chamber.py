@@ -272,6 +272,8 @@ class Chamber:
         return ru if self.ru else en
 
     def role(self, role):
+        if role == "visitor" or role.startswith("pin"):
+            return self.tr("Guest", "Гость")
         if role == "spouse" and self.ru and self.court and role in self.court.people:
             return "Супруга" if self.court.people[role].get("sex") == "female" else "Супруг"
         return self.tr(role.title(), RU.get(role, role))
