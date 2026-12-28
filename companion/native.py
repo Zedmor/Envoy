@@ -585,7 +585,9 @@ class Panel:
         meeting = a.room == "meeting"
         guests = c.war_guests() if public and a.motion == "war" else []
         heading = (
-            t("Meeting", "Встреча")
+            t("Conspirators", "Заговорщики") + " · " + c.plot[1]
+            if meeting and c.plot
+            else t("Meeting", "Встреча")
             if meeting
             else t("War council", "Военный совет")
             if guests
@@ -620,7 +622,7 @@ class Panel:
         if meeting:
             n = len(c.members(a.room))
             who = t("In private", "Наедине") if n == 1 else t(f"{n} listeners", f"Слушателей — {n}")
-            hint = "attend"
+            hint = "conspirators" if c.plot else "attend"
         elif public:
             seats = len(c.members("council"))
             if guests:
@@ -705,6 +707,11 @@ class Panel:
                 "Объясните, что для вас важно. Например, «Как поднять доход и сохранить десять золотых в запасе?»",
             )
         if a.room == "meeting":
+            if c.plot:
+                return t("In confidence", "Между нами"), t(
+                    "Only the agents listed here can hear you. Ask who still stands by the plan and what could change their mind.",
+                    "Вас слышат только собравшиеся агенты. Спросите, кто ещё верен замыслу и что может поколебать их решимость.",
+                )
             arrival = {
                 "player": t("You have arrived", "Вы на месте"),
                 "visitor": t("Your guest has arrived", "Гость прибыл"),
@@ -1161,7 +1168,7 @@ class Panel:
 
         if c.available_guests():
             person(
-                t("Resume meeting", "Вернуться к встрече"),
+                t("Conspirators", "Заговорщики") if c.plot else t("Resume meeting", "Вернуться к встрече"),
                 "meeting",
                 c.people[c.members("meeting")[0]]["name"],
             )
@@ -1656,7 +1663,7 @@ class Panel:
         nearby = [
             r for r in c.available_guests()[1:] if r not in present and c.people[r]["id"] not in c.declined
         ]
-        if nearby:
+        if nearby and not c.plot:
             row(t("Invite someone nearby", "Кого позвать"), "bold")
             for r in nearby:
                 guest(r, False)
@@ -1664,15 +1671,24 @@ class Panel:
             row(t("Declined", "Отказ от встречи"), "N")
             for name in sorted(c.declined.values()):
                 row(name.split(" (", 1)[0], "weak", name + " — " + self.consequence("declined"))
+        if c.plot and c.absent:
+            row(t("Away or unavailable", "Не смогли прийти"), "weak")
+            for name in sorted(c.absent.values()):
+                row(name.split(" (", 1)[0], "weak", name)
         for text in lines(
             t(
+                "Closed meeting. For an absent agent, use Write or Meet on their scheme card.",
+                "Закрытая встреча. Отсутствующим можно написать или назначить встречу в окне схемы.",
+            )
+            if c.plot
+            else t(
                 "Right-click anyone nearby to invite them to this meeting.",
                 "Чтобы позвать другого человека поблизости, нажмите правой кнопкой на его портрет.",
             ),
             209,
             15,
         ):
-            row(text, "weak", self.consequence("attend"))
+            row(text, "weak", self.consequence("conspirators" if c.plot else "attend"))
         self.scroll("envoy_listeners", self.w - 250, 77, 232, self.h - 106, cards)
 
     def proposals(self):

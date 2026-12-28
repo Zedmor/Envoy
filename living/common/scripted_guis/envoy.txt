@@ -178,3 +178,10 @@ envoy_excuse_guest = {
     saved_scopes = { envoy_listener }
     effect = { envoy_release_listener = yes }
 }
+
+envoy_gather_agents = {
+    scope = character
+    saved_scopes = { envoy_plot }
+    is_valid = { envoy_can_call_agents = yes }
+    effect = { envoy_call_agents = yes }
+}

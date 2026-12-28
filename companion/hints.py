@@ -14,6 +14,10 @@ HINTS = {
         "Закрыть предложение без согласия. Прежняя реакция сохранится.",
     ),
     "detach": ("Remove the proposal and keep your words.", "Убрать условия, сохранив текст сообщения."),
+    "conspirators": (
+        "Only willing local agents of this scheme can attend. Anyone away or unwilling hears nothing. To contact one agent, expand the scheme and choose the letter or meeting icon.",
+        "Участвуют только согласившиеся агенты этой схемы поблизости. Остальные ничего не услышат. Для личного обращения раскройте список агентов и выберите значок письма или встречи.",
+    ),
     "attend": (
         "Ask them to join. They may decline. If they accept, they hear new messages only. Each group keeps a separate record and draft.",
         "Позвать на встречу. Гость может отказаться. В случае согласия он услышит только дальнейшую беседу. У каждой группы свои записи и черновик.",

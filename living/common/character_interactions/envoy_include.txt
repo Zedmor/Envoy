@@ -12,7 +12,7 @@ envoy_include_interaction = {
     needs_confirmation = { always = no }
     auto_accept = yes
     is_shown = {
-        scope:actor = { is_ai = no is_landed = yes exists = var:envoy_meeting_guest }
+        scope:actor = { is_ai = no is_landed = yes exists = var:envoy_meeting_guest NOT = { has_variable = envoy_meeting_plot } }
         scope:recipient = {
             is_ai = yes is_alive = yes is_at_same_location = scope:actor
             NOT = { this = scope:actor.var:envoy_meeting_guest }

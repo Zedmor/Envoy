@@ -66,7 +66,9 @@ envoy_extra_candidate = {
 envoy_running_meeting = {
     is_ai = no
     envoy_meeting_player_ready = yes
+    envoy_plot_intact = yes
     exists = var:envoy_meeting_guest
+    var:envoy_visitor ?= var:envoy_meeting_guest
     var:envoy_meeting_guest = { envoy_present_guest = yes }
 }
 
@@ -79,13 +81,10 @@ envoy_has_room = {
 
 # A friend may set aside a low opinion. A shy stranger needs greater trust.
 # No one has to face a rival or nemesis, even if they like the ruler.
-envoy_willing_listener = {
+envoy_accepts_host = {
     NOR = {
         has_relation_nemesis = scope:envoy_host
         has_relation_rival = scope:envoy_host
-        has_relation_nemesis = scope:envoy_host.var:envoy_meeting_guest
-        has_relation_rival = scope:envoy_host.var:envoy_meeting_guest
-        is_at_war_with = scope:envoy_host.var:envoy_meeting_guest
     }
     OR = {
         has_relation_friend = scope:envoy_host
@@ -98,5 +97,14 @@ envoy_willing_listener = {
             opinion = { target = scope:envoy_host value >= 0 }
         }
         opinion = { target = scope:envoy_host value >= 20 }
+    }
+}
+
+envoy_willing_listener = {
+    envoy_accepts_host = yes
+    NOR = {
+        has_relation_nemesis = scope:envoy_host.var:envoy_meeting_guest
+        has_relation_rival = scope:envoy_host.var:envoy_meeting_guest
+        is_at_war_with = scope:envoy_host.var:envoy_meeting_guest
     }
 }

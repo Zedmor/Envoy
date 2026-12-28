@@ -1,0 +1,70 @@
+envoy_mark_plot = {
+    if = {
+        limit = { NOT = { has_variable = envoy_plot_serial } }
+        scheme_owner = {
+            if = {
+                limit = { NOT = { has_variable = envoy_plot_count } }
+                set_variable = { name = envoy_plot_count value = 0 }
+            }
+            change_variable = { name = envoy_plot_count add = 1 }
+        }
+        set_variable = { name = envoy_plot_serial value = scheme_owner.var:envoy_plot_count }
+        set_variable = { name = envoy_subject value = scheme_target_character }
+    }
+}
+
+envoy_call_agents = {
+    save_scope_as = envoy_host
+    if = {
+        limit = {
+            envoy_can_call_agents = yes
+            scope:envoy_plot = {
+                any_scheme_agent_character = { envoy_local_agent = yes envoy_accepts_host = yes }
+            }
+        }
+        envoy_clear_meeting = yes
+        scope:envoy_plot = {
+            envoy_mark_plot = yes
+            every_scheme_agent_character = {
+                limit = { envoy_local_agent = yes }
+                save_scope_as = envoy_candidate
+                if = {
+                    limit = { NOT = { exists = scope:envoy_host.var:envoy_meeting_guest } envoy_accepts_host = yes }
+                    scope:envoy_host = {
+                        set_variable = { name = envoy_meeting_guest value = scope:envoy_candidate days = 1 }
+                    }
+                }
+                else_if = {
+                    limit = { NOT = { envoy_accepts_host = yes } }
+                    scope:envoy_host = { add_to_variable_list = { name = envoy_refusals target = scope:envoy_candidate days = 1 } }
+                }
+                else_if = {
+                    limit = { scope:envoy_host = { envoy_has_room = yes } }
+                    if = {
+                        limit = { envoy_willing_listener = yes }
+                        scope:envoy_host = { add_to_variable_list = { name = envoy_listeners target = scope:envoy_candidate days = 1 } }
+                    }
+                    else = {
+                        scope:envoy_host = { add_to_variable_list = { name = envoy_refusals target = scope:envoy_candidate days = 1 } }
+                    }
+                }
+            }
+        }
+        set_variable = { name = envoy_meeting_plot value = scope:envoy_plot.var:envoy_plot_serial days = 1 }
+        envoy_snapshot = { REASON = meeting }
+    }
+    else = {
+        send_interface_toast = { type = event_toast_effect_bad title = envoy_no_agents_here }
+    }
+}
+
+envoy_read_plot = {
+    every_scheme = {
+        limit = { var:envoy_plot_serial ?= scope:envoy_host.var:envoy_meeting_plot }
+        debug_log = "ENVOY|PLOT|[THIS.Var('envoy_plot_serial').GetValue|0]|[THIS.Var('envoy_subject').Char.GetNameNoTooltip]"
+        every_scheme_agent_character = {
+            limit = { is_ai = yes is_alive = yes NOT = { envoy_local_agent = yes } }
+            debug_log = "ENVOY|ABSENT|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
+        }
+    }
+}

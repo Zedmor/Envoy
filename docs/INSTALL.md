@@ -115,6 +115,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 | Symptom | What to check |
 | --- | --- |
 | Normal game opens without **Call council** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
+| Scheme buttons missing | In a single-player campaign as a landed ruler, open your own scheme and expand the agent list. Only occupied slots have private controls. Another mod replacing `gui/window_intrigue.gui` may conflict. |
 | Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. CK3 writes the court log with debug mode off. Check `play\native-error.log` if present. Check that the launcher includes `-filewatcher` and that the controller can read the log. Close duplicate processes for the same profile. |
 | Text never arrives or a login error appears | Run `python3 doctor.py` for Codex. Add `--engine claude-code` for Claude Code or `--engine claude` for the API. Check sign-in, model access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
 | Missing action or grey button | The right panel asks CK3 which interactions are available. Hover over the button for requirements. Finish any pending discussion or signature. |

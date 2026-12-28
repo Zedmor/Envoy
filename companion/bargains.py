@@ -320,12 +320,13 @@ def choices(c, room):
     from bridge import ALL_ROLES, EVENTS
 
     result = {}
+    restricted = room == "meeting" and c.plot
     for role in c.members(room):
         if role not in ALL_ROLES:
             continue
         cid = c.people[role]["id"]
         term = c.terms.get(role)
-        if (role, term) in EVENTS:
+        if not restricted and (role, term) in EVENTS:
             result[role] = Choice(role, term, cid, place=c.district if term == "reeves" else "")
         previous = c.duties.get(role, "")
         if previous not in DUTIES or DUTIES[previous][0] != role:
@@ -334,6 +335,8 @@ def choices(c, room):
             if len(row) not in (2, 4) or row[0] != role:
                 continue
             code = row[1]
+            if restricted and (code not in intrigue.JOBS or len(row) != 4 or row[2] != str(c.plot[0])):
+                continue
             if room == "council" and code not in DUTIES and code not in WORKS:
                 continue
             if code == term or code == previous:

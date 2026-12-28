@@ -55,9 +55,15 @@ envoy_travel_to_guest = {
     }
 }
 
-envoy_begin_meeting = {
+envoy_clear_meeting = {
+    if = { limit = { has_variable = envoy_meeting_plot } remove_variable = envoy_meeting_plot }
+    if = { limit = { has_variable = envoy_meeting_guest } remove_variable = envoy_meeting_guest }
     if = { limit = { has_variable_list = envoy_listeners } clear_variable_list = envoy_listeners }
     if = { limit = { has_variable_list = envoy_refusals } clear_variable_list = envoy_refusals }
+}
+
+envoy_begin_meeting = {
+    envoy_clear_meeting = yes
     set_variable = { name = envoy_meeting_guest value = scope:envoy_visitor days = 1 }
     envoy_snapshot = { REASON = meeting }
 }
@@ -80,6 +86,7 @@ envoy_ask_listener = {
     if = {
         limit = {
             envoy_running_meeting = yes
+            NOT = { has_variable = envoy_meeting_plot }
             exists = scope:envoy_listener
             scope:envoy_listener = { envoy_nearby_listener = { HOST = scope:envoy_host } }
             envoy_has_room = yes
@@ -139,11 +146,13 @@ envoy_read_meeting = {
     if = {
         limit = {
             envoy_meeting_player_ready = yes
+            envoy_plot_intact = yes
             exists = var:envoy_meeting_guest
             var:envoy_meeting_guest = { envoy_present_guest = yes }
         }
         var:envoy_meeting_guest = { envoy_participant = { ROLE = visitor } }
         debug_log = "ENVOY|HERE|visitor"
+        if = { limit = { has_variable = envoy_meeting_plot } envoy_read_plot = yes }
         if = {
             limit = { exists = var:envoy_visiting var:envoy_visiting = var:envoy_meeting_guest }
             debug_log = "ENVOY|TRAVELLER|player"

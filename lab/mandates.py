@@ -87,8 +87,45 @@ def fixture():
             envoy_introduced = yes
             envoy_endorsed_at_court = yes
         }
-        debug_log = "ENVOYTEST|PASS|intrigue"
+        save_scope_as = envoy_test_paid
     }
+    var:envoy_spouse = { save_scope_as = envoy_test_second }
+    create_character = {
+        age = 31 gender_female_chance = 0 location = scope:envoy_test_owner.location
+        culture = scope:envoy_test_owner.culture faith = scope:envoy_test_owner.faith
+        save_scope_as = envoy_test_local
+    }
+    add_courtier = scope:envoy_test_local
+    scope:envoy_test_local = {
+        set_relation_friend = scope:envoy_test_owner
+        set_relation_friend = scope:envoy_test_victim
+    }
+    scope:envoy_test_plot = {
+        save_scope_as = envoy_plot
+        random_scheme_agent_slot = {
+            limit = { is_agent_slot_type = agent_assassin is_filled = no }
+            save_scope_as = envoy_test_slot
+        }
+        scope:envoy_test_second = { add_to_agent_slot = scope:envoy_test_slot }
+        random_scheme_agent_slot = {
+            limit = { is_agent_slot_type = agent_alibi is_filled = no }
+            save_scope_as = envoy_test_slot
+        }
+        scope:envoy_test_local = { add_to_agent_slot = scope:envoy_test_slot }
+    }
+    envoy_call_agents = yes
+    var:envoy_steward = { save_scope_as = envoy_listener }
+    envoy_ask_listener = yes
+    if = {
+        limit = { exists = scope:envoy_test_paid envoy_running_meeting = yes }
+        # A stale attendance list with an outsider must invalidate the whole meeting.
+        add_to_variable_list = { name = envoy_listeners target = var:envoy_steward days = 1 }
+        if = {
+            limit = { envoy_running_meeting = no }
+            debug_log = "ENVOYTEST|PASS|intrigue"
+        }
+    }
+    envoy_clear_meeting = yes
     remove_variable = envoy_invited
     add_gold = 15
     set_variable = { name = envoy_campaign value = scope:envoy_old_court }
@@ -108,9 +145,10 @@ def verify(courts):
         ("sealed", 4),
         ("council_backer", 4),
         ("sealed", 4),
+        ("meeting", 4),
     ]:
         raise ValueError("A mandate changed price, executed twice, or applied to a different scheme")
-    plot, _, commissioned, _, introduction, _, endorsement, done = records
+    plot, _, commissioned, _, introduction, _, endorsement, done, group = records
     key = "marshal:murder_assassin:1"
     if (
         key not in choices(plot, "marshal")
@@ -127,6 +165,16 @@ def verify(courts):
             i.code == code and int(i.title) == c.people["liege"]["id"] for i in choices(c, "guest").values()
         ):
             raise ValueError("Wrong court or missing sponsor")
+    members = {group.people[r]["id"] for r in group.members("meeting")}
+    if (
+        group.plot != (1, plot.people["peer"]["name"])
+        or len(members) != 2
+        or group.people["spouse"]["id"] not in members
+        or group.people["steward"]["id"] in members
+        or set(group.absent) != {group.people["marshal"]["id"]}
+        or choices(group, "meeting")
+    ):
+        raise ValueError("An absent agent, outside guest or spent commission entered the scheme meeting")
     if any(i.code == "endorse_second" for i in choices(done, "guest").values()):
         raise ValueError("Repeated endorsement")
     if not {"introduced_at_court", "recommended_by_councillor"}.issubset(

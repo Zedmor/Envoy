@@ -84,17 +84,7 @@ def read_plots():
             envoy_uncommissioned = yes
             any_scheme_agent_character = {{ this = scope:envoy_partner }}
         }}
-        if = {{
-            limit = {{ NOT = {{ has_variable = envoy_plot_serial }} }}
-            scope:envoy_signer = {{
-                if = {{ limit = {{ NOT = {{ has_variable = envoy_plot_count }} }}
-                    set_variable = {{ name = envoy_plot_count value = 0 }}
-                }}
-                change_variable = {{ name = envoy_plot_count add = 1 }}
-            }}
-            set_variable = {{ name = envoy_plot_serial value = scope:envoy_signer.var:envoy_plot_count }}
-            set_variable = {{ name = envoy_subject value = scheme_target_character }}
-        }}
+        envoy_mark_plot = yes
         if = {{ limit = {{ var:envoy_subject ?= scheme_target_character var:envoy_plot_serial > 0 }}
         {" ".join(rows)}
         }}

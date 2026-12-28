@@ -1,0 +1,42 @@
+# The GUI supplies the actual scheme. A target can have more than one scheme.
+envoy_can_call_agents = {
+    is_ai = no is_landed = yes is_available_adult = yes
+    save_temporary_scope_as = envoy_check_owner
+    exists = scope:envoy_plot
+    scope:envoy_plot = {
+        scheme_owner = scope:envoy_check_owner
+        scheme_target_character ?= { is_alive = yes }
+        any_scheme_agent_character = { is_ai = yes is_alive = yes }
+    }
+}
+
+envoy_local_agent = {
+    is_ai = yes is_available_adult = yes
+    is_at_same_location = scope:envoy_host
+    NOT = { is_at_war_with = scope:envoy_host }
+}
+
+# If a participant leaves the scheme, terminate this audience at the next
+# refresh. Never quietly convert it into an ordinary open meeting.
+envoy_plot_intact = {
+    trigger_if = {
+        limit = { has_variable = envoy_meeting_plot }
+        any_scheme = {
+            scheme_owner = scope:envoy_host
+            var:envoy_plot_serial ?= scope:envoy_host.var:envoy_meeting_plot
+            var:envoy_subject ?= scheme_target_character
+            scheme_target_character ?= { is_alive = yes }
+            any_scheme_agent_character = { this = scope:envoy_host.var:envoy_meeting_guest }
+            save_temporary_scope_as = envoy_active_plot
+            scope:envoy_host = {
+                NOT = {
+                    any_in_list = {
+                        variable = envoy_listeners
+                        save_temporary_scope_as = envoy_check_agent
+                        NOT = { scope:envoy_active_plot = { any_scheme_agent_character = { this = scope:envoy_check_agent } } }
+                    }
+                }
+            }
+        }
+    }
+}

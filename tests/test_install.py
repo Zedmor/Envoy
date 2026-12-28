@@ -36,6 +36,17 @@ class InstallTests(unittest.TestCase):
         )
         files = {
             "gui/window_character.gui": 'window = { name = "character_window" }',
+            "gui/window_intrigue.gui": """
+                widget = { name = "my_own_scheme"
+                    hbox = { button_expandable_toggle_field = { name = "my_own_scheme_buttons" } }
+                    fixedgridbox = { addrow = 152 item = { widget_scheme_agent_slot_item = {} } }
+                }
+                type widget_scheme_agent_slot_item = widget {
+                    datacontext = "[SchemeAgentSlotItem.GetCharacter]"
+                    size = { 96 150 }
+                }
+                widget = { name = "known_scheme_members" }
+            """,
             "common/scripted_modifiers/00_building_modifiers.txt": "\n".join(
                 f"ai_{k}_modifier = {{\n}}"
                 for k in ("economical_building_preference", "military_context", "control_baseline_building")
@@ -147,11 +158,31 @@ class InstallTests(unittest.TestCase):
         self.assertIn("0.000000", lab)
         self.assertEqual((self.profile / "pdx_settings.txt").read_text(), self.settings.read_text())
 
+    def test_private_shortcuts_are_scoped_to_the_owned_scheme_and_occupied_agent(self):
+        original = (self.game / "gui/window_intrigue.gui").read_text()
+        gui = deploy.intrigue_window(original)
+        self.assertEqual(gui.count('name = "envoy_talk_to_conspirators"'), 1)
+        self.assertIn("AddScope('envoy_plot', SchemeItem.GetScheme.MakeScope)", gui)
+        self.assertIn("AddScope('envoy_addressee', SchemeAgentSlotItem.GetCharacter.MakeScope)", gui)
+        self.assertIn("Character.OpenPlayerInteraction('envoy_meet_interaction')", gui)
+        self.assertIn("SchemeAgentSlotItem.IsFilled", gui)
+        self.assertIn("Not(GameHasMultiplePlayers)", gui)
+        self.assertEqual(gui.count("{"), gui.count("}"))
+        self.assertEqual(gui.split("known_scheme_members")[1], original.split("known_scheme_members")[1])
+        for bad in [
+            original + original,
+            gui,
+            original.replace("SchemeAgentSlotItem.GetCharacter", "unknown"),
+        ]:
+            with self.assertRaises(ValueError):
+                deploy.intrigue_window(bad)
+
     def test_missing_anchors_prevent_install(self):
         for key in [
             "common/traits/00_traits.txt",
             "common/factions/00_factions.txt",
             "gui/interaction_declare_war.gui",
+            "gui/window_intrigue.gui",
             "gui/shared/event_windows.gui",
         ]:
             with self.subTest(template=key):

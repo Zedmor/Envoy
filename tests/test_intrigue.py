@@ -94,6 +94,47 @@ class IntrigueTests(unittest.TestCase):
         self.assertIn("envoy_senior_marshal", gui)
         self.assertNotIn("Baron Gerard", gui)
 
+    def test_selected_scheme_restricts_conversation_even_with_identical_conspirators(self):
+        c, a = self.c, self.a
+        c.people["visitor"] = dict(c.people["marshal"])
+        c.here = set(c.people)
+        c.invited = {c.people["steward"]["id"]}
+        c.bids.extend(
+            [
+                ["steward", "murder_alibi", "123", "Baron Gerard"],
+                ["marshal", "abduct_thug", "124", "Baron Gerard"],
+                ["steward", "abduct_muscle", "124", "Baron Gerard"],
+            ]
+        )
+        c.add("PLOT", ["123", "Baron Gerard"])
+        c.add("ABSENT", ["911", "Lady Elsewhere"])
+        a.choose("meeting")
+        options = choices(c, "meeting")
+        self.assertEqual(set(options), {"marshal:murder_assassin:123", "steward:murder_alibi:123"})
+        order = instruction(c, "meeting", options["steward:murder_alibi:123"])
+        self.assertIn("var:envoy_meeting_plot ?= 123", order)
+        gui = Panel(a).build()
+        self.assertIn("Conspirators", gui)
+        self.assertIn("Lady Elsewhere", gui)
+        self.assertNotIn("envoy_ask_guest", gui)
+        self.assertIn("envoy_excuse_guest", gui)
+
+        def invoke(prompt, schema):
+            data = json.loads(prompt.splitlines()[-1])
+            self.assertEqual(data["scheme_conference"]["subject"], "Baron Gerard")
+            self.assertNotIn("Lady Elsewhere", prompt)
+            self.assertNotIn("abduct_thug", prompt)
+            return {
+                "lines": [{"role": "marshal", "speech": "My word stands."}],
+                "reactions": dict.fromkeys(c.members("meeting"), 0),
+                "offer": "none",
+            }
+
+        audience(c, "meeting", "Who stands with me?", [], {}, invoke=invoke)
+        c.plot = (124, "Baron Gerard")
+        with self.assertRaises(ValueError):
+            instruction(c, "meeting", options["steward:murder_alibi:123"])
+
     def test_new_job_still_needs_consent_and_a_game_receipt(self):
         a, c = self.a, self.c
         a.choose("marshal")

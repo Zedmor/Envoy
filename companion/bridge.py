@@ -93,6 +93,8 @@ class Court:
     invited: set = field(default_factory=set)
     declined: dict = field(default_factory=dict)
     invitee: tuple = ()
+    plot: tuple = ()
+    absent: dict = field(default_factory=dict)
     routes: dict = field(default_factory=dict)
     crown: dict = field(default_factory=dict)
     magnates: dict = field(default_factory=dict)
@@ -196,6 +198,10 @@ class Court:
             self.traveller = values[0]
         elif kind == "ATTENDS" and len(values) == 1:
             self.invited.add(token(values[0]))
+        elif kind == "PLOT" and len(values) == 2 and "visitor" in self.here:
+            self.plot = (token(values[0]), values[1])
+        elif kind == "ABSENT" and len(values) == 2 and self.plot:
+            self.absent[token(values[0])] = values[1]
         elif kind == "DECLINED" and len(values) == 2:
             self.declined[token(values[0])] = values[1]
         elif kind == "INVITEE" and len(values) == 2 and self.reason == "meeting":
@@ -560,7 +566,12 @@ def attendance(court):
     present = court.members("meeting")
     if not present:
         raise ValueError("No meeting")
-    return f"""envoy_running_meeting = yes
+    meeting = (
+        f"var:envoy_meeting_plot ?= {token(str(court.plot[0]))}"
+        if court.plot
+        else "NOT = { has_variable = envoy_meeting_plot }"
+    )
+    return f"""envoy_running_meeting = yes {meeting}
             var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
         f"""exists = var:envoy_{r}
             is_target_in_variable_list = {{ name = envoy_listeners target = var:envoy_{r} }}

@@ -99,3 +99,7 @@ l_english:
  envoy_plot_decisive: "Agent takes the lead"
  envoy_plot_quiet: "Agent guards the secret"
  envoy_plot_haste: "Agent presses ahead"
+ envoy_agents_talk: "Talk to conspirators"
+ envoy_agents_talk_tip: "Invite up to eight willing agents of this scheme at your location. Only those present hear you. A new meeting replaces the current one. Expand the agents to write or request a visit."
+ envoy_agent_letter_tip: "Write privately to this agent. Your letter travels by courier. Opening it sends nothing."
+ envoy_no_agents_here: "No agent here can meet. Write or request a visit."

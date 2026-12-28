@@ -2,6 +2,18 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## From the scheme screen in 0.14.1
+
+In a muted 1440 × 810 Russian test session, a scripted setup placed three agents in one of the player’s murder schemes. We exercised the buttons’ bound actions from CK3 GUI states with the live scheme and character scopes. We checked the [layout](PLAY.md#ask-an-accomplice-for-help), including two unfilled slots, the original contribution figures and the expanded member count.
+
+Basarab and Countess Violeta attended. Baron Ioan was elsewhere. When asked what would make them withdraw, Basarab objected to implicating an innocent person and Violeta feared reprisals against their villages. The two agents spoke in the same Astra exchange.
+
+![Two agents reply in the private discussion. The third is listed separately as unavailable.](images/scheme-meeting-ru.png)
+
+The scroll opened Violeta’s existing private conversation. Requesting a visit with the distant baron brought up both travel directions and a negative acceptance score. We stopped before sending the invitation.
+
+![CK3 shows a meeting request with a choice of who travels and the baron’s expected refusal.](images/scheme-visit-ru.png)
+
 ## A favour at court and a secret in 0.14.0
 
 In a disposable 1066 campaign on CK3 1.21.2 we used real Astra replies, the Russian interface and a scripted setup. The test supplied the characters, relationships and occupied slots. It drove the chat controls through the native controller and shortened the courier waits in this test only. Ordinary letters still make the full journey.

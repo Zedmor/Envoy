@@ -198,6 +198,8 @@ class Post:
         c.invited.clear()
         c.declined.clear()
         c.invitee = ()
+        c.plot = ()
+        c.absent.clear()
         c.routes = {role: c.routes[role]}
         c.business = ""
         c.request = ()

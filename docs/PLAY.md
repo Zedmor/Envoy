@@ -115,6 +115,16 @@ Both paths use a private letter or meeting. You can type a question, choose a su
 
 ### Ask an accomplice for help
 
+Open **Intrigue → Schemes** / **Интриги → Происки**. The new controls are on your own scheme card, above and below the usual agent list.
+
+![The scheme card has a full-width button for the group. Each occupied slot has a scroll and a meeting icon beneath its contribution.](images/scheme-controls-ru.png)
+
+- **Talk to conspirators** / **Созвать заговорщиков** invites up to eight willing, available agents of this scheme at your location. One willing agent is enough. A successful invitation replaces the current meeting. If nobody can attend, the previous meeting stays open and you can contact agents individually.
+- Expand the agent list. **The scroll on the left** opens an unsent private letter to that agent. **The people on the right** opens CK3’s meeting request, including travel choices and expected acceptance.
+- Keep the game paused during the meeting. Check **Who can hear you** before speaking. Agents listed as absent or declined hear nothing. You can excuse additional guests. You cannot bring outsiders into this conversation. To talk about a different scheme, use that scheme’s own button.
+
+### Negotiate a commission
+
 1. Open a character’s **Actions & intrigue**. Start a scheme through CK3 if eligible. **Manage schemes** / **Мои схемы** takes you to the game’s intrigue window. Recruit an agent and wait for them to occupy a slot.
 2. Look in **My agents** / **Мои агенты** or use the person’s existing entry. Characters already in the sidebar appear once. You can also right-click their portrait to write or request a meeting.
 3. Ask “What would you risk to keep our part in this quiet?” The agent may refuse even if they already joined the plot. You may discuss a commission with several agents present if everyone belongs to that exact scheme. An outsider at the meeting removes those terms. Keep sensitive information out of your own message when others can hear.

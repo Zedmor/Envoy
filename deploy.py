@@ -63,6 +63,83 @@ def character_window(text):
     return text.replace(marker, marker + button)
 
 
+def intrigue_window(text):
+    """Extend only the player's own cards and occupied agent slots in the installed UI."""
+    toggle = 'name = "my_own_scheme_buttons"'
+    grid = "addrow = 152"
+    slot = "type widget_scheme_agent_slot_item = widget {"
+    cell = "widget_scheme_agent_slot_item = {}"
+    size = "size = { 96 150 }"
+    if "envoy_gather_agents" in text or any(text.count(a) != 1 for a in (toggle, slot, grid, cell, size)):
+        raise ValueError("Unsupported intrigue window. Check the installed CK3 version.")
+    start = text.rfind("hbox = {", 0, text.index(toggle))
+    if not 0 <= start < text.index(grid) < text.index(cell) < text.index(slot) < text.index(size):
+        raise ValueError("Unexpected scheme card layout")
+    if (
+        'name = "my_own_scheme"' not in text[:start]
+        or "SchemeAgentSlotItem.GetCharacter" not in text[text.index(slot) : text.index(size)]
+    ):
+        raise ValueError("Missing scheme or agent context")
+
+    single = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
+    plot = (
+        "GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_plot', SchemeItem.GetScheme.MakeScope).End"
+    )
+    gather = "GetScriptedGui('envoy_gather_agents')"
+    group = f"""button_standard = {{
+        name = "envoy_talk_to_conspirators"
+        size = {{ 490 38 }}
+        margin_bottom = 5
+        text = "envoy_agents_talk"
+        tooltip = "envoy_agents_talk_tip"
+        visible = "[{single}]"
+        enabled = "[And(SchemeItem.HasAgents, {gather}.IsValid({plot}))]"
+        onclick = "[GetVariableSystem.Set('own_scheme_expand','yes')]"
+        onclick = "[{gather}.Execute({plot})]"
+    }}
+    """
+    recipient = "GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_addressee', SchemeAgentSlotItem.GetCharacter.MakeScope).End"
+    write = "GetScriptedGui('envoy_correspond')"
+    meet = "envoy_meet_interaction"
+    controls = f"""widget = {{
+    size = {{ 96 194 }}
+    widget_scheme_agent_slot_item = {{}}
+
+    widget = {{
+        datacontext = "[SchemeAgentSlotItem.GetCharacter]"
+        name = "envoy_agent_contacts"
+        parentanchor = bottom|hcenter
+        position = {{ 0 -3 }}
+        size = {{ 86 38 }}
+        visible = "[And({single}, SchemeAgentSlotItem.IsFilled)]"
+        button_round = {{
+            name = "envoy_agent_write"
+            size = {{ 38 38 }}
+            tooltip = "envoy_agent_letter_tip"
+            enabled = "[And(SchemeAgentSlotItem.IsFilled, {write}.IsValid({recipient}))]"
+            onclick = "[{write}.Execute({recipient})]"
+            icon = {{
+                parentanchor = center size = {{ 28 28 }} alwaystransparent = yes
+                texture = "gfx/interface/icons/character_interactions/scroll_scales.dds"
+            }}
+        }}
+        button_round = {{
+            name = "envoy_agent_meet"
+            parentanchor = right
+            size = {{ 38 38 }}
+            tooltip = "[Character.GetPlayerInteractionTooltip('{meet}')]"
+            enabled = "[And(SchemeAgentSlotItem.IsFilled, Character.IsPlayerInteractionValid('{meet}'))]"
+            onclick = "[Character.OpenPlayerInteraction('{meet}')]"
+            icon = {{
+                parentanchor = center size = {{ 28 28 }} alwaystransparent = yes
+                texture = "gfx/interface/icons/character_interactions/council.dds"
+            }}
+        }}
+    }}
+    }}"""
+    return (text[:start] + group + text[start:]).replace(grid, "addrow = 196").replace(cell, controls)
+
+
 def war_window(text):
     """Gate the original send action, including its keyboard shortcut, in this window only."""
     text = text.replace("size = { 640 965 }", "size = { 640 780 }", 1)
@@ -201,7 +278,7 @@ def configure(profile, source, lab):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.14.0"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.14.1"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
@@ -217,6 +294,10 @@ def configure(profile, source, lab):
             sheet = "gui/window_character.gui"
             (mod / sheet).write_text(
                 character_window((GAME / sheet).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
+            )
+            intrigue = "gui/window_intrigue.gui"
+            (mod / intrigue).write_text(
+                intrigue_window((GAME / intrigue).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
             )
             war = "gui/interaction_declare_war.gui"
             (mod / war).write_text(
