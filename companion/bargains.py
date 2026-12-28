@@ -4,8 +4,9 @@ import re
 from dataclasses import dataclass
 
 if __package__:
-    from . import intrigue
+    from . import estates, intrigue
 else:
+    import estates
     import intrigue
 
 DUTIES = {
@@ -149,7 +150,7 @@ def read_effect():
         lines.append(f"""if = {{ limit = {{ is_character_interaction_valid = {{ recipient = scope:envoy_partner interaction = {code} }} {match} }}
             debug_log = "ENVOY|BID| $ROLE$ |{code}" }}""")
     lines.append("if = { limit = { envoy_eligible = yes }")
-    lines.extend([intrigue.read_support(), intrigue.read_plots()])
+    lines.extend([intrigue.read_support(), intrigue.read_plots(), estates.read_business()])
     for code in (*ACCORDS, *DEALS):
         lines.append(f"""if = {{ limit = {{ envoy_can_{code} = yes }}
             debug_log = "ENVOY|BID| $ROLE$ |{code}" }}""")
@@ -194,6 +195,8 @@ class Choice:
         # Ask in the player's voice. The attachment also carries the exact, untranslated key.
         if self.code in intrigue.JOBS or self.code in intrigue.PATRONS:
             return intrigue.question(self, ru)
+        if self.code in estates.BUSINESS:
+            return estates.question(self, ru)
         if self.code in WORKS:
             cost = price(self.code)
             if ru:
@@ -279,6 +282,8 @@ class Choice:
 
         if self.code in intrigue.JOBS or self.code in intrigue.PATRONS:
             return intrigue.detail(self, ru)
+        if self.code in estates.BUSINESS:
+            return estates.detail(self, ru)
         if self.code == "arrange_marriage_interaction":
             return (
                 "Устроить брак · В игре нужно выбрать подходящую пару и получить согласие."
@@ -359,12 +364,16 @@ def choices(c, room):
             elif code in intrigue.JOBS or code in intrigue.PATRONS:
                 if not intrigue.shared(c, room, code, title, place):
                     continue
+            elif code in estates.BUSINESS:
+                if not estates.allowed(c, room, code, title, place):
+                    continue
             elif code not in (*ACCORDS, *DEALS, *FORMS):
                 continue
             if (
                 len(row) == 4
                 and code not in WORKS
                 and code not in LOCAL
+                and code not in estates.WATCH
                 and code not in intrigue.JOBS
                 and code not in intrigue.PATRONS
             ):
@@ -376,6 +385,8 @@ def choices(c, room):
         item = pair[1]
         section = 0 if item.code in DUTIES else 1 if item.code in WORKS else 3 if item.code in FORMS else 2
         if item.code in intrigue.JOBS or item.code in intrigue.PATRONS:
+            section = -1
+        if item.code in estates.BUSINESS:
             section = -1
         return (section, c.members(room).index(item.role), item.title)
 
@@ -419,8 +430,10 @@ def instruction(c, room, item):
     if room == "meeting":
         conditions += " " + attendance(c)
     private = code in intrigue.JOBS or code in intrigue.PATRONS
-    if private or code in DUTIES or code in WORKS:
-        if private:
+    if private or code in DUTIES or code in WORKS or code in estates.BUSINESS:
+        if code in estates.BUSINESS:
+            before, effect, after = estates.order(item)
+        elif private:
             before, effect, after = intrigue.order(c, room, item)
         else:
             before, effect, after = order(item)
@@ -499,7 +512,9 @@ def bargaining_position(c, room, role):
             priorities.append(
                 "Your standing at the named court is at risk. Is this person trustworthy enough to recommend? Keep the consideration for yourself."
             )
-        if item.role == role:
+        if item.role == role and item.code in estates.BUSINESS:
+            alternatives[key] = estates.interest(item)
+        elif item.role == role:
             alternatives[key] = stakes.get(item.code, item.detail())
     return {
         "speaker": role,

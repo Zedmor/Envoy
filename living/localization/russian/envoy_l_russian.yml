@@ -120,3 +120,6 @@ l_russian:
  envoy_waiting_letter: "Прочесть письмо"
  envoy_contact_hint: "[GetPlayer.MakeScope.Var('envoy_caller').Char.GetNameNoTooltip] просит уделить время. Тема указана во входящих. Срок ответа — 30 дней. Беседа ни к чему не обязывает."
  envoy_contact_pass: "Отклонить обращение без расходов и потери мнения."
+ envoy_watch_service: "Часть ополчения несёт стражу"
+ envoy_watch_help: "Помощь в защите моего графства"
+ envoy_war_help: "Помощь в оплате моей войны"

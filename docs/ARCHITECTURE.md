@@ -101,6 +101,14 @@ Live dialogue sends up to three recent entries with the enquiries enabled. The r
 
 A pending request adds a `CONTACTING` record to the snapshot. No model request is made for a notice, refusal or expiry. The Inbox checks the live sender and serial. On acceptance, CK3 opens the ordinary meeting or correspondence and includes `INITIATED` in that snapshot alone. The [opening rules](../companion/incoming.py) require exactly one matching sender. A resumed log cannot trigger a fresh request. The opening carries no player text, vote or reaction. Follow-ups, terms, approvals and witnessed memory use the existing conversation paths.
 
+## Agreements across a direct feudal relationship
+
+[Realm requests](../living/common/scripted_effects/envoy_incoming.txt) can select the direct liege or a qualifying direct vassal for war aid or a watch in their own land. They use the existing contact queue and courier timers. A request carries a subject. The available terms come from a fresh report when the player receives the caller.
+
+[estates.py](../companion/estates.py) fixes the positions of the liege, vassal, beneficiary and helper for each agreement. The same mapping generates the game’s offer checks and the approval effect. CK3 selects a specific county for each eligible holder. Private conversations show the player’s terms and give the speaker their own stake in the bargain. A councillor who is also a count can discuss their land in private. The council as a group cannot commit that count’s levies.
+
+On approval [the game rules](../living/common/scripted_triggers/envoy_estates.txt) check the current direct relationship, personal holdings, funding, current war and active obligations as applicable. The county key stays fixed. A newly eligible county cannot silently replace it. A watch consumes the liege’s gold. War aid transfers gold to the recipient. Both use the ordinary agreement memories, ticket and receipt.
+
 ## A seat on another ruler’s council
 
 The [seat triggers](../living/common/scripted_triggers/envoy_sittings.txt) compare the player with the five office scopes of the current direct liege. The HUD catches a new appointment while playing. Game start, quarterly debt checks and the war-start hook also feed the [summons effects](../living/common/scripted_effects/envoy_sittings.txt). The invitation expires in CK3 time. Declining it or letting it lapse sends no dialogue request.

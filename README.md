@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.16.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.17.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -23,6 +23,8 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 [See the steward defend his figures and the marshal argue against a patrol](docs/PLAYTEST.md#russian-council-in-the-running-game).
 
 **Take a seat at your liege’s table.** Serve on your direct liege’s council and watch for a summons beside **Call council**. Your liege opens the debate. Argue for lighter dues, question how the army will be fed, then vote or abstain. [See how a steward changed the Khan’s mind](docs/PLAYTEST.md#a-steward-at-the-khans-table-in-0150).
+
+**Share the work of ruling.** A countess asks you to pay for a watch in Devon. You need her men in your own lands. Whose villages should they protect? [Negotiate a county watch or help pay for a war](docs/PLAY.md#share-the-work-of-ruling) with your direct liege or vassals. Either side can start the conversation.
 
 **Negotiate in chat.** Ask a neighbour what peace would cost. If you cannot spare fifteen gold, see what a shorter truce would buy. The other ruler may stand firm or ask for a favour. [Offers](docs/PLAY.md#negotiate-in-chat) lets you specify your own starting terms. Approve a supported agreement in the conversation without a vote. CK3 handles the final choices for marriages, alliances and other multi-step interactions.
 

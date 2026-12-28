@@ -186,7 +186,8 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
     cases = {name: Path(path).read_text(encoding="utf-8-sig") for name, path in cases}
     if any(
         not re.fullmatch(r"[a-z0-9_]+", name)
-        or name in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue", "seat", "incoming"}
+        or name
+        in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue", "seat", "incoming", "service"}
         for name in cases
     ):
         raise ValueError("Use a unique lowercase test name.")
@@ -246,11 +247,12 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
             encoding="utf-8-sig",
         )
     else:
-        from lab import agreements, liege, mandates
+        from lab import agreements, liege, mandates, service
         from lab.communication import fixture, verify, verify_invitations
 
         cases.update(
             incoming=(ROOT / "lab/incoming.txt").read_text(),
+            service=service.fixture(),
             seat=liege.fixture(),
             intrigue=mandates.fixture(),
             bargains=agreements.fixture(),
@@ -380,6 +382,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                     agreements.verify(reports(log))
                     mandates.verify(reports(log))
                     liege.verify(reports(log))
+                    service.verify(reports(log))
                     verify_contacts(reports(log))
                     compare(log)
                     if lane == 2:

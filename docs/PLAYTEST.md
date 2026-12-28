@@ -2,6 +2,22 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## The price of a watch in 0.17.0
+
+In a separate 1066 campaign as King Harold of England, we invoked the realm request selector and advanced delivery directly. CK3 chose the Countess of Devon. We exercised the bound **Read letter** action in CK3 and used the native controller for Offers and approval. The screenshots show the Russian interface at 1440 × 810 with debug mode and optional stories off.
+
+The countess spoke first through live Astra dialogue. She wanted to protect the villagers of Devon. She offered one man in ten for three years if the king would pay five gold. The treasury still held 82 gold. [The king could also ask for those men in Oxfordshire](PLAY.md#share-the-work-of-ruling).
+
+![The Countess of Devon proposes a watch in her own county. Her opinion is −33 and the king holds 82 gold.](images/realm-audience-ru.png)
+
+After approval CK3 reported 77 gold, a watch in Devon and the levy commitment on the countess. Her opinion of Harold rose from −33 to −25.
+
+![The signed receipt for Devon, the king’s remaining 77 gold and the countess’s new opinion of −25](images/realm-watch-ru.png)
+
+We tested wartime aid separately with scripted consent. We submitted the same order twice. The Duke of East Anglia went from 47 to 37 gold and Harold from 77 to 87. The option disappeared. This checks settlement and repeat protection. It does not establish how often a duke would agree.
+
+In the headless campaign we gave the Khan enough test funds to pay for a watch. The Khan approached his vassal with a request for men. We declined and checked that both treasuries stayed unchanged and that we could still offer men for either his county or ours. CK3 rejected a mismatched county and a substituted liege. The valid watch cost the Khan five gold and committed the count’s levies. A second watch was unavailable.
+
 ## An unexpected letter in 0.16.0
 
 We tested the Russian interface at 1440 × 810 in a separate 1066 campaign with optional stories and debug mode off. We invoked the quarterly selection effect directly, exercised the Inbox and HUD buttons through their CK3 bindings, and used live Astra dialogue. We shortened the interval between cases in this lab. The automated engine test checks the normal cooldown.

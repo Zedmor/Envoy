@@ -120,3 +120,6 @@ l_english:
  envoy_waiting_letter: "Read letter"
  envoy_contact_hint: "[GetPlayer.MakeScope.Var('envoy_caller').Char.GetNameNoTooltip] wishes to speak privately. Check the Inbox for the subject. Open within 30 days of arrival. Hearing someone out makes no commitment."
  envoy_contact_pass: "Decline this conversation without cost or loss of opinion."
+ envoy_watch_service: "Levies serving on a joint watch"
+ envoy_watch_help: "Helped protect my county"
+ envoy_war_help: "Helped pay for my war"

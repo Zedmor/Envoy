@@ -83,6 +83,25 @@ Try asking your spouse which tutor would suit a child, or ask the steward why re
 
 The council meeting, a confidential inquiry and lobbying over a current vote are live conversations. Use those while paused. Only ordinary letters use the courier. The game’s own letters and events still follow CK3’s rules.
 
+## Share the work of ruling
+
+Right-click your **direct liege** or **a direct vassal of count rank or higher**. Write privately or meet one to one. You can do this even if you have no council seat. A duke can ask the king for help and negotiate with a count in a separate exchange. Both can approach you through the [Inbox](#when-someone-approaches-you), including a count who has no place on the sidebar.
+
+Try asking **“If I put up the silver, whose roads would your men guard first, and why?”** You can also open **Offers → Realm affairs** / **Предложения → Дела державы** to see the eligible counties and the cost. Hover over a proposal for the terms. Your counterpart can argue for their own land, refuse or agree. The ordinary courier delays apply to letters.
+
+![The Countess of Devon asks for help. The king can propose a watch in Devon or Oxfordshire.](images/realm-offers-ru.png)
+
+| Agreement | Each side’s part | Consequences |
+| --- | --- | --- |
+| County watch | The liege spends 5 gold once. The vassal commits 10% of their levies for three years. | The named county gains +10 baseline control and +0.2 monthly control while below baseline. Its holder gains +8 opinion of the other signer. Both effects last three years. |
+| War aid | Either side can give 10 gold to the other while the recipient is at war. | The recipient gains +10 opinion of the donor for two years. The donor stays out of the war. No alliance, loan or hook is created. |
+
+**Which county?** For each ruler, the game offers their personally held county with the lowest eligible baseline, below 60. A county with a watch already in place cannot receive another one. A vassal can support one joint watch at a time. The baseline changes at once. Actual control recovers over time. Consider whether you can spare the levies if an invasion is looming.
+
+**What if nothing appears?** Both parties must be adults, free, in diplomatic range and at peace with each other. The payer must have the gold. An AI liege needs at least 20 gold before funding a watch. An AI donor needs at least 30 gold and a nonnegative opinion of the recipient to offer war aid. The same donor cannot pay the same recipient again while the two-year opinion effect lasts.
+
+**Approve** seals the displayed deal without a vote. The game checks the relationship, county, money and other conditions again. If someone else inherited the county, the order fails. Declining the initial request costs nothing. Optional stories can stay off.
+
 ## Negotiate in chat
 
 Start with the problem. You can have the entire discussion without opening **Offers**. Give a number or a constraint that would change your mind.
@@ -329,6 +348,8 @@ Authorising a war without a majority costs 10 base tyranny when the war starts. 
 | Steward’s survey | Pay 5 gold to the steward for +12% domain tax and −5 popular opinion for three years. |
 | Marshal’s muster | Pay 5 gold to the marshal for +15% levies and −5% domain tax for three years. |
 | Chancellor's local watch | Pay 5 gold and commit 10% of levies for three years. Your eligible county with the lowest baseline gains +10 baseline control and +0.2 monthly control below baseline. Actual control recovers gradually. Only one of the three programmes can run at a time. |
+| [Shared county watch](#share-the-work-of-ruling) | The liege pays 5 gold and the vassal supplies the men for three years. The named county gets the watch. Its holder gains +8 opinion of the other party. |
+| [War aid](#share-the-work-of-ruling) | Transfer 10 gold to a direct liege or vassal at war. The recipient gains +10 opinion of the donor for two years. |
 | Liege’s patronage | A willing, solvent liege pays 15 gold and gains a favor hook on you. |
 | Vassal’s pledge | Pay 15 gold for +15 opinion and less interest in the three affected faction types for three years. |
 | Eligible guest, peer or neighboring ruler’s pact | Both sides agree to a three-year truce. |

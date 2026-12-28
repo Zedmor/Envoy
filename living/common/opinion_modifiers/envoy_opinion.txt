@@ -26,3 +26,5 @@ envoy_recommended = { opinion = 15 }
 envoy_backer = { opinion = 3 }
 envoy_seconded = { opinion = 2 }
 envoy_dissented = { opinion = -2 }
+envoy_watch_help = { opinion = 8 }
+envoy_war_help = { opinion = 10 }

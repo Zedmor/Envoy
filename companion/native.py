@@ -11,6 +11,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
+import estates
 import incoming
 import intrigue
 import sittings
@@ -1879,6 +1880,8 @@ class Panel:
                 section = t("Conspiracy", "Заговор")
             elif code in intrigue.PATRONS:
                 section = t("At court", "При дворе")
+            elif code in estates.BUSINESS:
+                section = t("Realm affairs", "Дела державы")
             elif code in DUTIES:
                 section = t("Duties", "Поручения")
             elif code in WORKS:
@@ -1894,6 +1897,8 @@ class Panel:
             detail = item.detail(a.ru)
             if code in intrigue.JOBS or code in intrigue.PATRONS:
                 title = intrigue.title(item, a.ru)
+            elif code in estates.BUSINESS:
+                title = estates.label(item, a.ru)
             elif code in WORKS:
                 title = detail.split(" · ", 1)[1]
             elif code in FORMS:
@@ -2101,6 +2106,13 @@ class Panel:
                     )
                 else:
                     btn(t("Sound out", "Узнать мнение"), "sound")
+            elif service := [item for item in a.proposals().values() if item.code in estates.BUSINESS]:
+                row(t("Realm affairs", "Дела державы"), "bold", tip=t(*HINTS["service"]))
+                for item in service[:2]:
+                    if y + 26 < self.h - 135:
+                        row(estates.label(item, a.ru), "high", tip=item.detail(a.ru))
+                if y + 36 < self.h - 92:
+                    btn(t("Discuss terms", "Обсудить условия"), "offers")
             elif mandates := [
                 (index, item)
                 for index, item in enumerate(a.proposals().values())

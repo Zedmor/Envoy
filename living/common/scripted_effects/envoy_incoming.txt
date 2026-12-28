@@ -25,6 +25,7 @@ envoy_seek_conversation = {
             limit = { var:envoy_vassal ?= { opinion = { target = prev value < -15 } } }
             envoy_offer_contact = { WHO = var:envoy_vassal TOPIC = 6 }
         }
+        envoy_realm_requests = yes
         envoy_recent_business = { SLOT = invited }
         envoy_recent_business = { SLOT = previous }
         envoy_recent_business = { SLOT = older }
@@ -168,5 +169,62 @@ envoy_decline_contact = {
         limit = { has_variable = envoy_waiting }
         envoy_clear_contact = yes
         envoy_snapshot = { REASON = sync }
+    }
+}
+
+# A ruler may ask for help with their own land or war. Include smaller direct
+# vassals, even when the sidebar happens to show a more powerful one.
+envoy_realm_requests = {
+    if = {
+        limit = { envoy_contact_free = yes }
+        save_scope_as = envoy_signer
+        if = {
+            limit = {
+                exists = liege
+                liege = { envoy_can_write_to = { READER = scope:envoy_signer } }
+            }
+            liege = { save_scope_as = envoy_partner }
+            if = {
+                limit = { envoy_direct_service = { LORD = scope:envoy_partner VASSAL = scope:envoy_signer } }
+                if = {
+                    limit = { envoy_can_send_aid = { DONOR = scope:envoy_signer RECIPIENT = scope:envoy_partner } }
+                    envoy_offer_contact = { WHO = liege TOPIC = 11 }
+                }
+                else_if = {
+                    limit = {
+                        envoy_can_share_watch = { LORD = scope:envoy_partner VASSAL = scope:envoy_signer }
+                        liege = { any_held_title = { envoy_watch_needed = yes } }
+                    }
+                    envoy_offer_contact = { WHO = liege TOPIC = 12 }
+                }
+            }
+        }
+        if = {
+            limit = { envoy_contact_free = yes gold >= 5 }
+            random_vassal = {
+                limit = {
+                    highest_held_title_tier >= tier_county
+                    liege ?= scope:envoy_signer
+                    envoy_can_write_to = { READER = scope:envoy_signer }
+                    NOT = { var:envoy_last_reader ?= scope:envoy_signer }
+                    OR = {
+                        envoy_can_send_aid = { DONOR = scope:envoy_signer RECIPIENT = this }
+                        AND = {
+                            envoy_can_share_watch = { LORD = scope:envoy_signer VASSAL = this }
+                            any_held_title = { envoy_watch_needed = yes }
+                        }
+                    }
+                }
+                save_scope_as = envoy_supplicant
+            }
+            if = {
+                limit = { exists = scope:envoy_supplicant }
+                if = {
+                    limit = { envoy_can_send_aid = { DONOR = scope:envoy_signer RECIPIENT = scope:envoy_supplicant } }
+                    envoy_offer_contact = { WHO = scope:envoy_supplicant TOPIC = 11 }
+                }
+                else = { envoy_offer_contact = { WHO = scope:envoy_supplicant TOPIC = 12 } }
+            }
+        }
     }
 }

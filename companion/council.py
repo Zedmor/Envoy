@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 
+import estates
 import incoming
 import intrigue
 import sittings
@@ -457,6 +458,19 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if service := {
+        key: estates.interest(item) for key, item in options.items() if item.code in estates.BUSINESS
+    }:
+        data["realm_business"] = {
+            "speaker_interests": service,
+            "guidance": (
+                "You are negotiating privately with your direct liege or vassal. Each item below explains the NPC's own stake. "
+                "Keep your own lands and the player's lands distinct. Consider whether you can spare soldiers or money. "
+                "A watch immediately raises the baseline, then control recovers over time. The levy cost falls on the vassal and the liege pays the expense. "
+                "War aid is silver alone. It creates no alliance or obligation to fight. You may refuse, ask for a better reason, "
+                "or suggest protecting a different eligible county. Only offer the exact terms you accept. Neither party has agreed until sealed."
+            ),
+        }
     if any(item.code in intrigue.JOBS for item in options.values()):
         data["shared_intrigue"] = (
             "Only the schemes named in these terms are current joint business. Do not name a plot unless the ruler raises it. "

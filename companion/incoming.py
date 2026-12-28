@@ -41,6 +41,16 @@ TOPICS = {
         "Юный наследник",
         "Your spouse's heir was still a child. Raise a family concern over upbringing, patronage or protection. Do not assume parentage or invent a guardian.",
     ),
+    "11": (
+        "Aid for a campaign",
+        "Помощь в войне",
+        "You were at war when you sought financial help from your liege or vassal. Explain what their help would mean to you. If the war is over, acknowledge that. Only ask for available terms.",
+    ),
+    "12": (
+        "A shared county watch",
+        "Совместная стража",
+        "You need help keeping order on your own land. Ask your direct liege for coin or your vassal for men. Name the exact eligible county in your domain. If that is no longer possible, seek advice instead.",
+    ),
     "10": (
         "A request for help",
         "Просьба о помощи",

@@ -1,6 +1,10 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "service": (
+        "Discuss a joint watch or war aid with a direct liege or vassal. Each side must agree before CK3 applies the terms.",
+        "Обсудите стражу или помощь в войне с прямым сюзереном или вассалом. Нужны согласие собеседника и ваше одобрение.",
+    ),
     "receive_contact": (
         "Hear the sender privately. No promise, expense or opinion change until you respond.",
         "Личный разговор. До вашего ответа нет обязательств, расходов или перемен мнения.",
