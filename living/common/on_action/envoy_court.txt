@@ -5,6 +5,7 @@ envoy_arrival = {
     effect = {
         every_player = {
             limit = { is_landed = yes }
+            envoy_check_appointment = yes
             envoy_snapshot = { REASON = start }
         }
     }
@@ -19,6 +20,7 @@ envoy_update = {
             envoy_seasonal_politics = yes
         }
         else = { envoy_settle_oath = yes }
+        envoy_check_appointment = yes
         envoy_snapshot = { REASON = season }
         envoy_deliver_petition = yes
     }
@@ -27,6 +29,7 @@ envoy_update = {
 on_war_started = { on_actions = { envoy_war_begins } }
 envoy_war_begins = {
     effect = {
+        envoy_wartime_summons = yes
         scope:attacker = {
             if = {
                 limit = {

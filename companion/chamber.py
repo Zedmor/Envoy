@@ -273,6 +273,7 @@ class Chamber:
         return ru if self.ru else en
 
     def role(self, role):
+        role = role.removeprefix("bench_")
         if role in WAR_GUESTS:
             return self.tr("Invited vassal · no vote", "Гость совета · без голоса")
         if role == "visitor" or role.startswith("pin"):

@@ -95,6 +95,14 @@ Live dialogue sends up to three recent entries with the enquiries enabled. The r
 
 [Launcher options](../companion/features.py) write a fixed yes/no scripted trigger before the game starts. With stories off, agenda generation, custom petitions, seasonal opposition and neighbouring commissions are inactive. Honouring a sworn oath, war consequences and player-initiated actions are independent of this flag. Existing saves keep effects that have already occurred.
 
+## A seat on another ruler’s council
+
+The [seat triggers](../living/common/scripted_triggers/envoy_sittings.txt) compare the player with the five office scopes of the current direct liege. The HUD catches a new appointment while playing. Game start, quarterly debt checks and the war-start hook also feed the [summons effects](../living/common/scripted_effects/envoy_sittings.txt). The invitation expires in CK3 time. Declining it or letting it lapse sends no dialogue request.
+
+On acceptance the game exports a session number, the player’s office, the chair and eligible colleagues under separate `bench_` roles. The assistant sees the agenda, the chair’s resources and the witnessed discussion. Personal enquiries and side deals are unavailable here. The local chronicle keeps these speeches apart from the player’s council and correspondence. Individual witnesses can recall the exchange in private.
+
+The model supplies a position for each eligible AI voter. [The ballot code](../companion/sittings.py) validates the complete roster, counts one human vote or abstention and resolves a tie using the chair’s position. CK3 rechecks the campaign, ticket, session number, chair, office, colleagues and war before applying a single fixed decree. Consuming the invitation and rotating the ticket prevent a second vote. Only a matching game receipt seals the result in the chronicle.
+
 ## Correspondence and privacy
 
 The installer adds a letter action to the installed character sheet. The scripted GUI checks that the sender is a landed player and the recipient is a living AI character. CK3 remembers up to three recent addressees. The council, other ruler contacts and current guest all resolve to stable character IDs, so a change of office cannot hand a private conversation to the new officeholder.

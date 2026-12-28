@@ -188,7 +188,7 @@ def exchange(proc, prompt, shape, progress, tools=None):
         id=1,
         method="initialize",
         params={
-            "clientInfo": {"name": "envoy_ck3", "version": "0.14.1"},
+            "clientInfo": {"name": "envoy_ck3", "version": "0.15.0"},
             **({"capabilities": {"experimentalApi": True}} if tools else {}),
         },
     )

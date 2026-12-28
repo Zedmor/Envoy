@@ -80,6 +80,35 @@ widget = {
             alpha = 1
         }
     }
+    widget = {
+        state = {
+            name = "envoy_joined_council"
+            trigger_when = "[And(Not(GameHasMultiplePlayers),GetScriptedGui('envoy_seat_check').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+            duration = 0.5
+            on_finish = "[GetScriptedGui('envoy_seat_check').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+            alpha = 0.99
+        }
+    }
+    widget = {
+        name = "envoy_summons"
+        visible = "[And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetScriptedGui('envoy_attend_sitting').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+        size = { 232 37 }
+        position = { 156 0 }
+        button_standard = {
+            name = "envoy_take_seat"
+            size = { 191 36 }
+            text = "envoy_summons_button"
+            tooltip = "envoy_summons_attend"
+            onclick = "[GetScriptedGui('envoy_attend_sitting').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+        button_close = {
+            name = "envoy_decline_seat"
+            position = { 196 2 }
+            size = { 32 32 }
+            tooltip = "envoy_summons_decline"
+            onclick = "[GetScriptedGui('envoy_send_regrets').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+    }
     button_standard = {
         name = "envoy_open"
         visible = "[And(Not(GetVariableSystem.Exists('envoy_consulting')),Or(Not(GetVariableSystem.Exists('envoy_panel')), IsGameViewOpen('character')))]"

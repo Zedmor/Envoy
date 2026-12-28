@@ -135,6 +135,7 @@ envoy_snapshot = {
         if = { limit = { is_alive = yes is_ai = yes } debug_log = "ENVOY|CONTACT|older|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]" }
     }
     envoy_read_contacts = yes
+    envoy_read_sitting = yes
     envoy_read_meeting = yes
     save_scope_as = envoy_signer
     if = {

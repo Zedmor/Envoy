@@ -20,7 +20,7 @@ python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
 python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
-python -m coverage report --include="*/courier.py,*/research.py,*/bargains.py,*/intrigue.py" --fail-under=80
+python -m coverage report --include="*/courier.py,*/research.py,*/bargains.py,*/intrigue.py,*/sittings.py" --fail-under=80
 ```
 
 On Windows use `py -3.12 -m venv .venv`, `.venv\Scripts\Activate.ps1` and set `$env:PYTHONUTF8 = '1'` and `$env:CK3_GAME = '__no_game__'` in PowerShell. The `python -m` commands are the same. A quick check with only the standard library is `python -m unittest discover -s tests -v`.
@@ -33,6 +33,7 @@ Remove the temporary game-path override before switching back to local game test
 
 | Area | What a regression looks like | Where to start |
 | --- | --- | --- |
+| Serving a liege | A councillor votes twice, sees private business or keeps authority after dismissal | [Ballot tests](../tests/test_sittings.py), [CK3 appointment](../lab/liege.py) |
 | Political rules and war | A tie passes, a broken oath is free or the wrong councillor reacts | [Politics](../tests/test_politics.py), [engine](../tests/test_engine.py), [simulation](../simulate.py) |
 | Events and relationships | A disabled option is recommended, an old ruling fires twice or dissenters ally after one disagreement | [Hearings](../tests/test_event_council.py), [rulings](../tests/test_rulings.py) |
 | Direct offers | A counteroffer signs the original request, a later official inherits a deal or construction charges twice | [Agreement tests](../tests/test_bargains.py), [CK3 fixture](../lab/agreements.py) |

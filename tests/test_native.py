@@ -81,7 +81,13 @@ class NativeTests(unittest.TestCase):
 
     def test_hud_and_language(self):
         gui = (ROOT / "living/gui/envoy.gui").read_text()
-        self.assertEqual(gui.count("button_standard ="), 1)
+        self.assertEqual(gui.count("button_standard ="), 2)
+        summons = gui.split('name = "envoy_summons"', 1)[1].split('name = "envoy_open"', 1)[0]
+        self.assertIn("GetScriptedGui('envoy_attend_sitting').IsValid", summons)
+        self.assertIn("GetScriptedGui('envoy_attend_sitting').Execute", summons)
+        self.assertIn("GetScriptedGui('envoy_send_regrets').Execute", summons)
+        self.assertIn("Not(GameHasMultiplePlayers)", summons)
+        self.assertIn("Not(GetVariableSystem.Exists('envoy_panel'))", summons)
         self.assertIn("GetScriptedGui('envoy_call')", gui)
         self.assertNotIn("envoy_hear_petition", gui)
         a = self.controller()

@@ -5,12 +5,14 @@ import ctypes
 import json
 import re
 import secrets
+import time
 import tkinter as tk
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
 import intrigue
+import sittings
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
 from app import Council
@@ -175,7 +177,15 @@ def face(role, cid, x, y, side, *, passive=False):
         return ""
     if role == "player":
         character = "GetPlayer"
-    elif role in (*ALL_ROLES, *WAR_GUESTS, "previous", "older", *intrigue.NETWORK, *intrigue.AGENT_LINKS):
+    elif role in (
+        *ALL_ROLES,
+        *WAR_GUESTS,
+        *sittings.BENCH,
+        "previous",
+        "older",
+        *intrigue.NETWORK,
+        *intrigue.AGENT_LINKS,
+    ):
         character = f"GetPlayer.MakeScope.Var('envoy_{role}').Char"
     else:
         return ""
@@ -278,6 +288,8 @@ def transcript(a, history, width, size):
             r = speaker["role"]
             vote = e.get("votes", {}).get(r)
             office = a.role(r)
+            if e.get("positions", {}).get(r) in sittings.POLICIES:
+                office += " · " + sittings.POLICIES[e["positions"][r]][a.ru]
             if vote:
                 office += "  ·  " + a.vote_name(vote)
             if r in e.get("advice", {}):
@@ -426,6 +438,16 @@ class Panel:
 
     def consequence(self, action):
         t = self.tr
+        if action and action.startswith("cast_"):
+            choice = action[5:]
+            hint = t(*HINTS["room_sitting"])
+            if choice == "abstain":
+                return t(
+                    "The other voices decide. No opinion change for abstaining.",
+                    "Решат остальные. Воздержание не изменит мнения о вас.",
+                )
+            if choice in sittings.POLICIES:
+                return sittings.POLICIES[choice][2 + self.a.ru] + ". " + hint
         if action == "approve" and (item := self.a.active_deal()):
             return item.detail(self.a.ru) + " " + t(*HINTS[action])
         if action and action.startswith("act_"):
@@ -585,7 +607,9 @@ class Panel:
         meeting = a.room == "meeting"
         guests = c.war_guests() if public and a.motion == "war" else []
         heading = (
-            t("Conspirators", "Заговорщики") + " · " + c.plot[1]
+            t("Liege’s council", "Совет сюзерена") + " · " + c.people["liege"]["name"]
+            if a.room == "sitting"
+            else t("Conspirators", "Заговорщики") + " · " + c.plot[1]
             if meeting and c.plot
             else t("Meeting", "Встреча")
             if meeting
@@ -619,7 +643,10 @@ class Panel:
                 tip=t(*HINTS["messages"]) if public else None,
             )
         )
-        if meeting:
+        if a.room == "sitting":
+            who = t("Your seat · ", "Ваша роль · ") + a.role(c.sitting["office"])
+            hint = "room_sitting"
+        elif meeting:
             n = len(c.members(a.room))
             who = t("In private", "Наедине") if n == 1 else t(f"{n} listeners", f"Слушателей — {n}")
             hint = "conspirators" if c.plot else "attend"
@@ -706,6 +733,11 @@ class Panel:
                 "Tell your council what is at stake. Try “How can we raise rents and still keep ten gold in reserve?”",
                 "Объясните, что для вас важно. Например, «Как поднять доход и сохранить десять золотых в запасе?»",
             )
+        if a.room == "sitting":
+            return t("Your liege calls for counsel", "Сюзерен просит совета"), t(
+                "You have one vote. Hear the chair, challenge a colleague or make your own case.",
+                "У вас один голос. Выслушайте сюзерена, возразите советнику или изложите свои доводы.",
+            )
         if a.room == "meeting":
             if c.plot:
                 return t("In confidence", "Между нами"), t(
@@ -747,7 +779,7 @@ class Panel:
     def welcome(self, title, detail, h, body):
         c, a = self.c, self.a
         audience = c.witnesses(a.room, a.motion)
-        art = "councilchamber" if a.room in ("council", "meeting") else "study"
+        art = "councilchamber" if a.room in ("council", "meeting", "sitting") else "study"
         w = self.cw - 4
         self.add(f"""widget = {{ name = "envoy_assembly"
             position = {{ {self.cx + 2} 108 }} size = {{ {w} {h} }}
@@ -1088,8 +1120,8 @@ class Panel:
         def person(name, role, description, style="weak", calls=None, contact=None):
             selected = role == a.room and not a.reports
             scope, cid = contact or (role, c.people.get(role, {}).get("id"))
-            if role == "meeting":
-                scope = c.members("meeting")[0]
+            if role in ("meeting", "sitting"):
+                scope = c.members(role)[0]
                 cid = c.people[scope]["id"]
             text = name.split(" (", 1)[0].split(" of ", 1)[0]
             mail = (
@@ -1104,7 +1136,7 @@ class Panel:
             width = (177 if mail else 202) - x
             if measure(text, 15) > width * 0.94:
                 first = c.people.get(scope, {}).get("first")
-                if role != "meeting" and first and self.names.ids.get(first) == cid:
+                if role not in ("meeting", "sitting") and first and self.names.ids.get(first) == cid:
                     text = first
             tip = " · ".join(filter(None, (name, description, mail)))
             if role in a.leanings and not a.ballot:
@@ -1166,6 +1198,8 @@ class Panel:
                 + " }"
             )
 
+        if c.members("sitting"):
+            person(t("Liege’s council", "Совет сюзерена"), "sitting", a.role(c.sitting["office"]))
         if c.available_guests():
             person(
                 t("Conspirators", "Заговорщики") if c.plot else t("Resume meeting", "Вернуться к встрече"),
@@ -1614,6 +1648,62 @@ class Panel:
             if y < self.h - 42:
                 row(line, "N" if a.disclose else "weak", tip=self.consequence("disclose"))
 
+    def liege_council(self):
+        c, t, a = self.c, self.tr, self.a
+        votes = sittings.positions(a)
+        final = c.sitting.get("ruling")
+        cards = []
+
+        def row(text, style="high", hint=None):
+            cards.append(
+                "widget = { size = { 212 23 } " + label(0, 0, 210, text, style, 15, 23, tip=hint) + " }"
+            )
+
+        row(
+            t("War council", "Военный совет")
+            if "enemy" in c.sitting
+            else t("The treasury", "Казна сюзерена"),
+            "bold",
+        )
+        if "enemy" in c.sitting:
+            row(c.sitting["enemy"], "high", c.sitting["enemy"])
+        policy = c.sitting.get("policy")
+        if policy:
+            row(
+                t("In force · ", "Действует · ") + sittings.POLICIES[policy][a.ru],
+                "P",
+                sittings.POLICIES[policy][2 + a.ru],
+            )
+        for code in sittings.options(c):
+            item = sittings.POLICIES[code]
+            row(item[a.ru], "bold", t(*HINTS["room_sitting"]))
+            for line in lines(item[2 + a.ru], 208, 15):
+                row(line, "medium", t(*HINTS["room_sitting"]))
+        row(t("Votes cast", "Голоса") if final else t("Where they stand", "Мнения советников"), "bold")
+        for role in c.members("sitting"):
+            p = c.people[role]
+            vote = votes.get(role)
+            title = a.role(role)
+            position = sittings.POLICIES[vote][a.ru] if vote else t("Listening", "Слушает")
+            detail = p["name"] + " · " + title + " · " + position + f" · {p['opinion']:+}"
+            cards.append(
+                "widget = { size = { 212 49 } "
+                + face(role, p["id"], 0, 4, 40)
+                + label(45, 0, 167, p.get("first") or p["name"], "high", 15, 22, tip=detail)
+                + label(45, 22, 167, position, "medium", 14, 21, tip=detail)
+                + " }"
+            )
+        for line in lines(
+            t(
+                "Your liege breaks ties. A decree replaces the last one for 180 days.",
+                "При равенстве решает сюзерен. Новый указ заменяет прежний на 180 дней.",
+            ),
+            208,
+            15,
+        ):
+            row(line, "weak", t(*HINTS["room_sitting"]))
+        self.scroll("envoy_sitting_roll", self.w - 250, 77, 232, self.h - 106, cards)
+
     def meeting_guests(self):
         """CK3 decides each request. The next snapshot names the actual witnesses."""
         c, t = self.c, self.tr
@@ -1806,6 +1896,9 @@ class Panel:
 
         if a.sidebar == "offers" and not (a.seal or a.ballot or a.motion):
             return self.proposals()
+        if a.room == "sitting":
+            self.liege_council()
+            return
         if a.room == "meeting":
             self.meeting_guests()
             return
@@ -2279,7 +2372,7 @@ class Panel:
         term = c.terms.get(sponsor, sponsor)
         message = (
             t("Everyone marked above hears you.", "Вас слышат все отмеченные собеседники.")
-            if a.room == "meeting"
+            if a.room in ("meeting", "sitting")
             else t(
                 "Message the full council   ·   Everyone present will hear you."
                 if public
@@ -2330,7 +2423,26 @@ class Panel:
             )
         buttons = [(t(*MANNERS[a.approach]), "manner")]
         item = a.active_deal()
-        if a.signing:
+        concluded = a.room == "sitting" and "ruling" in c.sitting
+        if a.room == "sitting":
+            codes = sittings.options(c)
+            if concluded:
+                message = t("Decree · ", "Указ · ") + sittings.receipt(c, a.ru)
+                buttons = [(t("Return to my council", "Вернуться к моему совету"), "room_council")]
+            elif sittings.positions(a):
+                buttons += [(sittings.POLICIES[k][a.ru], "cast_" + k) for k in codes]
+                buttons.append((t("Abstain", "Воздержаться"), "cast_abstain"))
+                message = t(
+                    "Vote once or argue further. Those who agree with your vote gain +2 opinion. Opponents lose 2 for one year.",
+                    "Обсудите вопрос или голосуйте. На год мнение единомышленников о вас +2, противников −2.",
+                )
+            else:
+                buttons.append((t("Hear the chair", "Выслушать сюзерена"), "hear_chair"))
+                message = t(
+                    "You speak here as your liege’s councillor.",
+                    "Вы участвуете в заседании как советник сюзерена.",
+                )
+        elif a.signing:
             message = a.signing.detail(a.ru)
             buttons = [(t("Awaiting CK3", "Ждём ответа игры"), None)]
         elif a.attached and a.attached in a.options().values():
@@ -2461,7 +2573,22 @@ class Panel:
                     resources=True,
                 )
             )
-        if not (self.busy or a.seal or a.reports):
+        if concluded:
+            self.add(
+                label(
+                    self.cx + 13,
+                    self.h - 129,
+                    width,
+                    t(
+                        "Sitting adjourned. The decree applies to your liege for 180 days.",
+                        "Заседание окончено. Указ действует во владениях сюзерена 180 дней.",
+                    ),
+                    "P",
+                    16,
+                    32,
+                )
+            )
+        elif not (self.busy or a.seal or a.reports):
             self.composer()
         elif a.seal and not a.signing:
             self.add(
@@ -2514,18 +2641,21 @@ class Panel:
             "war",
             "private",
             "meeting",
+            "summoned",
+            "ruled",
             "hearing",
             "authorised",
             "sealed",
             "refused",
             "lapsed",
+            "seat_lapsed",
         ):
             opened = f"Or({opened},Not(GetVariableSystem.HasValue('envoy_dismiss','{self.c.ticket}')))"
         visible = f"And(GetPlayer.IsValid,And({opened},Not(GetPlayer.MakeScope.Var('envoy_petition_open').IsSet)))"
         visible = f"And({visible}, Not(GetVariableSystem.Exists('envoy_consulting')))"
         # Native character links open a lower layer. Yield the chamber to
         # the sheet until it closes. A fresh letter takes precedence once.
-        if self.c.reason in ("private", "meeting"):
+        if self.c.reason in ("private", "meeting", "summoned", "ruled"):
             self.add(f"""widget = {{ state = {{
                 name = "envoy_read_letter"
                 trigger_when = "[And({visible},Not(GetVariableSystem.HasValue('envoy_opened_letter','{self.c.ticket}')))]"
@@ -2960,6 +3090,17 @@ class NativeCouncil(Council):
                     (int(action[5:]), self.court.campaign, self.court.player_id),
                 )
             return
+        if action == "hear_chair" and self.room == "sitting":
+            self.send(True, opening=True)
+            return
+        if action.startswith("cast_") and self.room == "sitting":
+            if not (self.order or self.task or self.pending):
+                votes = sittings.positions(self)
+                script = sittings.instruction(self.court, votes, action[5:])
+                write_run(self.profile / "run/envoy_inbox.txt", script)
+                self.order = ({"sitting": True}, time.monotonic())
+                self.say("Awaiting the decree…", "Ждём решения сюзерена…")
+            return
         if action == "offers":
             self.sidebar = "profile" if self.sidebar == "offers" else "offers"
             return
@@ -3046,6 +3187,9 @@ class NativeCouncil(Council):
                 return
             self.choose(action[5:])
             self.post.read(self.court, self.room)
+            if self.room == "sitting":
+                self.say("Liege’s council", "Совет сюзерена")
+                return
             if self.room == "meeting":
                 self.say("In person", "Личная встреча")
                 return
@@ -3126,6 +3270,29 @@ class NativeCouncil(Council):
             self.enact()
 
     def receive(self, kind, value):
+        if kind == "COURT" and value.reason == "seat_lapsed":
+            write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+        elif kind == "COURT" and self.order and self.order[0].get("sitting"):
+            if value.reason == "sync" and value.ticket == self.court.ticket:
+                # A queued refresh predating the ballot cannot acknowledge it.
+                return
+            self.order = None
+            write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+            if (
+                value.reason == "ruled"
+                and "ruling" in value.sitting
+                and value.members("sitting")
+                and self.key() == (value.campaign, value.player_id, self.db.channel(value, "sitting"))
+            ):
+                self.db.record(
+                    value,
+                    "sitting",
+                    {
+                        "sealed": "sitting",
+                        "agreement": [sittings.receipt(value), sittings.receipt(value, True)],
+                        "partner": value.people["liege"]["name"],
+                    },
+                )
         if kind == "MAIL":
             if not self.replaying:
                 self.post.receive(value)
@@ -3216,6 +3383,11 @@ class NativeCouncil(Council):
                 and (
                     self.room == "council"
                     or (
+                        self.room == "sitting"
+                        and value.members("sitting")
+                        and self.db.channel(value, "sitting") == self.db.channel(c, "sitting")
+                    )
+                    or (
                         self.room == "meeting"
                         and [value.people[r]["id"] for r in value.members("meeting")]
                         == [c.people[r]["id"] for r in c.members("meeting")]
@@ -3277,6 +3449,13 @@ class NativeCouncil(Council):
             self.reports = False
             self.turn = self.page = 0
         super().receive(kind, value)
+        if kind == "COURT" and value.reason == "seat_lapsed":
+            self.say(
+                "The sitting changed. No new action was taken.",
+                "Состав совета изменился или заседание окончено. Действие отменено.",
+            )
+        if kind == "COURT" and value.reason == "ruled":
+            self.say("Your liege has ruled.", "Сюзерен принял решение.")
         if kind == "COURT" and value.invitee and self.room == "meeting":
             cid, name = value.invitee
             if cid in value.declined:
@@ -3297,6 +3476,7 @@ class NativeCouncil(Council):
         if (
             self.engine == "codex"
             and c.routes
+            and room != "sitting"
             and not (self.motion or self.inquiry or self.sounding or self.soliciting)
         ):
             self.preview.tools = Enquiries(self.profile, c, room, self.preview, self.db)

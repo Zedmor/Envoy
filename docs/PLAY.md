@@ -4,7 +4,7 @@
 
 **First time here?** Start with a question about rents. Give the steward a savings goal and ask what could delay it. When a ruler sends you a letter, see whether your councillors agree about the reply.
 
-[Speaking](#speak-to-your-court) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
+[Speaking](#speak-to-your-court) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 
 ## Speak to your court
 
@@ -233,6 +233,32 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 - An organised challenge requires at least two participants to carry their grievances into the following season. Grievances normally fade by one each quarter. Vengeful councillors cool more slowly. Opponents can accept amends even when they routinely resist other measures.
 - After grievances, the agenda prioritises a wartime muster, a free truce, paid peace, a watch in a weak county and a survey for a poor court, subject to eligibility. Paid peace can be negotiated directly at 15 gold. A foreign petition for payment needs at least 30 gold in your treasury. Hearing the delegation through CK3 gives six months free of new foreign petitions. Ordinary private diplomacy stays available.
 - CK3 checks the agenda after loading, each quarter, when your realm is attacked, after a council-authorised declaration and on an automatic chamber update. No model call is made for showing, deferring or refusing a petition. Text generation begins when you hear a case, speak, give the floor, request a vote or call a war council. Optional war and debt hearings are separate. CK3 displays the conversation, votes and the consequences you authorise.
+
+## Serving on your liege’s council
+
+As a landed adult vassal, take a seat as **steward, chancellor, marshal, spymaster or court chaplain** for your direct AI liege. An honorary position or powerful vassal status alone does not qualify. Both of you must be free adults and at peace with each other.
+
+1. When the appointment is detected, your liege asks about the treasury. Look for **Liege’s council** / **Совет сюзерена** beside **Call council**. Close the chat first if it is already open. The button stays for **30 game days** from the summons. The small **×** declines without a penalty. You can also let the invitation expire.
+2. Pause, accept and hear the chair’s question. Your office appears above the conversation. The right side shows the policy in force, the terms under discussion and each voter’s position. A silent member still votes. This formal session does not start a trip.
+3. Write what you think. Try asking “Who will feed the army next winter if we take more men from the fields?” Watch for a shift in the other councillors’ positions. You can switch back to your own council and return to the same sitting while it remains open.
+4. Choose a policy or **Abstain** before the invitation expires. This ends debate immediately. You have one vote. The liege votes and breaks ties. Those who side with your vote gain **2 opinion** of you for a year. Opponents lose **2**. Abstaining avoids those ballot effects. People can still react to what you said.
+
+![The temporary Liege’s council button and decline cross beside the ordinary council shortcut](images/liege-summons-ru.png)
+
+![The Khan requests his steward’s advice on dues while the spymaster and chaplain disagree](images/liege-debate-ru.png)
+
+The decree applies to **your liege** for **180 days** and replaces any previous decree from these sessions.
+
+| Question | Policy | Effect |
+| --- | --- | --- |
+| Treasury | Raise dues | +5% domain taxes, −5 popular opinion |
+| Treasury | Ease dues | −5% domain taxes, +5 popular opinion |
+| War | Raise levies | +10% levy size, −5% domain taxes |
+| War | Keep reserves | −5% levy size, +5% domain taxes |
+
+Envoy checks for debt each quarter once 185 days have passed since the last summons. A new war can bring an earlier summons if your liege is the primary attacker or defender. Only one invitation can be open at a time, with at least 90 days between war summonses. **The war has already begun.** You can influence how it is financed and fought. The vote cannot cancel the declaration. Losing your office, changing lieges or ending the relevant war invalidates an open ballot.
+
+These invitations work with optional stories off. They are Envoy’s response to a CK3 office, a treasury shortfall or a real war. [See both debates in a test campaign](PLAYTEST.md#a-steward-at-the-khans-table-in-0150).
 
 ## Council politics
 

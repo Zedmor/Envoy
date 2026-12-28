@@ -391,6 +391,8 @@ class Council(Chamber):
             )
             return
         c, room = copy.deepcopy(self.court), self.room
+        if room == "sitting" and "ruling" in c.sitting:
+            return
         if petition and self.soliciting:
             self.say("Write your private appeal.", "Изложите просьбу о поддержке.")
             return
@@ -502,6 +504,7 @@ class Council(Chamber):
                     result["outcomes"],
                     result.get("votes"),
                     meeting=room == "meeting",
+                    sitting=room == "sitting",
                 )
                 self.approach = "speak"
                 self.input.delete("1.0", "end")
@@ -579,6 +582,11 @@ class Council(Chamber):
                 self.room = next(
                     r for r in ROLES if r in c.people and c.people[r]["id"] == c.people["guest"]["id"]
                 )
+            if c.reason in ("summoned", "ruled") and c.members("sitting"):
+                self.room = "sitting"
+                self.approach = "speak"
+                if c.reason == "summoned" and not self.replaying and not self.db.history(c, "sitting"):
+                    self.hearing = c.ticket
             if c.reason == "war" and c.enemy:
                 self.reports = False
                 self.approach = "speak"

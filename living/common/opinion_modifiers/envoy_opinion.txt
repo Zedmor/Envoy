@@ -24,3 +24,5 @@ envoy_common_cause = { opinion = 5 }
 envoy_well_spoken_of = { opinion = 8 }
 envoy_recommended = { opinion = 15 }
 envoy_backer = { opinion = 3 }
+envoy_seconded = { opinion = 2 }
+envoy_dissented = { opinion = -2 }

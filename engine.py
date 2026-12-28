@@ -165,7 +165,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
     cases = {name: Path(path).read_text(encoding="utf-8-sig") for name, path in cases}
     if any(
         not re.fullmatch(r"[a-z0-9_]+", name)
-        or name in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue"}
+        or name in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue", "seat"}
         for name in cases
     ):
         raise ValueError("Use a unique lowercase test name.")
@@ -225,10 +225,11 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
             encoding="utf-8-sig",
         )
     else:
-        from lab import agreements, mandates
+        from lab import agreements, liege, mandates
         from lab.communication import fixture, verify, verify_invitations
 
         cases.update(
+            seat=liege.fixture(),
             intrigue=mandates.fixture(),
             bargains=agreements.fixture(),
             meeting=(ROOT / "lab/meeting.txt").read_text(),
@@ -356,6 +357,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                     verify_invitations(txt, reports(log))
                     agreements.verify(reports(log))
                     mandates.verify(reports(log))
+                    liege.verify(reports(log))
                     compare(log)
                     if lane == 2:
                         print(f"Minimum sampled free RAM {min_free:.1f} GiB")

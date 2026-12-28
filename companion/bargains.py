@@ -320,6 +320,8 @@ def choices(c, room):
     from bridge import ALL_ROLES, EVENTS
 
     result = {}
+    if room == "sitting":
+        return {}
     restricted = room == "meeting" and c.plot
     for role in c.members(room):
         if role not in ALL_ROLES:

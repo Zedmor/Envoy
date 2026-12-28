@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 
 import intrigue
+import sittings
 from annotations import directory
 from bargains import COUNTERS
 from bargains import choices as trade_choices
@@ -298,6 +299,10 @@ def audience(
     members = c.members(room)
     if not members:
         raise ValueError("No one is present. Appoint a councillor first.")
+    if room == "sitting" and (
+        "ruling" in c.sitting or any((motion, lobby, inquiry, case, sounding, disclose, requested, letter))
+    ):
+        raise ValueError("An open sitting is for the chair's question alone.")
     options = trade_choices(c, room) if not (motion or lobby or inquiry or case or sounding) else {}
     eligible = {
         k: ("Counteroffer · " if item.code in COUNTERS else "") + item.detail()
@@ -370,7 +375,7 @@ def audience(
         people[r].update(disposition=disposition(c, r), interest=interest(p), response=outcomes[r])
         if room == "council" and not guests:
             people[r]["aligned_with"] = [ally for g in groups if r in g for ally in g if r != ally]
-        if room == "meeting" or guests:
+        if room in ("meeting", "sitting") or guests:
             for field in ("opinions_of_colleagues", "common_cause", "gold", "troops", "memory"):
                 people[r].pop(field, None)
         elif p["id"] in plans:
@@ -537,7 +542,36 @@ def audience(
         )
     if petition and c.petitioner and (room == c.petitioner or motion in (c.petitioner, "redress")):
         data["scheduled_petition"] = {"speaker": c.people[c.petitioner]["name"], "matter": c.business}
-    if sounding:
+    if room == "sitting":
+        data.pop("scheduled_petition", None)
+        data.update(
+            petition=False,
+            opening=petition,
+            player_office=c.sitting["office"],
+            enemy=c.sitting.get("enemy"),
+            existing_policy=c.sitting.get("policy"),
+            liege_treasury=c.people["liege"]["gold"],
+            liege_troops=c.people["liege"]["troops"],
+            policies={k: sittings.POLICIES[k][2] for k in sittings.options(c)},
+        )
+        # The chair is the liege. The player's private resources and domestic business stay at home.
+        data["situation"] = {"date": c.date, "vassal": c.player}
+        shape = schema(members, {}, petition)
+        shape["properties"]["positions"] = obj(
+            **{r: {"type": "string", "enum": list(sittings.options(c))} for r in members}
+        )
+        shape["required"].append("positions")
+        result = validate(
+            invoke(SYSTEM + "\n" + sittings.GUIDANCE + "\n" + json.dumps(data, ensure_ascii=False), shape),
+            members,
+            {},
+            petition,
+        )
+        if not sittings.valid(c, result.get("positions")):
+            raise ValueError("Each colleague must choose one of the two policies.")
+        if petition and result["lines"][0]["role"] != "liege":
+            raise ValueError("The chair must open the sitting.")
+    elif sounding:
         data["prospective_motion"] = {
             "terms": terms,
             "proposer": c.people[sounding]["name"] if sounding in c.people else c.player,
@@ -694,6 +728,18 @@ class Chronicle:
 
     @staticmethod
     def channel(c, room):
+        if room == "sitting":
+            if not sittings.members(c):
+                raise ValueError("The seat is vacant.")
+            return (
+                "sitting_"
+                + str(c.sitting["serial"])
+                + "_"
+                + c.sitting["office"]
+                + "_"
+                + ("war_" if c.sitting.get("enemy") else "finance_")
+                + "_".join(f"{r}_{c.people[r]['id']}" for r in sittings.members(c))
+            )
         if room == "meeting":
             ids = sorted(c.people[r]["id"] for r in c.members(room))
             if not ids:
@@ -743,7 +789,7 @@ class Chronicle:
         with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for key, day, present, raw in db.execute(
                 """SELECT channel, day, present, entry FROM turns WHERE campaign=? AND player=?
-                AND (channel IN (?,?) OR (channel GLOB 'meeting_*' AND instr(channel || '_', ?) > 0))
+                AND (channel IN (?,?) OR ((channel GLOB 'meeting_*' OR channel GLOB 'sitting_*') AND instr(channel || '_', ?) > 0))
                 ORDER BY seq DESC LIMIT 500""",
                 (c.campaign, c.player_id, channel, other, witness),
             ):
@@ -799,7 +845,9 @@ class Chronicle:
         # In private someone may recall council sessions they attended. In public
         # exclude private correspondence and sessions unknown to new members.
         channels = (
-            (channel, "council") if prompt and not channel.startswith("meeting_") else (channel, channel)
+            (channel, "council")
+            if prompt and not channel.startswith(("meeting_", "sitting_"))
+            else (channel, channel)
         )
         rows = self.db.execute(
             """SELECT channel,day,present,entry FROM turns WHERE campaign=?
@@ -822,6 +870,8 @@ class Chronicle:
                     if key == "council"
                     else "meeting"
                     if key.startswith("meeting_")
+                    else "sitting"
+                    if key.startswith("sitting_")
                     else "private",
                     **stored,
                 )
@@ -866,6 +916,7 @@ def exchange(c, message, answer):
     item = trade_choices(c, maker).get(answer.get("choice", maker)) if maker != "none" else None
     return {
         "ruler": message,
+        **({"positions": answer["positions"]} if "positions" in answer else {}),
         **(
             {
                 "offer": {

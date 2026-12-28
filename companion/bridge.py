@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+import sittings
 from confidences import LEVERAGE
 from intrigue import AGENT_LINKS, NETWORK
 from politics import MEMORY, majority, proposition, response
@@ -98,6 +99,7 @@ class Court:
     routes: dict = field(default_factory=dict)
     crown: dict = field(default_factory=dict)
     magnates: dict = field(default_factory=dict)
+    sitting: dict = field(default_factory=dict)
 
     def available_guests(self):
         # Always put the accepted guest first. Prefer the official title for
@@ -139,6 +141,8 @@ class Court:
         }
 
     def members(self, room):
+        if room == "sitting":
+            return sittings.members(self)
         if room in WAR_GUESTS:
             return []  # A summons never opens a private channel.
         if room == "meeting":
@@ -192,6 +196,21 @@ class Court:
             and values[1] in ("1", "2", "3", "4")
         ):
             self.crown[values[0]] = int(values[1])
+        elif kind == "SITTING" and len(values) == 1:
+            self.sitting = {"serial": token(values[0])}
+        elif kind == "SEAT" and len(values) == 1 and values[0] in sittings.OFFICES:
+            self.sitting["office"] = values[0]
+        elif kind == "FRONT" and len(values) == 1 and self.sitting:
+            self.sitting["enemy"] = values[0]
+        elif kind == "POLICY" and len(values) == 1 and values[0] in sittings.POLICIES:
+            self.sitting["policy"] = values[0]
+        elif kind == "SITRESULT" and len(values) == 4 and self.sitting:
+            if (
+                values[0] in ("1", "2")
+                and values[3] in ("1", "2", "3")
+                and all(v in "0123456" and len(v) == 1 for v in values[1:3])
+            ):
+                self.sitting["ruling"] = tuple(map(int, values))
         elif kind == "MAGNATE" and len(values) == 2 and len(self.magnates) < 3:
             self.magnates[token(values[0])] = values[1]
         elif kind == "TRAVELLER" and values in (["player"], ["visitor"]) and "visitor" in self.here:
@@ -225,7 +244,7 @@ class Court:
                 self.contacts[slot] = (token(cid), name)
         elif kind == "PERSON":
             role, cid, name, opinion, gold, troops, greed, boldness, honor = values
-            if role in ALL_ROLES or role in WAR_GUESTS:
+            if role in ALL_ROLES or role in WAR_GUESTS or role in sittings.BENCH:
                 self.people[role] = {
                     "id": token(cid),
                     "name": name,
@@ -603,7 +622,15 @@ def impression(outcome, delta):
 
 
 def send_reactions(
-    profile, court, sequence, changes, outcomes=None, votes=None, require_council=False, meeting=False
+    profile,
+    court,
+    sequence,
+    changes,
+    outcomes=None,
+    votes=None,
+    require_council=False,
+    meeting=False,
+    sitting=False,
 ):
     # Only enum literals and bounded numbers enter script. A repeat poll or
     # double click cannot apply a signed letter twice, even before log flush.
@@ -615,7 +642,7 @@ def send_reactions(
     for role, delta in changes.items():
         if (
             role not in court.people
-            or (role not in ALL_ROLES and role not in guests)
+            or (role not in ALL_ROLES and role not in guests and not (sitting and role in sittings.BENCH))
             or type(delta) is not int
             or delta not in (-2, -1, 0, 1, 2)
         ):
@@ -633,6 +660,10 @@ def send_reactions(
     if not updates:
         raise ValueError("Empty letter")
     attendance_check = ""
+    if sitting:
+        if votes or meeting or set(changes) != set(sittings.members(court)) or "ruling" in court.sitting:
+            raise ValueError("The liege's council changed.")
+        attendance_check = sittings.check(court)
     if meeting:
         present = court.members("meeting")
         if set(changes) != set(present):
@@ -656,6 +687,18 @@ if = {{
     {"".join(updates)}
     {seat_numbers(court, votes) if votes else ""}
     envoy_finish_dispatch = yes
+}}
+"""
+    if sitting:
+        # A councillor can leave office while the model is still speaking.
+        # Request a new roster without replaying a delivered response.
+        script += f"""else_if = {{
+    limit = {{
+        {guard(court)}
+        NOT = {{ envoy_same_sitting = yes }}
+        trigger_if = {{ limit = {{ has_variable = envoy_last_letter }} var:envoy_last_letter < {seq} }}
+    }}
+    envoy_snapshot = {{ REASON = seat_lapsed }}
 }}
 """
     write_run(profile / "run/envoy_inbox.txt", script)

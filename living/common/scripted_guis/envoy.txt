@@ -37,6 +37,11 @@ envoy_auto_sync = {
                     }
                     AND = { is_at_war = yes NOT = { has_variable = envoy_at_war } }
                     AND = { is_at_war = no has_variable = envoy_at_war }
+                    AND = {
+                        has_variable = envoy_convened
+                        has_variable = envoy_summons
+                        NOT = { envoy_same_sitting = yes }
+                    }
                     NOT = { envoy_same_council = yes }
                 }
             }
@@ -184,4 +189,25 @@ envoy_gather_agents = {
     saved_scopes = { envoy_plot }
     is_valid = { envoy_can_call_agents = yes }
     effect = { envoy_call_agents = yes }
+}
+
+envoy_seat_check = {
+    scope = character
+    is_valid = {
+        OR = {
+            AND = { envoy_holds_seat = yes NOT = { var:envoy_chair ?= liege } }
+            envoy_left_office = yes
+        }
+    }
+    effect = { envoy_check_appointment = yes }
+}
+envoy_attend_sitting = {
+    scope = character
+    is_valid = { envoy_live_summons = yes NOT = { has_variable = envoy_petition_open } }
+    effect = { envoy_take_seat = yes }
+}
+envoy_send_regrets = {
+    scope = character
+    is_valid = { envoy_live_summons = yes }
+    effect = { envoy_decline_sitting = yes }
 }

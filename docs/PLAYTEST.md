@@ -2,6 +2,22 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## A steward at the Khan’s table in 0.15.0
+
+In a separate 1066 test campaign we scripted Count Viktor’s appointment as the Khan’s steward. CK3 detected the seat and issued a summons. We used CK3’s GUI state to exercise the invitation button’s bound action, then the native controller to send arguments and ballots. The Russian session ran with debug mode and optional stories off, at 1440 × 810 with live Astra replies.
+
+The Khan asked whether to raise dues. His spymaster wanted silver in reserve. His chaplain worried that people would sell their breeding sheep. The [treasury debate](PLAY.md#serving-on-your-lieges-council) ended **3–1 for relief**. After the vote CK3 reported the Khan’s opinion moving from −26 to −24, the chaplain’s from −16 to −14 and the spymaster’s from +14 to +12.
+
+Next we started a claim war against Hungary in the test campaign and advanced the clock. The Khan called a war council. The earlier relief decree was still in force. He favoured more levies while his two advisers preferred to preserve the treasury.
+
+![Before the steward speaks, the Khan favours levies and the two councillors favour reserves](images/liege-war-ru.png)
+
+The steward asked who would pay to feed the army if the last coin was spent now. The Khan reconsidered. CK3 confirmed **4–0 for reserves**, including the player’s vote. The right panel now showed the new decree. This was one exchange with the model. The same wording may earn a different reply in another campaign.
+
+![After the steward’s objection the Khan changes his mind and the signed result shows four votes for reserves](images/liege-vote-ru.png)
+
+The [engine fixture](../lab/liege.py) separately verifies a split vote, opinion effects, the recipient of the decree, refusal, replay protection and dismissal with stories both enabled and disabled.
+
 ## From the scheme screen in 0.14.1
 
 In a muted 1440 × 810 Russian test session, a scripted setup placed three agents in one of the player’s murder schemes. We exercised the buttons’ bound actions from CK3 GUI states with the live scheme and character scopes. We checked the [layout](PLAY.md#ask-an-accomplice-for-help), including two unfilled slots, the original contribution figures and the expanded member count.

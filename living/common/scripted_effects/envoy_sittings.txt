@@ -1,0 +1,137 @@
+# Non-modal summons. No AI request or interruption until the player accepts.
+envoy_issue_summons = {
+    if = {
+        limit = { NOT = { has_variable = envoy_session_number } }
+        set_variable = { name = envoy_session_number value = 0 }
+    }
+    change_variable = { name = envoy_session_number add = 1 }
+    set_variable = { name = envoy_chair value = liege }
+    set_variable = { name = envoy_summons days = 30 }
+    set_variable = { name = envoy_sitting_rest days = 185 }
+    if = { limit = { has_variable = envoy_convened } remove_variable = envoy_convened }
+    if = { limit = { has_variable = envoy_closed_sitting } remove_variable = envoy_closed_sitting }
+    if = {
+        limit = { exists = scope:envoy_new_foe }
+        set_variable = { name = envoy_war_session days = 30 }
+        set_variable = { name = envoy_sitting_enemy value = scope:envoy_new_foe days = 30 }
+        send_interface_toast = { type = event_toast_effect_neutral title = envoy_summons_war left_icon = liege right_icon = scope:envoy_new_foe }
+    }
+    else = {
+        if = { limit = { has_variable = envoy_war_session } remove_variable = envoy_war_session }
+        send_interface_toast = { type = event_toast_effect_neutral title = envoy_summons_finance left_icon = liege }
+    }
+}
+
+envoy_decline_sitting = {
+    if = {
+        limit = { envoy_live_summons = yes }
+        remove_variable = envoy_summons
+        if = {
+            limit = { has_variable = envoy_convened }
+            remove_variable = envoy_convened
+            envoy_snapshot = { REASON = sync }
+        }
+    }
+}
+
+envoy_check_appointment = {
+    if = {
+        limit = { envoy_left_office = yes }
+        remove_variable = envoy_chair
+        if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
+        if = { limit = { has_variable = envoy_summons } remove_variable = envoy_summons }
+        if = { limit = { has_variable = envoy_convened } remove_variable = envoy_convened }
+    }
+    if = {
+        limit = {
+            envoy_holds_seat = yes
+            OR = {
+                NOT = { var:envoy_chair ?= liege }
+                AND = { NOT = { has_variable = envoy_sitting_rest } liege = { gold < 0 } }
+            }
+        }
+        envoy_issue_summons = yes
+    }
+}
+
+envoy_wartime_summons = {
+    every_player = {
+        limit = {
+            envoy_holds_seat = yes
+            OR = { liege = scope:attacker liege = scope:defender }
+            NOT = { envoy_live_summons = yes }
+            NOT = { has_variable = envoy_war_rest }
+        }
+        if = {
+            limit = { liege = scope:attacker }
+            scope:defender = { save_scope_as = envoy_new_foe }
+        }
+        else = { scope:attacker = { save_scope_as = envoy_new_foe } }
+        set_variable = { name = envoy_war_rest days = 90 }
+        envoy_issue_summons = yes
+        clear_saved_scope = envoy_new_foe
+    }
+}
+
+envoy_take_seat = {
+    if = {
+        limit = { envoy_live_summons = yes }
+        set_variable = { name = envoy_convened days = 30 }
+        set_variable = { name = envoy_closed_sitting value = 0 days = 30 }
+        envoy_snapshot = { REASON = summoned }
+    }
+}
+
+envoy_bench = {
+    if = { limit = { has_variable = envoy_bench_$ROLE$ } remove_variable = envoy_bench_$ROLE$ }
+    liege.cp:councillor_$POST$ ?= {
+        if = {
+            limit = { this = scope:envoy_player }
+            debug_log = "ENVOY|SEAT| $ROLE$ "
+        }
+        else = { envoy_person = { ROLE = bench_$ROLE$ } }
+    }
+}
+
+envoy_read_sitting = {
+    if = {
+        limit = { has_variable = envoy_convened OR = { envoy_live_summons = yes var:envoy_closed_sitting > 0 } var:envoy_chair ?= liege envoy_holds_seat = yes }
+        debug_log = "ENVOY|SITTING|[THIS.Var('envoy_session_number').GetValue|0]"
+        if = {
+            limit = { has_variable = envoy_war_session exists = var:envoy_sitting_enemy }
+            debug_log = "ENVOY|FRONT|[THIS.Var('envoy_sitting_enemy').Char.GetNameNoTooltip]"
+        }
+        liege = {
+            if = { limit = { has_character_modifier = envoy_customs } debug_log = "ENVOY|POLICY|customs" }
+            if = { limit = { has_character_modifier = envoy_relief } debug_log = "ENVOY|POLICY|relief" }
+            if = { limit = { has_character_modifier = envoy_levies } debug_log = "ENVOY|POLICY|levies" }
+            if = { limit = { has_character_modifier = envoy_reserve } debug_log = "ENVOY|POLICY|reserve" }
+        }
+        envoy_bench = { ROLE = steward POST = steward }
+        envoy_bench = { ROLE = marshal POST = marshal }
+        envoy_bench = { ROLE = chancellor POST = chancellor }
+        envoy_bench = { ROLE = spymaster POST = spymaster }
+        envoy_bench = { ROLE = chaplain POST = court_chaplain }
+        if = {
+            limit = { var:envoy_closed_sitting > 0 has_variable = envoy_choice_a has_variable = envoy_choice_b has_variable = envoy_my_vote }
+            debug_log = "ENVOY|SITRESULT|[THIS.Var('envoy_closed_sitting').GetValue|0]|[THIS.Var('envoy_choice_a').GetValue|0]|[THIS.Var('envoy_choice_b').GetValue|0]|[THIS.Var('envoy_my_vote').GetValue|0]"
+        }
+    }
+}
+
+envoy_apply_sitting = {
+    liege = {
+        if = { limit = { has_character_modifier = envoy_customs } remove_character_modifier = envoy_customs }
+        if = { limit = { has_character_modifier = envoy_relief } remove_character_modifier = envoy_relief }
+        if = { limit = { has_character_modifier = envoy_levies } remove_character_modifier = envoy_levies }
+        if = { limit = { has_character_modifier = envoy_reserve } remove_character_modifier = envoy_reserve }
+        add_character_modifier = { modifier = $DECREE$ days = 180 }
+    }
+    remove_variable = envoy_summons
+    set_variable = { name = envoy_convened days = 1 }
+    set_variable = { name = envoy_closed_sitting value = $WINNER$ days = 1 }
+    set_variable = { name = envoy_choice_a value = $LEFT$ days = 1 }
+    set_variable = { name = envoy_choice_b value = $RIGHT$ days = 1 }
+    set_variable = { name = envoy_my_vote value = $VOTE$ days = 1 }
+    envoy_snapshot = { REASON = ruled }
+}

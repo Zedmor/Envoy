@@ -1,0 +1,59 @@
+# This invitation belongs to the current officeholder. Guests at the player's
+# own war council and honorary court positions do not qualify.
+envoy_holds_seat = {
+    is_ai = no is_landed = yes is_alive = yes is_adult = yes is_imprisoned = no
+    exists = liege
+    liege = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no }
+    is_councillor_of = liege
+    NOT = { is_at_war_with = liege }
+    OR = {
+        liege.cp:councillor_steward ?= this
+        liege.cp:councillor_chancellor ?= this
+        liege.cp:councillor_marshal ?= this
+        liege.cp:councillor_spymaster ?= this
+        liege.cp:councillor_court_chaplain ?= this
+    }
+}
+
+envoy_left_office = {
+    has_variable = envoy_chair
+    OR = {
+        NOT = { var:envoy_chair ?= liege }
+        NOT = { is_councillor_of = var:envoy_chair }
+    }
+}
+
+envoy_live_summons = {
+    has_variable = envoy_summons
+    var:envoy_chair ?= liege
+    envoy_holds_seat = yes
+    trigger_if = {
+        limit = { has_variable = envoy_war_session }
+        exists = var:envoy_sitting_enemy
+        liege = { is_at_war_with = prev.var:envoy_sitting_enemy }
+    }
+}
+
+envoy_same_delegate = {
+    trigger_if = {
+        limit = { exists = var:envoy_bench_$ROLE$ }
+        liege.cp:councillor_$POST$ ?= var:envoy_bench_$ROLE$
+        var:envoy_bench_$ROLE$ = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no }
+    }
+    trigger_else = {
+        NOT = {
+            liege.cp:councillor_$POST$ ?= { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no }
+        }
+    }
+}
+
+envoy_same_sitting = {
+    envoy_live_summons = yes
+    has_variable = envoy_convened
+    var:envoy_liege ?= liege
+    envoy_same_delegate = { ROLE = steward POST = steward }
+    envoy_same_delegate = { ROLE = marshal POST = marshal }
+    envoy_same_delegate = { ROLE = chancellor POST = chancellor }
+    envoy_same_delegate = { ROLE = spymaster POST = spymaster }
+    envoy_same_delegate = { ROLE = chaplain POST = court_chaplain }
+}
