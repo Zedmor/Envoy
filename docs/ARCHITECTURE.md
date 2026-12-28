@@ -95,6 +95,12 @@ Live dialogue sends up to three recent entries with the enquiries enabled. The r
 
 [Launcher options](../companion/features.py) write a fixed yes/no scripted trigger before the game starts. With stories off, agenda generation, custom petitions, seasonal opposition and neighbouring commissions are inactive. Honouring a sworn oath, war consequences and player-initiated actions are independent of this flag. Existing saves keep effects that have already occurred.
 
+## Character initiative
+
+[CK3 effects](../living/common/scripted_effects/envoy_incoming.txt) choose an eligible speaker from current conditions after the quarterly report, at war entry or following a split ballot at the liege’s table. The game keeps the caller, subject, serial and cooldowns. A willing, available visitor can ask in person. Otherwise a hidden delivery timer follows the same distance bands as an outgoing letter. [Eligibility](../living/common/scripted_triggers/envoy_incoming.txt) is checked again on delivery and acceptance.
+
+A pending request adds a `CONTACTING` record to the snapshot. No model request is made for a notice, refusal or expiry. The Inbox checks the live sender and serial. On acceptance, CK3 opens the ordinary meeting or correspondence and includes `INITIATED` in that snapshot alone. The [opening rules](../companion/incoming.py) require exactly one matching sender. A resumed log cannot trigger a fresh request. The opening carries no player text, vote or reaction. Follow-ups, terms, approvals and witnessed memory use the existing conversation paths.
+
 ## A seat on another ruler’s council
 
 The [seat triggers](../living/common/scripted_triggers/envoy_sittings.txt) compare the player with the five office scopes of the current direct liege. The HUD catches a new appointment while playing. Game start, quarterly debt checks and the war-start hook also feed the [summons effects](../living/common/scripted_effects/envoy_sittings.txt). The invitation expires in CK3 time. Declining it or letting it lapse sends no dialogue request.

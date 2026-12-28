@@ -81,7 +81,9 @@ class NativeTests(unittest.TestCase):
 
     def test_hud_and_language(self):
         gui = (ROOT / "living/gui/envoy.gui").read_text()
-        self.assertEqual(gui.count("button_standard ="), 2)
+        self.assertEqual(gui.count("button_standard ="), 3)
+        self.assertIn("GetScriptedGui('envoy_receive_contact').IsValid", gui)
+        self.assertIn("GetScriptedGui('envoy_pass_contact').Execute", gui)
         summons = gui.split('name = "envoy_summons"', 1)[1].split('name = "envoy_open"', 1)[0]
         self.assertIn("GetScriptedGui('envoy_attend_sitting').IsValid", summons)
         self.assertIn("GetScriptedGui('envoy_attend_sitting').Execute", summons)

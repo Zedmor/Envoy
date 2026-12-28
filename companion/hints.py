@@ -1,6 +1,18 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "receive_contact": (
+        "Hear the sender privately. No promise, expense or opinion change until you respond.",
+        "Личный разговор. До вашего ответа нет обязательств, расходов или перемен мнения.",
+    ),
+    "pass_contact": (
+        "Decline this request. No cost or opinion change.",
+        "Отклонить просьбу без расходов и изменения мнения.",
+    ),
+    "hear_caller": (
+        "Ask for the opening words again. Sends nothing in your name.",
+        "Повторно получить обращение. От вашего имени ничего не отправляется.",
+    ),
     "room_sitting": (
         "Each councillor gets one vote. The liege votes and breaks ties. Voting ends the debate. The decree replaces any previous one for 180 days. Those who agree gain +2 opinion of you for a year, opponents lose 2.",
         "У каждого один голос. При равенстве решает голос сюзерена. Голосование завершает обсуждение. Указ заменит прежний на 180 дней. На год мнение сторонников о вас +2, противников −2.",

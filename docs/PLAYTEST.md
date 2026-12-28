@@ -2,6 +2,22 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## An unexpected letter in 0.16.0
+
+We tested the Russian interface at 1440 × 810 in a separate 1066 campaign with optional stories and debug mode off. We invoked the quarterly selection effect directly, exercised the Inbox and HUD buttons through their CK3 bindings, and used live Astra dialogue. We shortened the interval between cases in this lab. The automated engine test checks the normal cooldown.
+
+The chancellor wanted an audience about weak authority in Tabla Buții. He asked for five gold to organise a watch, with a three-year levy reduction. The count asked who stood to gain. The chancellor explained his interest and kept the terms open. The treasury stayed at 19 gold.
+
+![The chancellor opens with the price of improving county control and its cost in levies](images/incoming-meeting-ru.png)
+
+We appointed the count to the Khan’s council in the test campaign. The count backed higher dues. The chaplain favoured relief. The vote tied 2–2 and the Khan broke the tie for relief. The chaplain’s courier had a seven-day route. We checked after three days and found no letter. By day nine it had arrived.
+
+The chaplain remembered which side the count had taken. He asked whether the count would still press for higher dues if the poorest households paid less. The exchange opened in the chaplain’s own correspondence. A reply would take seven days to reach him.
+
+![The chaplain follows up privately on the dispute about dues, with a seven-day courier route](images/incoming-letter-ru.png)
+
+We declined the countess’s request to speak about the heir. CK3 cleared the request. Her opinion stayed at +50, the treasury stayed at 19, and there was no dialogue request. We also checked the [notification and Inbox layout](PLAY.md#when-someone-approaches-you) after moving the portrait away from the buttons.
+
 ## A steward at the Khan’s table in 0.15.0
 
 In a separate 1066 test campaign we scripted Count Viktor’s appointment as the Khan’s steward. CK3 detected the seat and issued a summons. We used CK3’s GUI state to exercise the invitation button’s bound action, then the native controller to send arguments and ballots. The Russian session ran with debug mode and optional stories off, at 1440 × 810 with live Astra replies.

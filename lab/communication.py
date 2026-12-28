@@ -78,7 +78,7 @@ def verify_invitations(text, courts):
     markers = re.findall(r"ENVOYTEST\|(ADMITTED|DECLINED|EXCUSED|NEW_MEETING)", text)
     if markers != ["ADMITTED", "DECLINED", "EXCUSED", "NEW_MEETING"]:
         raise ValueError(f"Incomplete CK3 invitation checks {markers}")
-    visits = [c for c in courts if c.reason == "meeting" and not c.plot]
+    visits = [c for c in courts if c.reason == "meeting" and not c.plot and not c.incoming.get("accepted")]
     if len(visits) != 5:
         raise ValueError("A duplicate, distant or original guest caused an extra meeting update")
     start, joined, declined, excused, fresh = visits

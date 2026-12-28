@@ -104,12 +104,20 @@ def instruction(c, votes, choice):
 
     winner, first, second = resolve(c, votes, choice)
     effects = []
+    dissenters = []
     if choice != "abstain":
         for role in members(c):
             opinion = "envoy_seconded" if votes[role] == choice else "envoy_dissented"
+            if votes[role] != choice:
+                dissenters.append(role)
             effects.append(
                 f"var:envoy_{role} = {{ add_opinion = {{ target = scope:envoy_voter modifier = {opinion} years = 1 }} }}"
             )
+    # Give the other officeholders first chance to follow up privately.
+    contacts = [
+        f"envoy_offer_contact = {{ WHO = var:envoy_{role} TOPIC = 9 }}"
+        for role in sorted(dissenters, key=lambda r: r == "liege")
+    ]
     return f"""if = {{
     limit = {{ {guard(c)} }}
     if = {{
@@ -120,6 +128,7 @@ def instruction(c, votes, choice):
             DECREE = envoy_{winner} WINNER = {options(c).index(winner) + 1}
             LEFT = {first} RIGHT = {second} VOTE = {(*options(c), "abstain").index(choice) + 1}
         }}
+        {" ".join(contacts)}
     }}
     else = {{ envoy_snapshot = {{ REASON = seat_lapsed }} }}
 }}

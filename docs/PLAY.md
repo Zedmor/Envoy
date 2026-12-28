@@ -4,7 +4,7 @@
 
 **First time here?** Start with a question about rents. Give the steward a savings goal and ask what could delay it. When a ruler sends you a letter, see whether your councillors agree about the reply.
 
-[Speaking](#speak-to-your-court) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
+[Speaking](#speak-to-your-court) · [Incoming requests](#when-someone-approaches-you) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 
 ## Speak to your court
 
@@ -26,6 +26,24 @@ The right side separates **Ask the council** from **Motions**. The first sends a
 Choose **English** or **Russian** in CK3 settings. The chamber, petitions and new replies follow the language CK3 applies, even if you write in the other language. Follow any restart prompt from CK3. Past conversations stay in their original language.
 
 ![A private letter to Countess Elena with her traits, trust and opinion on the right and the courier time above the draft.](images/private-study-ru.png)
+
+## When someone approaches you
+
+Let the calendar advance. A portrait and notice announce a request to meet or an arriving letter. Look to the **left** of **Call council** for **Private audience** / **Личная встреча** or **Read letter** / **Прочесть письмо**. Hover to see the sender. The **×** declines this request.
+
+![A marshal requests a private audience beside the council shortcut](images/incoming-notice-ru.png)
+
+To see the subject before deciding, open **Inbox** / **Входящие** in the chamber. If the chat was open at delivery, give it a few seconds to update. **You have 30 game days from arrival.** Declining or letting the request expire costs nothing. You can finish your current conversation first.
+
+![A request from the countess concerning a young heir, with buttons to accept or decline](images/incoming-inbox-ru.png)
+
+* **In person.** Pause and accept while both of you are available in the same location. The visitor speaks first, in private. The ordinary meeting rules apply if you decide to invite someone else.
+* **By letter.** A messenger takes 1, 3, 7 or 18 game days to reach you. Opening the letter puts it in your existing correspondence with the sender. Your reply travels by courier too.
+* **Your answer matters.** Hearing someone out carries no commitment. What you say can influence their opinion and political memory. You can ask about an offer, set it aside or approve it under the usual rules.
+
+Each quarter, people can raise concerns grounded in the current campaign. A steward may worry about debt, a spouse about stress or a young heir, and a vassal about their relationship with you. A ruler fighting elsewhere might want peace on your border. Recent correspondents may return over a grievance or a debt of their own. A new war can bring the marshal to you, and someone on the other side of a [vote at your liege’s council](#serving-on-your-lieges-council) may follow up privately.
+
+Envoy allows one unsolicited approach at a time, at least 120 game days between approaches and 365 days before the same person approaches again. These limits apply to private requests. Replies to your letters and formal summonses have their own timing. Optional stories can stay off.
 
 ## Meet in person or write a letter
 

@@ -11,6 +11,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
+import incoming
 import intrigue
 import sittings
 from annotations import ICON, MARKUP, Names, decorate, directory
@@ -278,6 +279,8 @@ def transcript(a, history, width, size):
                     )
                 )
             turn.extend(note(part, "weak") for part in wrap(title))
+        if e.get("initiated") and e.get("topic") in incoming.TOPICS:
+            turn.append(note(a.tr(*incoming.TOPICS[e["topic"]][:2]), "bold"))
         if e.get("ruler"):
             if e.get("sent"):
                 turn.append(note(a.tr("Sent ", "Отправлено ") + e["sent"], "weak"))
@@ -949,6 +952,51 @@ class Panel:
                 flavor=True,
             )
         )
+        if c.incoming and not c.incoming.get("accepted"):
+            info = c.incoming
+            visit = info["kind"] == "meeting"
+            section(
+                t("Requests to meet", "Просьбы о встрече")
+                if visit
+                else t("Private letters", "Личные письма"),
+                t(*HINTS["receive_contact"]),
+            )
+            content = [
+                label(1, 2, w - 192, info["name"], "bold", 17, 26, names=self.names, tip=info["name"])
+            ]
+            content.append(label(1, 32, w - 192, t(*incoming.TOPICS[info["topic"]][:2]), "high", 16, 23))
+            content.append(
+                label(
+                    1, 58, w - 192, t("30 days from arrival", "30 дней с момента прибытия"), "weak", 15, 21
+                )
+            )
+            for i, (title, gui) in enumerate(
+                [
+                    (
+                        t("Meet privately", "Принять") if visit else t("Read letter", "Прочесть"),
+                        "receive_contact",
+                    ),
+                    (t("Decline", "Отклонить"), "pass_contact"),
+                ]
+            ):
+                call = f"GetScriptedGui('envoy_{gui}').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)"
+                self.button(
+                    w - 179,
+                    6 + 37 * i,
+                    178,
+                    title,
+                    None,
+                    32,
+                    hint=gui,
+                    raw=[] if self.busy or a.seal or a.ballot or a.motion or a.tabled else [call],
+                )
+                content.append(self.parts.pop())
+            valid = (
+                "GetScriptedGui('envoy_receive_contact').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)"
+            )
+            valid = f"And({valid},EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('envoy_contact_number').GetValue,'(CFixedPoint){info['serial']}'))"
+            valid = f"And({valid},EqualTo_uint32(GetPlayer.MakeScope.Var('envoy_caller').Char.GetID,'(uint32){info['person']}'))"
+            cards.append(f"""widget = {{ size = {{ {w} 90 }} visible = "[{valid}]" {"".join(content)} }}""")
         if a.post.active(c) or a.post.unread(c):
             section(
                 t("Messengers", "Гонцы"),
@@ -1034,7 +1082,14 @@ class Panel:
                     "room_" + r,
                     "aside_" + r,
                 )
-        if not (a.private_offers or vote or motion or a.post.active(c) or a.post.unread(c)):
+        if not (
+            a.private_offers
+            or vote
+            or motion
+            or a.post.active(c)
+            or a.post.unread(c)
+            or (c.incoming and not c.incoming.get("accepted"))
+        ):
             entry(
                 t("No pending terms", "Нет открытых предложений"),
                 t(
@@ -1092,6 +1147,7 @@ class Panel:
         messengers = {person for _, person, *_ in in_transit}
         count = (
             len(unread)
+            + int(bool(c.incoming and not c.incoming.get("accepted")))
             + len(in_transit)
             + len(a.private_offers)
             + int(bool(a.motion or a.tabled or a.ballot))
@@ -2442,6 +2498,16 @@ class Panel:
                     "You speak here as your liege’s councillor.",
                     "Вы участвуете в заседании как советник сюзерена.",
                 )
+        elif incoming.sender(c, a.room) and incoming.opening(c, a.room, a.db.history(c, a.room)):
+            message = t(*incoming.TOPICS[c.incoming["topic"]][:2])
+            buttons = [
+                (
+                    t("Hear them out", "Выслушать")
+                    if a.room == "meeting"
+                    else t("Read letter", "Прочесть письмо"),
+                    "hear_caller",
+                )
+            ]
         elif a.signing:
             message = a.signing.detail(a.ru)
             buttons = [(t("Awaiting CK3", "Ждём ответа игры"), None)]
@@ -3089,6 +3155,11 @@ class NativeCouncil(Council):
                     "UPDATE couriers SET unread=0 WHERE seq=? AND campaign=? AND player=?",
                     (int(action[5:]), self.court.campaign, self.court.player_id),
                 )
+            return
+        if action == "hear_caller" and incoming.opening(
+            self.court, self.room, self.db.history(self.court, self.room)
+        ):
+            self.send(True, opening=True)
             return
         if action == "hear_chair" and self.room == "sitting":
             self.send(True, opening=True)

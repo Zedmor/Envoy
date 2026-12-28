@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+import incoming
 import sittings
 from confidences import LEVERAGE
 from intrigue import AGENT_LINKS, NETWORK
@@ -100,6 +101,7 @@ class Court:
     crown: dict = field(default_factory=dict)
     magnates: dict = field(default_factory=dict)
     sitting: dict = field(default_factory=dict)
+    incoming: dict = field(default_factory=dict)
 
     def available_guests(self):
         # Always put the accepted guest first. Prefer the official title for
@@ -196,6 +198,18 @@ class Court:
             and values[1] in ("1", "2", "3", "4")
         ):
             self.crown[values[0]] = int(values[1])
+        elif kind == "CONTACTING" and len(values) == 5:
+            serial, person, topic, medium, name = values
+            if topic in incoming.TOPICS and medium in ("letter", "meeting"):
+                self.incoming = {
+                    "serial": token(serial),
+                    "person": token(person),
+                    "topic": topic,
+                    "kind": medium,
+                    "name": name,
+                }
+        elif kind == "INITIATED" and values == ["yes"] and self.incoming:
+            self.incoming["accepted"] = True
         elif kind == "SITTING" and len(values) == 1:
             self.sitting = {"serial": token(values[0])}
         elif kind == "SEAT" and len(values) == 1 and values[0] in sittings.OFFICES:

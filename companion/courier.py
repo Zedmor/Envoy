@@ -211,6 +211,7 @@ class Post:
         c.leverage = {}
         c.contacts = {}
         c.sitting = {}
+        c.incoming = {}
         c.terms = {role: c.terms[role]} if role in c.terms else {}
         c.bids = [row for row in c.bids if row[0] == role]
         c.duties = {role: c.duties[role]} if role in c.duties else {}

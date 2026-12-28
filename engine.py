@@ -94,6 +94,27 @@ def batch(cases):
     return source
 
 
+def verify_contacts(courts):
+    from incoming import sender
+
+    cases = [c for c in courts if c.campaign == 197604]
+    if [c.reason for c in cases] != ["considering", "meeting", "considering_again", "sync"]:
+        raise ValueError("An incoming message repeated or was not delivered.")
+    first, visit, second, declined = cases
+    if (
+        first.incoming.get("topic") != "4"
+        or first.incoming.get("accepted")
+        or sender(visit, "meeting") != "chancellor"
+        or second.incoming.get("topic") != "8"
+        or second.incoming["person"] != second.people["spouse"]["id"]
+        or declined.incoming
+        or first.gold != declined.gold
+        or first.people["spouse"]["opinion"] != declined.people["spouse"]["opinion"]
+    ):
+        raise ValueError("A private request changed speaker, gold or opinion.")
+    print("Verified an unsolicited audience, replay, cooldown, a different speaker and a free refusal.")
+
+
 def check_report(c):
     """Reject an invalid quarterly dispatch even if the game keeps running."""
     if not c.player_id or (c.business and not c.petitioner):
@@ -165,7 +186,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
     cases = {name: Path(path).read_text(encoding="utf-8-sig") for name, path in cases}
     if any(
         not re.fullmatch(r"[a-z0-9_]+", name)
-        or name in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue", "seat"}
+        or name in EXPECTED | {"quiet", "mail", "meeting", "bargains", "intrigue", "seat", "incoming"}
         for name in cases
     ):
         raise ValueError("Use a unique lowercase test name.")
@@ -229,6 +250,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
         from lab.communication import fixture, verify, verify_invitations
 
         cases.update(
+            incoming=(ROOT / "lab/incoming.txt").read_text(),
             seat=liege.fixture(),
             intrigue=mandates.fixture(),
             bargains=agreements.fixture(),
@@ -358,6 +380,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                     agreements.verify(reports(log))
                     mandates.verify(reports(log))
                     liege.verify(reports(log))
+                    verify_contacts(reports(log))
                     compare(log)
                     if lane == 2:
                         print(f"Minimum sampled free RAM {min_free:.1f} GiB")

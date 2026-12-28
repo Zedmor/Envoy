@@ -8,6 +8,7 @@ import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import incoming
 from bargains import COUNTERS, FORMS, choices, instruction
 from bridge import (
     COUNCIL,
@@ -422,6 +423,11 @@ class Council(Chamber):
         ):
             self.post.send(c, room, message, requested=requested)
             return
+        if petition and c.incoming.get("topic") == "9" and incoming.sender(c, room):
+            for memory in self.db.recall(c, room):
+                if memory.get("sealed") == "sitting":
+                    c.incoming["decision"] = memory["agreement"][self.ru]
+                    break
         history = self.db.history(c, room, True, motion=motion)
         self.motion = motion
         self.input.configure(state="disabled")
@@ -513,7 +519,10 @@ class Council(Chamber):
             else:
                 if "votes" in result:
                     preview_vote(self.profile, c, seq, result["votes"])
-                self.say("The court awaits your reply.", "Совет ждёт ответа.")
+                if result.get("initiated"):
+                    self.say("Awaiting your reply.", "Ждёт вашего ответа.")
+                else:
+                    self.say("The court awaits your reply.", "Совет ждёт ответа.")
             if "votes" in result:
                 if result["offer"] != "none":
                     self.offer = room, result["offer"]
@@ -582,6 +591,13 @@ class Council(Chamber):
                 self.room = next(
                     r for r in ROLES if r in c.people and c.people[r]["id"] == c.people["guest"]["id"]
                 )
+            if (
+                not self.replaying
+                and incoming.sender(c, self.room)
+                and incoming.opening(c, self.room, self.db.history(c, self.room))
+            ):
+                self.approach = "speak"
+                self.hearing = c.ticket
             if c.reason in ("summoned", "ruled") and c.members("sitting"):
                 self.room = "sitting"
                 self.approach = "speak"

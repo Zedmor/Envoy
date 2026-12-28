@@ -1,0 +1,46 @@
+# The 1066 host has a county with low control and a young heir. No manufactured debt.
+save_scope_value_as = { name = envoy_prior_campaign value = var:envoy_campaign }
+set_variable = { name = envoy_campaign value = 197604 }
+envoy_seek_conversation = yes
+envoy_snapshot = { REASON = considering }
+if = {
+    limit = {
+        envoy_contact_ready = yes
+        var:envoy_caller = cp:councillor_chancellor
+        var:envoy_contact_topic = 4
+        has_variable = envoy_contact_local
+    }
+    save_scope_as = envoy_request_ok
+}
+envoy_answer_contact = yes
+envoy_answer_contact = yes
+if = {
+    limit = { var:envoy_meeting_guest ?= cp:councillor_chancellor }
+    save_scope_as = envoy_met_sender
+    envoy_clear_meeting = yes
+}
+envoy_seek_conversation = yes
+if = {
+    limit = { NOT = { has_variable = envoy_caller } var:envoy_contact_number = 1 }
+    save_scope_as = envoy_rest_held
+}
+remove_variable = envoy_contact_rest
+envoy_seek_conversation = yes
+envoy_snapshot = { REASON = considering_again }
+if = {
+    limit = { var:envoy_caller ?= primary_spouse var:envoy_contact_topic = 8 }
+    save_scope_as = envoy_new_sender
+}
+envoy_decline_contact = yes
+if = {
+    limit = {
+        exists = scope:envoy_request_ok exists = scope:envoy_met_sender
+        exists = scope:envoy_rest_held exists = scope:envoy_new_sender
+        NOT = { has_variable = envoy_caller }
+        NOT = { has_variable = envoy_meeting_guest }
+    }
+    debug_log = "ENVOYTEST|PASS|incoming"
+}
+remove_variable = envoy_contact_rest
+set_variable = { name = envoy_campaign value = scope:envoy_prior_campaign }
+envoy_snapshot = { REASON = sync }

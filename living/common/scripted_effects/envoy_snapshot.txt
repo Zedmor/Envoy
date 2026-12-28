@@ -136,6 +136,7 @@ envoy_snapshot = {
     }
     envoy_read_contacts = yes
     envoy_read_sitting = yes
+    envoy_contact_record = yes
     envoy_read_meeting = yes
     save_scope_as = envoy_signer
     if = {

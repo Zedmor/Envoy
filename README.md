@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.15.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.16.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -15,6 +15,8 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 *The portraits on the left show your councillors and their opinions of you. In the middle, the countess challenges the steward’s advice. You can ask a follow-up, talk to her privately or bring a motion to a vote.*
 
 **Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or [invite someone nearby](docs/PLAY.md#invite-someone-into-the-conversation) with **+** or a right-click. They can decline. A guest can make a concrete proposal during the conversation.
+
+**Let them come to you.** Your chancellor can ask for a private audience about a county slipping out of your control. Someone who challenged your vote can write afterwards with a compromise. Check the [Inbox](docs/PLAY.md#when-someone-approaches-you), hear them out or decline. [See the chaplain’s letter after a tied vote](docs/PLAYTEST.md#an-unexpected-letter-in-0160).
 
 **Give the council a problem.** “I need 150 gold for a duchy, but the villages are restless. Can we afford to wait?” With Codex, the steward can check how long saving would take and the marshal can tell you whether he could restore order. Ask what they would have to give up. A proposal can stay open while you hear objections.
 

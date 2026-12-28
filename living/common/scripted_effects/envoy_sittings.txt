@@ -78,6 +78,9 @@ envoy_take_seat = {
         limit = { envoy_live_summons = yes }
         set_variable = { name = envoy_convened days = 30 }
         set_variable = { name = envoy_closed_sitting value = 0 days = 30 }
+        set_variable = { name = envoy_choice_a value = 0 days = 30 }
+        set_variable = { name = envoy_choice_b value = 0 days = 30 }
+        set_variable = { name = envoy_my_vote value = 0 days = 30 }
         envoy_snapshot = { REASON = summoned }
     }
 }

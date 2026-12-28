@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 
+import incoming
 import intrigue
 import sittings
 from annotations import directory
@@ -542,6 +543,10 @@ def audience(
         )
     if petition and c.petitioner and (room == c.petitioner or motion in (c.petitioner, "redress")):
         data["scheduled_petition"] = {"speaker": c.people[c.petitioner]["name"], "matter": c.business}
+    initiator = incoming.sender(c, room) if petition else None
+    if initiator:
+        data.pop("scheduled_petition", None)
+        data.update(petition=False, unsolicited=incoming.brief(c, initiator))
     if room == "sitting":
         data.pop("scheduled_petition", None)
         data.update(
@@ -669,6 +674,8 @@ def audience(
         result["appeal"] = lobby["measure"]
     else:
         shape = schema(members, eligible, petition)
+        if initiator:
+            shape["properties"]["lines"]["maxItems"] = 1
         if standing:
             shape["properties"]["offer"]["enum"].append("stand")
         answer = invoke(
@@ -687,6 +694,10 @@ def audience(
         if continuing:
             answer = dict(answer, offer="none")
         result = dict(validate(answer, members, eligible, petition))
+        if initiator:
+            if len(result["lines"]) != 1 or result["lines"][0]["role"] != initiator:
+                raise ValueError("Only the sender may open the exchange.")
+            result["initiated"] = c.incoming["serial"]
         result.pop("choice", None)
         result.pop("standing", None)
         if continuing:
@@ -916,6 +927,11 @@ def exchange(c, message, answer):
     item = trade_choices(c, maker).get(answer.get("choice", maker)) if maker != "none" else None
     return {
         "ruler": message,
+        **(
+            {"initiated": answer["initiated"], "topic": c.incoming["topic"]}
+            if answer.get("initiated")
+            else {}
+        ),
         **({"positions": answer["positions"]} if "positions" in answer else {}),
         **(
             {

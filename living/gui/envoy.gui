@@ -90,6 +90,26 @@ widget = {
         }
     }
     widget = {
+        name = "envoy_incoming"
+        visible = "[And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetScriptedGui('envoy_receive_contact').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+        size = { 240 37 }
+        position = { -245 0 }
+        button_standard = {
+            name = "envoy_respond"
+            size = { 201 36 }
+            text = "[SelectLocalization(GetPlayer.MakeScope.Var('envoy_contact_local').IsSet, 'envoy_waiting_visit', 'envoy_waiting_letter')]"
+            tooltip = "envoy_contact_hint"
+            onclick = "[GetScriptedGui('envoy_receive_contact').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+        button_close = {
+            name = "envoy_send_away"
+            position = { 204 2 }
+            size = { 32 32 }
+            tooltip = "envoy_contact_pass"
+            onclick = "[GetScriptedGui('envoy_pass_contact').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+        }
+    }
+    widget = {
         name = "envoy_summons"
         visible = "[And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetScriptedGui('envoy_attend_sitting').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
         size = { 232 37 }

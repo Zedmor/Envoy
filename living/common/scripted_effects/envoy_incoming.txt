@@ -1,0 +1,172 @@
+# Read the real court after the quarterly snapshot. A declined or unanswered
+# request costs nothing. Each speaker waits at least a year before asking again.
+envoy_seek_conversation = {
+    if = {
+        limit = { envoy_contact_free = yes }
+        save_scope_as = envoy_reader
+        if = { limit = { is_at_war = yes } envoy_offer_contact = { WHO = cp:councillor_marshal TOPIC = 1 } }
+        if = { limit = { gold < 0 } envoy_offer_contact = { WHO = cp:councillor_steward TOPIC = 2 } }
+        if = { limit = { stress_level >= 1 } envoy_offer_contact = { WHO = primary_spouse TOPIC = 3 } }
+        if = {
+            limit = { any_held_title = { tier = tier_county county_control < 40 } }
+            envoy_offer_contact = { WHO = cp:councillor_chancellor TOPIC = 4 }
+        }
+        if = {
+            limit = { NOT = { has_variable = envoy_caller } }
+            ordered_councillor = {
+                limit = { var:envoy_lord ?= scope:envoy_reader has_variable = envoy_grudge var:envoy_grudge >= 3 }
+                order_by = var:envoy_grudge
+                max = 1 check_range_bounds = no
+                save_scope_as = envoy_slighted
+            }
+            envoy_offer_contact = { WHO = scope:envoy_slighted TOPIC = 5 }
+        }
+        if = {
+            limit = { var:envoy_vassal ?= { opinion = { target = prev value < -15 } } }
+            envoy_offer_contact = { WHO = var:envoy_vassal TOPIC = 6 }
+        }
+        envoy_recent_business = { SLOT = invited }
+        envoy_recent_business = { SLOT = previous }
+        envoy_recent_business = { SLOT = older }
+        envoy_consider_neighbour = { ROLE = peer }
+        envoy_consider_neighbour = { ROLE = neighbor }
+        if = {
+            limit = { player_heir ?= { is_adult = no } }
+            envoy_offer_contact = { WHO = primary_spouse TOPIC = 8 }
+        }
+    }
+}
+
+# A personal correspondent need not hold office or have a prominent realm.
+envoy_recent_business = {
+    if = {
+        limit = { NOT = { has_variable = envoy_caller } exists = var:envoy_$SLOT$ }
+        if = {
+            limit = { var:envoy_$SLOT$ = { var:envoy_lord ?= scope:envoy_reader has_variable = envoy_grudge var:envoy_grudge >= 3 } }
+            envoy_offer_contact = { WHO = var:envoy_$SLOT$ TOPIC = 5 }
+        }
+        else_if = {
+            limit = { var:envoy_$SLOT$ = { is_landed = yes gold < 0 } }
+            envoy_offer_contact = { WHO = var:envoy_$SLOT$ TOPIC = 10 }
+        }
+    }
+}
+
+envoy_consider_neighbour = {
+    if = {
+        limit = { NOT = { has_variable = envoy_caller } var:envoy_$ROLE$ ?= { is_at_war = yes } }
+        save_scope_as = envoy_signer
+        var:envoy_$ROLE$ = { save_scope_as = envoy_partner }
+        if = {
+            limit = { envoy_eligible = yes envoy_can_pact = yes }
+            envoy_offer_contact = { WHO = var:envoy_$ROLE$ TOPIC = 7 }
+        }
+    }
+}
+
+# The same distance bands as outgoing correspondence. A visitor must be
+# willing and present. An unfriendly speaker may still choose to write.
+envoy_offer_contact = {
+    if = {
+        limit = {
+            envoy_contact_free = yes
+            exists = $WHO$
+            $WHO$ ?= {
+                envoy_can_write_to = { READER = prev }
+                NOT = { var:envoy_last_reader ?= prev }
+            }
+        }
+        save_scope_as = envoy_host
+        set_variable = { name = envoy_caller value = $WHO$ days = 50 }
+        set_variable = { name = envoy_contact_topic value = $TOPIC$ days = 50 }
+        set_variable = { name = envoy_contact_rest days = 120 }
+        if = { limit = { NOT = { has_variable = envoy_contact_number } } set_variable = { name = envoy_contact_number value = 0 } }
+        change_variable = { name = envoy_contact_number add = 1 }
+        $WHO$ = { set_variable = { name = envoy_last_reader value = scope:envoy_host days = 365 } }
+        if = {
+            limit = {
+                is_available_adult = yes
+                $WHO$ = { is_at_same_location = prev is_available_adult = yes envoy_accepts_host = yes }
+            }
+            set_variable = { name = envoy_contact_local days = 50 }
+            if = { limit = { var:envoy_contact_topic = 9 } trigger_event = { id = envoy_post.3 days = 1 } }
+            else = { envoy_deliver_contact = yes }
+        }
+        else_if = {
+            limit = { is_at_same_location = $WHO$ }
+            trigger_event = { id = envoy_post.3 days = 1 }
+        }
+        else_if = {
+            limit = { $WHO$.location = { squared_distance = { target = scope:envoy_host.location value < 10000 } } }
+            trigger_event = { id = envoy_post.3 days = 3 }
+        }
+        else_if = {
+            limit = { $WHO$.location = { squared_distance = { target = scope:envoy_host.location value < 120000 } } }
+            trigger_event = { id = envoy_post.3 days = 7 }
+        }
+        else = { trigger_event = { id = envoy_post.3 days = 18 } }
+    }
+}
+
+envoy_deliver_contact = {
+    if = {
+        limit = { envoy_contact_live = yes NOT = { has_variable = envoy_waiting } }
+        set_variable = { name = envoy_waiting days = 30 }
+        if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
+        if = {
+            limit = { has_variable = envoy_contact_local }
+            send_interface_toast = { type = event_toast_effect_neutral title = envoy_visitor_waits right_icon = var:envoy_caller }
+        }
+        else = {
+            send_interface_toast = { type = event_toast_effect_neutral title = envoy_letter_waits right_icon = var:envoy_caller }
+        }
+    }
+}
+
+envoy_contact_record = {
+    if = {
+        limit = { has_variable = envoy_waiting envoy_contact_live = yes }
+        if = {
+            limit = { has_variable = envoy_contact_local }
+            debug_log = "ENVOY|CONTACTING|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]|[THIS.Var('envoy_contact_topic').GetValue|0]|meeting|[THIS.Var('envoy_caller').Char.GetNameNoTooltip]"
+        }
+        else = {
+            debug_log = "ENVOY|CONTACTING|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]|[THIS.Var('envoy_contact_topic').GetValue|0]|letter|[THIS.Var('envoy_caller').Char.GetNameNoTooltip]"
+        }
+        if = { limit = { has_variable = envoy_contact_open } debug_log = "ENVOY|INITIATED|yes" }
+    }
+}
+
+envoy_clear_contact = {
+    remove_variable = envoy_waiting
+    remove_variable = envoy_caller
+    remove_variable = envoy_contact_topic
+    if = { limit = { has_variable = envoy_contact_local } remove_variable = envoy_contact_local }
+}
+
+envoy_answer_contact = {
+    if = {
+        limit = { envoy_contact_ready = yes }
+        set_variable = { name = envoy_contact_open }
+        if = {
+            limit = { has_variable = envoy_contact_local }
+            save_scope_as = envoy_host
+            var:envoy_caller = { save_scope_as = envoy_visitor }
+            envoy_begin_meeting = yes
+        }
+        else = {
+            var:envoy_caller = { save_scope_as = envoy_addressee }
+            envoy_open_letter = yes
+        }
+        remove_variable = envoy_contact_open
+        envoy_clear_contact = yes
+    }
+}
+
+envoy_decline_contact = {
+    if = {
+        limit = { has_variable = envoy_waiting }
+        envoy_clear_contact = yes
+        envoy_snapshot = { REASON = sync }
+    }
+}

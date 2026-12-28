@@ -1,0 +1,43 @@
+# Only one unsolicited approach. Player letters, invitations and votes have priority.
+envoy_contact_free = {
+    is_ai = no is_landed = yes is_alive = yes is_adult = yes is_imprisoned = no
+    NOR = {
+        has_variable = envoy_contact_rest
+        has_variable = envoy_caller
+        has_variable = envoy_petition_open
+        has_variable = envoy_summons
+        has_variable = envoy_mandate
+        has_variable = envoy_opponent
+        has_variable = envoy_meeting_guest
+    }
+}
+
+envoy_can_write_to = {
+    is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no
+    in_diplomatic_range = $READER$
+    NOT = { is_at_war_with = $READER$ }
+}
+
+envoy_contact_live = {
+    is_ai = no is_landed = yes is_alive = yes is_adult = yes is_imprisoned = no
+    exists = var:envoy_caller
+    has_variable = envoy_contact_topic
+    var:envoy_caller = { envoy_can_write_to = { READER = prev } }
+    trigger_if = {
+        limit = { has_variable = envoy_contact_local }
+        is_available_adult = yes
+        var:envoy_caller = { is_available_adult = yes is_at_same_location = prev }
+    }
+}
+
+envoy_contact_ready = {
+    has_variable = envoy_waiting
+    envoy_contact_live = yes
+    NOR = {
+        has_variable = envoy_contact_open
+        has_variable = envoy_petition_open
+        has_variable = envoy_mandate
+        has_variable = envoy_opponent
+        has_variable = envoy_meeting_guest
+    }
+}

@@ -23,6 +23,7 @@ envoy_update = {
         envoy_check_appointment = yes
         envoy_snapshot = { REASON = season }
         envoy_deliver_petition = yes
+        envoy_seek_conversation = yes
     }
 }
 
@@ -41,11 +42,13 @@ envoy_war_begins = {
                 envoy_snapshot = { REASON = declared }
                 envoy_deliver_petition = yes
             }
+            if = { limit = { is_ai = no } envoy_offer_contact = { WHO = cp:councillor_marshal TOPIC = 1 } }
         }
         scope:defender = {
             if = {
                 limit = { is_ai = no is_landed = yes }
                 envoy_snapshot = { REASON = attacked }
+                envoy_offer_contact = { WHO = cp:councillor_marshal TOPIC = 1 }
                 envoy_deliver_petition = yes
             }
         }
