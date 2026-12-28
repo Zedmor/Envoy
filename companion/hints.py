@@ -2,8 +2,20 @@
 
 HINTS = {
     "attend": (
-        "Add or remove a willing local guest. Only those selected hear new messages. A different audience opens its own record and draft. Up to eight listeners.",
-        "Пригласить или исключить гостя. Новые слова услышат только выбранные люди. Для каждого состава сохраняются свои записи и черновик. До восьми слушателей.",
+        "Ask them to join. They may decline. If they accept, they hear new messages only. Each group keeps a separate record and draft.",
+        "Позвать на встречу. Гость может отказаться. В случае согласия он услышит только дальнейшую беседу. У каждой группы свои записи и черновик.",
+    ),
+    "excuse": (
+        "Ask this guest to leave. They remember what they heard and will hear nothing further.",
+        "Попросить удалиться. Гость запомнит услышанное, но не услышит дальнейшую беседу.",
+    ),
+    "declined": (
+        "They declined. You may ask again at a future meeting.",
+        "Приглашение отклонено. Вы сможете позвать этого человека на следующую встречу.",
+    ),
+    "capacity": (
+        "Eight guests are present. Excuse a guest before inviting another.",
+        "На встрече восемь гостей. Чтобы пригласить ещё кого-то, попросите одного из гостей удалиться.",
     ),
     "room_meeting": (
         "Return to the meeting. Keep the game paused while you talk. The visit lasts one game day.",

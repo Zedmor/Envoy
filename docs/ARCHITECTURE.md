@@ -61,9 +61,13 @@ Offensive war uses a different route. The declaration window checks the defender
 
 [Character interactions](../living/common/character_interactions/envoy_audience.txt) distinguish an invitation from a letter. CK3 scores the selected direction of travel. The on-accept effect rechecks eligibility before starting a native round trip. Local meetings skip travel. The player’s own journey opens the travel planner. Only the outbound destination can trigger an [arrival callback](../living/events/envoy_post.txt).
 
-The player owns the conversation in both directions. The saved scope `envoy_host` always refers to that player and `envoy_visitor` to the other speaker. At a stop on the player’s route, CK3 still considers the player travelling. The one-day `envoy_visiting` reference allows [attendance](../living/common/scripted_effects/envoy_meetings.txt) and opinion receipts for that specific encounter. The stationary host must still be available. The additional listeners are nearby councillors and up to five pinned candidates. Character identity prevents a single speaker appearing twice.
+The player owns the conversation in both directions. The saved scope `envoy_host` always refers to that player and `envoy_visitor` to the other speaker. At a stop on the player’s route, CK3 still considers the player travelling. The one-day `envoy_visiting` reference allows [attendance](../living/common/scripted_effects/envoy_meetings.txt) and opinion receipts for that specific encounter. The stationary host must still be available. Character identity prevents a single speaker appearing twice.
 
-The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well.
+Both the [character menu](../living/common/character_interactions/envoy_include.txt) and the sidebar call `envoy_ask_listener`. The menu accepts the command immediately so the game can stay paused. The [willingness check](../living/common/scripted_triggers/envoy_meetings.txt) decides whether the character joins. The guest must be local and available. One-day lists on the player store accepted and declined character references. A new meeting clears both. Dismissal removes one accepted guest.
+
+In each report, `HERE` marks someone at the location. Only the original guest and local people with an `ATTENDS` record enter the conversation. `DECLINED` records refusals and `INVITEE` identifies the latest answer. Five suggested slots prioritise pins, then local courtiers. Seven additional slots cover people invited by portrait. The maximum is eight guests including the original one. Each answer issues a fresh ticket. The game checks membership and location again before changing opinions.
+
+The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well. A private memory search may retrieve a group exchange if the character is in its saved witness list. A group search stays within its own conversation.
 
 ### War council guests
 

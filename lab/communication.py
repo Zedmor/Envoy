@@ -63,6 +63,30 @@ def fixture():
     return "\n".join(blocks)
 
 
+def verify_invitations(text, courts):
+    markers = re.findall(r"ENVOYTEST\|(ADMITTED|DECLINED|EXCUSED|NEW_MEETING)", text)
+    if markers != ["ADMITTED", "DECLINED", "EXCUSED", "NEW_MEETING"]:
+        raise ValueError(f"Incomplete CK3 invitation checks {markers}")
+    visits = [c for c in courts if c.reason == "meeting"]
+    if len(visits) != 5:
+        raise ValueError("A duplicate, distant or original guest caused an extra meeting update")
+    start, joined, declined, excused, fresh = visits
+    guest = start.people["visitor"]["id"]
+    friend = joined.invitee[0]
+    rival = declined.invitee[0]
+    if (
+        len({guest, friend, rival}) != 3
+        or start.invitee
+        or fresh.invitee
+        or excused.invitee[0] != friend
+        or [set(c.declined) for c in visits] != [set(), set(), {rival}, {rival}, set()]
+        or [{c.people[r]["id"] for r in c.members("meeting")} for c in visits]
+        != [{guest}, {guest, friend}, {guest, friend}, {guest}, {guest}]
+    ):
+        raise ValueError("The guests in the chat differ from the accepted invitations")
+    print("Verified local consent, refusal, removal and a fresh meeting.")
+
+
 def verify(text, stories):
     brief = text.partition("ENVOYTEST|WAR_BRIEF")[2].partition("ENVOYTEST|BRIEF_END")[0]
     if "ENVOY|CROWN|ruler" not in brief or "ENVOY|MAGNATE|" not in brief:

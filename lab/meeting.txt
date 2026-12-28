@@ -26,3 +26,78 @@ if = {
         debug_log = "ENVOYTEST|PASS|meeting"
     }
 }
+
+# Two adults outside the suggested list, one a friend of the player,
+# the other a rival of the original guest. Both are at the meeting site.
+if = {
+    limit = { exists = var:envoy_meeting_guest }
+    create_character = {
+        age = 30
+        gender_female_chance = 0
+        location = scope:envoy_host.location
+        culture = scope:envoy_host.culture
+        faith = scope:envoy_host.faith
+        save_scope_as = envoy_volunteer
+    }
+    scope:envoy_volunteer = {
+        set_relation_friend = scope:envoy_host
+        save_scope_as = envoy_listener
+    }
+    envoy_ask_listener = yes
+    scope:envoy_volunteer = { save_scope_as = envoy_listener }
+    envoy_ask_listener = yes
+    var:envoy_meeting_guest = { save_scope_as = envoy_listener }
+    envoy_ask_listener = yes
+    title:c_buzau.holder = { save_scope_as = envoy_listener }
+    envoy_ask_listener = yes
+    if = {
+        limit = {
+            variable_list_size = { name = envoy_listeners value = 1 }
+            is_target_in_variable_list = { name = envoy_listeners target = scope:envoy_volunteer }
+            exists = var:envoy_pin6
+            var:envoy_pin6 = scope:envoy_volunteer
+            NOT = { has_variable_list = envoy_refusals }
+        }
+        debug_log = "ENVOYTEST|ADMITTED"
+    }
+    create_character = {
+        age = 34
+        gender_female_chance = 0
+        location = scope:envoy_host.location
+        culture = scope:envoy_host.culture
+        faith = scope:envoy_host.faith
+        save_scope_as = envoy_dissenter
+    }
+    scope:envoy_dissenter = {
+        set_relation_friend = scope:envoy_host
+        set_relation_rival = scope:envoy_visitor
+        save_scope_as = envoy_listener
+    }
+    envoy_ask_listener = yes
+    scope:envoy_dissenter = { save_scope_as = envoy_listener }
+    envoy_ask_listener = yes
+    if = {
+        limit = {
+            variable_list_size = { name = envoy_refusals value = 1 }
+            is_target_in_variable_list = { name = envoy_refusals target = scope:envoy_dissenter }
+            NOT = { is_target_in_variable_list = { name = envoy_listeners target = scope:envoy_dissenter } }
+        }
+        debug_log = "ENVOYTEST|DECLINED"
+    }
+    scope:envoy_volunteer = { save_scope_as = envoy_listener }
+    envoy_release_listener = yes
+    if = {
+        limit = {
+            NOT = { is_target_in_variable_list = { name = envoy_listeners target = scope:envoy_volunteer } }
+            NOT = { exists = var:envoy_pin6 }
+        }
+        debug_log = "ENVOYTEST|EXCUSED"
+    }
+    envoy_begin_meeting = yes
+    if = {
+        limit = {
+            NOR = { has_variable_list = envoy_listeners has_variable_list = envoy_refusals }
+        }
+        debug_log = "ENVOYTEST|NEW_MEETING"
+    }
+}

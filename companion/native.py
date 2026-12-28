@@ -302,8 +302,6 @@ class Panel:
         full = literal(title)
         if action and action.startswith("room_") and action[5:] in self.c.people:
             title = full.split(" (", 1)[0].split(" of ", 1)[0]
-        elif hint == "attend":
-            title = full.split(" (", 1)[0]
         shown, _ = fitted(title, w - 20, 16, 12)
         rows = []
         if wrap and measure(full, 16) > w - 28:
@@ -518,7 +516,17 @@ class Panel:
                 15,
                 29,
                 "right",
-                tip=t(*HINTS["war_guests" if guests else "room_council" if public else "recent"]),
+                tip=t(
+                    *HINTS[
+                        "attend"
+                        if meeting
+                        else "war_guests"
+                        if guests
+                        else "room_council"
+                        if public
+                        else "recent"
+                    ]
+                ),
             )
         )
         width = self.cw - 62
@@ -549,17 +557,21 @@ class Panel:
                     "player": t("You have arrived", "Вы на месте"),
                     "visitor": t("Your guest has arrived", "Гость прибыл"),
                 }.get(c.traveller, t("You have the floor", "Вам слово"))
-                invitation = (
-                    t(
-                        "Only those present can hear you. Use + on the right to invite others before speaking.",
-                        "Вас слышат только присутствующие. Чтобы позвать других до беседы, нажмите + справа.",
+                if len(c.members("meeting")) > 1:
+                    invitation = t(
+                        "Only those listed can hear you. New guests cannot read earlier exchanges.",
+                        "Вас слышат только присутствующие. Новым гостям недоступны прежние беседы.",
                     )
-                    if len(c.available_guests()) > 1
-                    else t(
+                elif any(c.people[r]["id"] not in c.declined for r in c.available_guests()[1:]):
+                    invitation = t(
+                        "Use + to invite someone nearby. Only people who accept will hear what you say next.",
+                        "Нажмите +, чтобы позвать кого-то ещё. Дальнейшую беседу услышат только те, кто согласится.",
+                    )
+                else:
+                    invitation = t(
                         "You are alone together. Keep the game paused while you talk.",
                         "Вы наедине. Оставьте игру на паузе во время беседы.",
                     )
-                )
             entries = [
                 (
                     c.date,
@@ -1306,6 +1318,73 @@ class Panel:
             if y < self.h - 42:
                 row(line, "N" if a.disclose else "weak", tip=self.consequence("disclose"))
 
+    def meeting_guests(self):
+        """CK3 decides each request. The next snapshot names the actual witnesses."""
+        c, t = self.c, self.tr
+        present = c.members("meeting")
+        cards = []
+
+        def row(text, style="high", tip=None):
+            cards.append(
+                "widget = { size = { 212 22 } " + label(1, 0, 210, text, style, 15, 22, tip=tip) + " }"
+            )
+
+        def guest(r, seated):
+            p = c.people[r]
+            name = p["name"]
+            title = ("− " if seated else "+ ") + name.split(" (", 1)[0]
+            shown, _ = fitted(title, 186, 16, 12)
+            permitted = seated or len(present) < 8
+            hint = "excuse" if seated else "attend" if permitted else "capacity"
+            tip = literal(name + " — " + self.consequence(hint))
+            gui = "envoy_excuse_guest" if seated else "envoy_ask_guest"
+            char = f"GetPlayer.MakeScope.Var('envoy_{r}').Char"
+            scope = f"GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_listener',{char}.MakeScope).End"
+            calls = ""
+            if permitted and not self.busy and not self.a.seal:
+                valid = f"And(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('envoy_ticket').GetValue,'(CFixedPoint){c.ticket}'),And({char}.IsValid,EqualTo_uint32({char}.GetID,'(uint32){p['id']}')))"
+                calls = f"""enabled = "[{valid}]" onclick = "[GetScriptedGui('{gui}').Execute({scope})]" """
+            cards.append(f"""widget = {{
+                size = {{ 212 33 }}
+                button_standard = {{
+                    name = "envoy_listener_{r}" size = {{ 212 31 }}
+                    raw_text = "{shown}" raw_tooltip = "{tip}"
+                    {calls or "enabled = no"} down = {"yes" if seated else "no"}
+                }}
+            }}""")
+
+        row(t("Who can hear you", "Кто вас слышит") + f" · {len(present)}/8", "bold")
+        if present:
+            name = c.people[present[0]]["name"]
+            kind = {
+                "player": t("You travelled to meet them", "Вы приехали на встречу"),
+                "visitor": t("They travelled to meet you", "Гость приехал на встречу с вами"),
+            }.get(c.traveller, t("Meeting nearby", "Встреча поблизости"))
+            row(name.split(" (", 1)[0], "P", name + " · " + kind)
+        for r in present[1:]:
+            guest(r, True)
+        nearby = [
+            r for r in c.available_guests()[1:] if r not in present and c.people[r]["id"] not in c.declined
+        ]
+        if nearby:
+            row(t("Invite someone nearby", "Кого позвать"), "bold")
+            for r in nearby:
+                guest(r, False)
+        if c.declined:
+            row(t("Declined", "Отказ от встречи"), "N")
+            for name in sorted(c.declined.values()):
+                row(name.split(" (", 1)[0], "weak", name + " — " + self.consequence("declined"))
+        for text in lines(
+            t(
+                "Right-click anyone nearby to invite them to this meeting.",
+                "Чтобы позвать другого человека поблизости, нажмите правой кнопкой на его портрет.",
+            ),
+            209,
+            15,
+        ):
+            row(text, "weak", self.consequence("attend"))
+        self.scroll("envoy_listeners", self.w - 250, 77, 232, self.h - 106, cards)
+
     def agenda(self):
         a, c, t = self.a, self.c, self.tr
         self.add(plate(self.w - 262, 62, 250, self.h - 76))
@@ -1333,48 +1412,7 @@ class Panel:
             y += 36
 
         if a.room == "meeting":
-            present = c.members("meeting")
-            row(t("Who can hear you", "Кто вас слышит"), "bold")
-            for i, r in enumerate(c.available_guests()):
-                p = c.people[r]
-                if i == 0:
-                    row(
-                        p["name"].split(" (", 1)[0],
-                        "P",
-                        tip=p["name"]
-                        + " · "
-                        + (
-                            t("You travelled to meet them", "Вы приехали на встречу")
-                            if c.traveller == "player"
-                            else t("They travelled to meet you", "Гость приехал на встречу с вами")
-                            if c.traveller == "visitor"
-                            else t("Meeting nearby", "Встреча поблизости")
-                        ),
-                    )
-                    if len(c.available_guests()) > 1:
-                        row(t("Choose who joins", "Кого позвать"), "bold")
-                    continue
-                self.button(
-                    self.w - 254,
-                    y,
-                    234,
-                    ("−  " if r in present else "+  ") + p["name"],
-                    "join_" + r if r in present or len(present) < 8 else None,
-                    30,
-                    r in present,
-                    hint="attend",
-                )
-                y += 33
-            for text in lines(
-                t(
-                    "Pin nearby characters before meeting. Each group has its own record.",
-                    "Закрепите людей поблизости до встречи. У каждой группы отдельная переписка.",
-                ),
-                222,
-                15,
-            ):
-                if y < self.h - 37:
-                    row(text, "weak")
+            self.meeting_guests()
             return
         if a.room != "council":
             if a.inquiry:
@@ -1850,7 +1888,8 @@ class Panel:
         for i, (title, action) in enumerate(buttons):
             self.button(self.cx + 10 + bw * i, self.h - 82, bw - 5, title, action, 34)
         if not self.busy:
-            self.add(label(self.cx + 13, self.h - 45, width, a.status.text, "weak", 15, 26, "center"))
+            style = "high" if a.room == "meeting" and c.invitee else "weak"
+            self.add(label(self.cx + 13, self.h - 45, width, a.status.text, style, 15, 26, "center"))
 
     def build(self):
         opened = "GetVariableSystem.Exists('envoy_panel')"
@@ -2292,32 +2331,6 @@ class NativeCouncil(Council):
                     (int(action[5:]), self.court.campaign, self.court.player_id),
                 )
             return
-        if action.startswith("join_"):
-            r = action[5:]
-            c = self.court
-            if (
-                self.room != "meeting"
-                or self.task
-                or self.pending
-                or self.order
-                or self.seal
-                or r not in c.available_guests()[1:]
-            ):
-                return
-            cid = c.people[r]["id"]
-            if cid not in c.invited and len(c.members("meeting")) >= 8:
-                return
-            self.draft[self.key()] = self.input.get("1.0", "end-1c")
-            if self.offer and self.offer[0] == "meeting":
-                self.offer = None
-            self.actions = {}
-            c.invited.symmetric_difference_update({cid})
-            self.input.delete("1.0", "end")
-            self.input.insert("1.0", self.draft.get(self.key(), ""))
-            self.page = self.turn = 0
-            self.say("Only selected guests hear this exchange.", "Беседу слышат только выбранные гости.")
-            self.render()
-            return
         if action == "business":
             self.reports = False if self.reports == "business" else "business"
             return
@@ -2508,8 +2521,6 @@ class NativeCouncil(Council):
             c = self.court
             # A role is not an identity. A successor cannot inherit another
             # person's offer, vote or private indication, even on the same day.
-            if self.room == "meeting" and value.available_guests():
-                value.invited = set(c.invited)
             changed = (
                 value.ticket != c.ticket
                 or value.terms != c.terms
@@ -2562,6 +2573,27 @@ class NativeCouncil(Council):
                 self.actions = {}
                 self.render()
                 return
+        # A refusal refreshes the CK3 ticket but leaves the original audience
+        # intact. Keep their proposal only while its terms and sponsor match.
+        retained = None
+        if (
+            kind == "COURT"
+            and value.invitee
+            and value.invitee[0] in value.declined
+            and self.room == "meeting"
+            and self.offer
+            and self.offer[0] == "meeting"
+            and value.members("meeting")
+        ):
+            sponsor = self.offer[1]
+            if (
+                self.key() == (value.campaign, value.player_id, self.db.channel(value, "meeting"))
+                and sponsor in value.members("meeting")
+                and sponsor in value.terms
+                and self.court.terms.get(sponsor) == value.terms[sponsor]
+                and self.court.people[sponsor]["id"] == value.people[sponsor]["id"]
+            ):
+                retained = self.offer
         if kind in ("RESET", "COURT"):
             self.actions = {}
             self.sidebar = "profile"
@@ -2571,6 +2603,15 @@ class NativeCouncil(Council):
             self.reports = False
             self.turn = self.page = 0
         super().receive(kind, value)
+        if kind == "COURT" and value.invitee and self.room == "meeting":
+            cid, name = value.invitee
+            if cid in value.declined:
+                self.offer = retained
+                self.say(f"{name} declined the invitation.", f"Приглашение отклонено · {name}")
+            elif cid in value.invited:
+                self.say(f"{name} joined the meeting.", f"Приглашение принято · {name}")
+            else:
+                self.say(f"{name} left the meeting.", f"{name} больше не участвует во встрече.")
         if kind == "COURT" and value.reason == "private" and not self.replaying:
             self.post.read(value, self.room)
 

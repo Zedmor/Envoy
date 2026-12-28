@@ -5,7 +5,7 @@ envoy_can_attend_war_council = {
     is_available_adult = yes
     is_powerful_vassal_of = $HOST$
     exists = $HOST$.var:envoy_opponent
-    NOT = { envoy_has_war_seat = { HOST = $HOST$ } }
+    NOT = { envoy_has_council_seat = { HOST = $HOST$ } }
     NOR = {
         this = $HOST$.var:envoy_opponent
         is_at_war_with = $HOST$
@@ -13,7 +13,7 @@ envoy_can_attend_war_council = {
     }
 }
 
-envoy_has_war_seat = {
+envoy_has_council_seat = {
     OR = {
         AND = { exists = $HOST$.var:envoy_steward this = $HOST$.var:envoy_steward }
         AND = { exists = $HOST$.var:envoy_marshal this = $HOST$.var:envoy_marshal }
@@ -45,18 +45,58 @@ envoy_present_guest = {
     NOT = { is_at_war_with = scope:envoy_host }
 }
 
-# The invited guest already answered the interaction. Additional listeners must
-# be free, nearby and willing in their own right, even if pinned by the player.
+# Availability controls who can be asked. A refusal is decided only on request.
+envoy_nearby_listener = {
+    is_ai = yes is_available_adult = yes
+    is_at_same_location = $HOST$
+    NOR = {
+        this = $HOST$.var:envoy_meeting_guest
+        is_at_war_with = $HOST$
+    }
+}
+
+envoy_extra_candidate = {
+    envoy_nearby_listener = { HOST = scope:envoy_host }
+    NOR = {
+        envoy_has_council_seat = { HOST = scope:envoy_host }
+        is_in_list = envoy_listed
+    }
+}
+
+envoy_running_meeting = {
+    is_ai = no
+    envoy_meeting_player_ready = yes
+    exists = var:envoy_meeting_guest
+    var:envoy_meeting_guest = { envoy_present_guest = yes }
+}
+
+envoy_has_room = {
+    OR = {
+        NOT = { has_variable_list = envoy_listeners }
+        variable_list_size = { name = envoy_listeners value < 7 }
+    }
+}
+
+# A friend may set aside a low opinion. A shy stranger needs greater trust.
+# No one has to face a rival or nemesis, even if they like the ruler.
 envoy_willing_listener = {
-    envoy_present_guest = yes
-    is_available_adult = yes
-    NOR = { has_relation_nemesis = scope:envoy_host has_relation_rival = scope:envoy_host }
+    NOR = {
+        has_relation_nemesis = scope:envoy_host
+        has_relation_rival = scope:envoy_host
+        has_relation_nemesis = scope:envoy_host.var:envoy_meeting_guest
+        has_relation_rival = scope:envoy_host.var:envoy_meeting_guest
+        is_at_war_with = scope:envoy_host.var:envoy_meeting_guest
+    }
     OR = {
         has_relation_friend = scope:envoy_host
-        opinion = { target = scope:envoy_host value >= 0 }
         AND = {
             is_spouse_of = scope:envoy_host
             opinion = { target = scope:envoy_host value >= -20 }
         }
+        AND = {
+            NOT = { has_trait = shy }
+            opinion = { target = scope:envoy_host value >= 0 }
+        }
+        opinion = { target = scope:envoy_host value >= 20 }
     }
 }

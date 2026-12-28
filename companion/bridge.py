@@ -9,7 +9,7 @@ from politics import MEMORY, majority, proposition, response
 
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
 RULERS = ("liege", "vassal", "peer", "neighbor")
-GUESTS = ("visitor", "pin1", "pin2", "pin3", "pin4", "pin5")
+GUESTS = ("visitor", *(f"pin{i}" for i in range(1, 13)))
 WAR_GUESTS = ("magnate1", "magnate2", "magnate3")
 ROLES = COUNCIL + RULERS + ("guest",)
 ALL_ROLES = ROLES + GUESTS
@@ -88,6 +88,8 @@ class Court:
     here: set = field(default_factory=set)
     traveller: str = ""
     invited: set = field(default_factory=set)
+    declined: dict = field(default_factory=dict)
+    invitee: tuple = ()
     routes: dict = field(default_factory=dict)
     crown: dict = field(default_factory=dict)
     magnates: dict = field(default_factory=dict)
@@ -138,8 +140,9 @@ class Court:
             return [
                 r
                 for i, r in enumerate(self.available_guests())
-                if i == 0 or self.people[r]["id"] in self.invited
-            ]
+                if i == 0
+                or (self.people[r]["id"] in self.invited and self.people[r]["id"] not in self.declined)
+            ][:8]
         if room != "council":
             return [room] if room in self.people else []
         seen = set()
@@ -188,6 +191,12 @@ class Court:
             self.magnates[token(values[0])] = values[1]
         elif kind == "TRAVELLER" and values in (["player"], ["visitor"]) and "visitor" in self.here:
             self.traveller = values[0]
+        elif kind == "ATTENDS" and len(values) == 1:
+            self.invited.add(token(values[0]))
+        elif kind == "DECLINED" and len(values) == 2:
+            self.declined[token(values[0])] = values[1]
+        elif kind == "INVITEE" and len(values) == 2 and self.reason == "meeting":
+            self.invitee = (token(values[0]), values[1])
         elif kind == "HERE" and len(values) == 1 and values[0] in self.people:
             self.here.add(values[0])
         elif (
@@ -577,10 +586,12 @@ def send_reactions(
         present = court.members("meeting")
         if set(changes) != set(present):
             raise ValueError("The meeting changed.")
-        attendance = f"""envoy_meeting_player_ready = yes exists = var:envoy_meeting_guest
+        attendance = f"""envoy_running_meeting = yes
             var:envoy_meeting_guest = var:envoy_{present[0]} """ + " ".join(
-            f"exists = var:envoy_{r} var:envoy_{r} = {{ {'envoy_willing_listener' if i else 'envoy_present_guest'} = yes }}"
-            for i, r in enumerate(present)
+            f"""exists = var:envoy_{r}
+            is_target_in_variable_list = {{ name = envoy_listeners target = var:envoy_{r} }}
+            var:envoy_{r} = {{ envoy_nearby_listener = {{ HOST = scope:envoy_host }} }}"""
+            for r in present[1:]
         )
     if guests:
         attendance = " ".join(

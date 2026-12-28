@@ -2,6 +2,14 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Local invitations in 0.10.3
+
+In an isolated Russian campaign, we opened a meeting with Countess Floarea. The steward accepted an invitation from the sidebar and the priest declined. We excused the steward, invited him back through the [portrait menu](images/meeting-invite-local-ru.png), and invited a local friend outside the suggested list. All of these actions occurred on 15 September 1066 with the game paused. The test created the additional friend and invoked the native GUI callbacks from a temporary test panel.
+
+We asked everyone how to raise revenue without impoverishing the peasants. Astra produced five lines from three guests. The countess proposed selling surplus grain. The steward preferred a tax survey. The third guest asked how a farmer with only seed grain could pay. CK3 confirmed one +1 opinion change for each of the three listeners. Both characters who declined were absent from the exchange and its opinion changes.
+
+![Astra’s exchange rendered in the game with three listeners and two refusals in the sidebar](images/meeting-exchange-ru.png)
+
 ## Visiting another court in 0.10.2
 
 We ran a disposable Russian campaign in CK3 1.21.2 with debug mode and Envoy stories off. The test used temporary GUI controls to invoke CK3’s menu, option, send and departure actions. CK3 decided acceptance and handled travel. The controls are absent from the play profile.

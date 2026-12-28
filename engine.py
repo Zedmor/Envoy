@@ -224,7 +224,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
             encoding="utf-8-sig",
         )
     else:
-        from lab.communication import fixture, verify
+        from lab.communication import fixture, verify, verify_invitations
 
         cases.update(meeting=(ROOT / "lab/meeting.txt").read_text(), mail=fixture())
         (profile / "mod/living/common/scripted_effects/zz_envoy_matrix.txt").write_text(
@@ -346,6 +346,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                             f"Missing {(expected | set(cases)) - checks}. Errors {relevant[:6]}"
                         )
                     verify(txt, stories)
+                    verify_invitations(txt, reports(log))
                     compare(log)
                     if lane == 2:
                         print(f"Minimum sampled free RAM {min_free:.1f} GiB")

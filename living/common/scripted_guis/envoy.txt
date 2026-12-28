@@ -166,3 +166,15 @@ envoy_note_action = {
         }
     }
 }
+
+envoy_ask_guest = {
+    scope = character
+    saved_scopes = { envoy_listener }
+    effect = { envoy_ask_listener = yes }
+}
+
+envoy_excuse_guest = {
+    scope = character
+    saved_scopes = { envoy_listener }
+    effect = { envoy_release_listener = yes }
+}

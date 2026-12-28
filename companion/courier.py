@@ -189,6 +189,8 @@ class Post:
         c.here.clear()
         c.traveller = ""
         c.invited.clear()
+        c.declined.clear()
+        c.invitee = ()
         c.routes = {role: c.routes[role]}
         c.business = ""
         c.request = ()

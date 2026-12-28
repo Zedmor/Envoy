@@ -56,6 +56,8 @@ envoy_travel_to_guest = {
 }
 
 envoy_begin_meeting = {
+    if = { limit = { has_variable_list = envoy_listeners } clear_variable_list = envoy_listeners }
+    if = { limit = { has_variable_list = envoy_refusals } clear_variable_list = envoy_refusals }
     set_variable = { name = envoy_meeting_guest value = scope:envoy_visitor days = 1 }
     envoy_snapshot = { REASON = meeting }
 }
@@ -65,11 +67,71 @@ envoy_meeting_attendee = {
         limit = { exists = var:envoy_$ROLE$ }
         var:envoy_$ROLE$ = {
             if = {
-                limit = { envoy_willing_listener = yes }
+                limit = { envoy_nearby_listener = { HOST = scope:envoy_host } }
                 debug_log = "ENVOY|HERE| $ROLE$ "
             }
         }
     }
+}
+
+# These effects run immediately while paused. The first guest is never removable.
+envoy_ask_listener = {
+    save_scope_as = envoy_host
+    if = {
+        limit = {
+            envoy_running_meeting = yes
+            exists = scope:envoy_listener
+            scope:envoy_listener = { envoy_nearby_listener = { HOST = scope:envoy_host } }
+            envoy_has_room = yes
+            NOR = {
+                is_target_in_variable_list = { name = envoy_listeners target = scope:envoy_listener }
+                is_target_in_variable_list = { name = envoy_refusals target = scope:envoy_listener }
+            }
+        }
+        if = {
+            limit = { scope:envoy_listener = { envoy_willing_listener = yes } }
+            add_to_variable_list = { name = envoy_listeners target = scope:envoy_listener days = 1 }
+        }
+        else = {
+            add_to_variable_list = { name = envoy_refusals target = scope:envoy_listener days = 1 }
+        }
+        envoy_snapshot = { REASON = meeting }
+    }
+    clear_saved_scope = envoy_listener
+}
+
+envoy_release_listener = {
+    save_scope_as = envoy_host
+    if = {
+        limit = {
+            envoy_running_meeting = yes
+            exists = scope:envoy_listener
+            is_target_in_variable_list = { name = envoy_listeners target = scope:envoy_listener }
+        }
+        remove_list_variable = { name = envoy_listeners target = scope:envoy_listener }
+        envoy_snapshot = { REASON = meeting }
+    }
+    clear_saved_scope = envoy_listener
+}
+
+envoy_candidate_slot = {
+    if = {
+        limit = {
+            NOT = { is_in_list = envoy_listed }
+            scope:envoy_host = { NOT = { has_variable = envoy_$ROLE$ } }
+        }
+        add_to_list = envoy_listed
+        envoy_participant = { ROLE = $ROLE$ }
+        debug_log = "ENVOY|HERE| $ROLE$ "
+    }
+}
+
+envoy_list_candidate = {
+    envoy_candidate_slot = { ROLE = pin1 }
+    envoy_candidate_slot = { ROLE = pin2 }
+    envoy_candidate_slot = { ROLE = pin3 }
+    envoy_candidate_slot = { ROLE = pin4 }
+    envoy_candidate_slot = { ROLE = pin5 }
 }
 
 envoy_read_meeting = {
@@ -96,42 +158,61 @@ envoy_read_meeting = {
         envoy_meeting_attendee = { ROLE = spymaster }
         envoy_meeting_attendee = { ROLE = chaplain }
         envoy_meeting_attendee = { ROLE = spouse }
+
+        # Keep five suggestions, with pins taking precedence over local courtiers.
+        # An invite from the character menu can add seven other people directly.
         if = { limit = { has_variable = envoy_pin1 } remove_variable = envoy_pin1 }
         if = { limit = { has_variable = envoy_pin2 } remove_variable = envoy_pin2 }
         if = { limit = { has_variable = envoy_pin3 } remove_variable = envoy_pin3 }
         if = { limit = { has_variable = envoy_pin4 } remove_variable = envoy_pin4 }
         if = { limit = { has_variable = envoy_pin5 } remove_variable = envoy_pin5 }
+        if = { limit = { has_variable = envoy_pin6 } remove_variable = envoy_pin6 }
+        if = { limit = { has_variable = envoy_pin7 } remove_variable = envoy_pin7 }
+        if = { limit = { has_variable = envoy_pin8 } remove_variable = envoy_pin8 }
+        if = { limit = { has_variable = envoy_pin9 } remove_variable = envoy_pin9 }
+        if = { limit = { has_variable = envoy_pin10 } remove_variable = envoy_pin10 }
+        if = { limit = { has_variable = envoy_pin11 } remove_variable = envoy_pin11 }
+        if = { limit = { has_variable = envoy_pin12 } remove_variable = envoy_pin12 }
         every_pinned_character = {
-            limit = {
-                envoy_willing_listener = yes
-                NOT = { this = scope:envoy_host.var:envoy_meeting_guest }
-                NOT = { is_councillor_of = scope:envoy_host }
-            }
-            if = {
-                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin1 } } }
-                envoy_participant = { ROLE = pin1 }
-                debug_log = "ENVOY|HERE|pin1"
-            }
-            else_if = {
-                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin2 } } }
-                envoy_participant = { ROLE = pin2 }
-                debug_log = "ENVOY|HERE|pin2"
-            }
-            else_if = {
-                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin3 } } }
-                envoy_participant = { ROLE = pin3 }
-                debug_log = "ENVOY|HERE|pin3"
-            }
-            else_if = {
-                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin4 } } }
-                envoy_participant = { ROLE = pin4 }
-                debug_log = "ENVOY|HERE|pin4"
-            }
-            else_if = {
-                limit = { scope:envoy_host = { NOT = { has_variable = envoy_pin5 } } }
-                envoy_participant = { ROLE = pin5 }
-                debug_log = "ENVOY|HERE|pin5"
+            limit = { envoy_extra_candidate = yes }
+            envoy_list_candidate = yes
+        }
+        if = {
+            limit = { exists = var:envoy_visiting var:envoy_visiting = var:envoy_meeting_guest }
+            var:envoy_meeting_guest = { save_scope_as = envoy_local_court }
+        }
+        else = { save_scope_as = envoy_local_court }
+        scope:envoy_local_court = {
+            ordered_courtier = {
+                limit = { envoy_extra_candidate = yes }
+                order_by = diplomacy
+                max = 5
+                check_range_bounds = no
+                envoy_list_candidate = yes
             }
         }
+        every_in_list = {
+            variable = envoy_listeners
+            limit = { envoy_nearby_listener = { HOST = scope:envoy_host } }
+            debug_log = "ENVOY|ATTENDS|[THIS.Char.GetID]"
+            if = {
+                limit = { envoy_extra_candidate = yes }
+                envoy_candidate_slot = { ROLE = pin6 }
+                envoy_candidate_slot = { ROLE = pin7 }
+                envoy_candidate_slot = { ROLE = pin8 }
+                envoy_candidate_slot = { ROLE = pin9 }
+                envoy_candidate_slot = { ROLE = pin10 }
+                envoy_candidate_slot = { ROLE = pin11 }
+                envoy_candidate_slot = { ROLE = pin12 }
+            }
+        }
+        every_in_list = {
+            variable = envoy_refusals
+            debug_log = "ENVOY|DECLINED|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
+        }
+        scope:envoy_listener ?= {
+            debug_log = "ENVOY|INVITEE|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
+        }
+        every_in_list = { list = envoy_listed remove_from_list = envoy_listed }
     }
 }

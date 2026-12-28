@@ -623,6 +623,10 @@ class Chronicle:
         """Look up witnessed speech on demand, on the model worker's own read-only connection."""
         channel = self.channel(c, room)
         other = "council" if channel.isdecimal() else channel
+        # In private, a guest can recall a group exchange they witnessed.
+        # The channel narrows the search. The stored attendance record below
+        # independently checks every listener before returning any words.
+        witness = f"_{channel}_" if channel.isdecimal() else None
         who = {c.people[r]["id"] for r in c.members(room)}
         if not who:
             return []
@@ -631,8 +635,9 @@ class Chronicle:
         with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for key, day, present, raw in db.execute(
                 """SELECT channel, day, present, entry FROM turns WHERE campaign=? AND player=?
-                AND channel IN (?,?) ORDER BY seq DESC LIMIT 500""",
-                (c.campaign, c.player_id, channel, other),
+                AND (channel IN (?,?) OR (channel GLOB 'meeting_*' AND instr(channel || '_', ?) > 0))
+                ORDER BY seq DESC LIMIT 500""",
+                (c.campaign, c.player_id, channel, other, witness),
             ):
                 if not who.issubset(json.loads(present)):
                     continue

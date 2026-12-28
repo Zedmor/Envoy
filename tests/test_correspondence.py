@@ -67,6 +67,74 @@ class Conversations(unittest.TestCase):
         if err.exists():
             self.fail(err.read_text())
 
+    def answer(self, role, result):
+        c = copy.deepcopy(self.a.court)
+        c.ticket += 1
+        p = c.people[role]
+        c.add("INVITEE", [str(p["id"]), p["name"]])
+        if result == "left":
+            c.invited.remove(p["id"])
+        elif result == "yes":
+            c.add("ATTENDS", [str(p["id"])])
+        elif result == "no":
+            c.add("DECLINED", [str(p["id"]), p["name"]])
+        self.a.receive("COURT", c)
+        return c
+
+    def test_refusal_prevents_attendance_and_does_not_disclose_a_private_exchange(self):
+        a = self.a
+        a.input.insert("1.0", "A private draft")
+        old_writer = a.writer()
+        old_ticket = a.court.ticket
+        a.db.record(a.court, "meeting", {"ruler": "From before the invitation"})
+        a.dispatch("join_marshal", "")
+        self.assertEqual(a.court.members("meeting"), ["spouse"])
+        c = self.answer("marshal", "no")
+        self.assertIn("declined", a.status.text)
+        self.assertEqual(a.writer(), old_writer)
+        self.assertEqual(a.input.text, "A private draft")
+        self.assertEqual(c.members("meeting"), ["spouse"])
+        self.assertNotIn("envoy_listener_marshal", Panel(a).build())
+        self.assertIn("Declined", Panel(a).build())
+        self.assertIn("envoy_listener_steward", Panel(a).build())
+        c = self.answer("steward", "yes")
+        self.assertIn("joined", a.status.text)
+        self.assertEqual(a.db.history(c, "meeting", True), [])
+        self.assertEqual(a.input.text, "")
+        a.db.record(c, "meeting", {"ruler": "First public words"})
+        self.assertEqual(a.db.recall(c, "marshal"), [])
+        self.assertNotIn("From before", str(a.db.recall(c, "steward")))
+        self.assertIn("First public words", str(a.db.recall(c, "steward")))
+        a.receive("NATIVE", [str(old_ticket), "join_marshal", ""])
+        self.assertEqual(c.members("meeting"), ["spouse", "steward"])
+        self.assertNotIn("envoy_listener_marshal", Panel(a).build())
+        a.receive("COURT", meeting())
+        self.assertIn("envoy_listener_marshal", Panel(a).build())
+
+    def test_outsider_and_full_table_are_validated_by_identity(self):
+        a, c = self.a, self.c
+        for n in range(6, 13):
+            role = f"pin{n}"
+            c.add("PERSON", [role, str(300 + n), "Local guest", "10", "0", "0", "0", "0", "0"])
+            c.add("HERE", [role])
+            c.add("ATTENDS", [str(300 + n)])
+        self.assertEqual(len(c.members("meeting")), 8)
+        panel = Panel(a).build()
+        self.assertEqual(panel.count("GetScriptedGui('envoy_excuse_guest')"), 7)
+        self.assertNotIn("GetScriptedGui('envoy_ask_guest')", panel)
+        self.assertIn("Eight guests", panel)
+        c.people["pin12"]["id"] = 305
+        self.assertNotIn("pin12", c.members("meeting"))
+        self.assertIn("GetScriptedGui('envoy_ask_guest')", Panel(a).build())
+
+    def test_refusal_preserves_only_a_current_offer_to_the_same_group(self):
+        self.answer("steward", "yes")
+        self.a.offer = ("meeting", "steward")
+        self.answer("marshal", "no")
+        self.assertEqual(self.a.offer, ("meeting", "steward"))
+        self.answer("peer", "yes")
+        self.assertIsNone(self.a.offer)
+
     def test_admission_and_individual_drafts(self):
         a, c = self.a, self.c
         self.assertEqual(a.room, "meeting")
@@ -77,21 +145,22 @@ class Conversations(unittest.TestCase):
         a.dispatch("join_spymaster", "")
         a.dispatch("join_spouse", "")
         self.assertEqual(a.writer(), owner)
-        a.dispatch("join_marshal", "")
+        c = self.answer("marshal", "yes")
         self.assertNotEqual(a.writer(), owner)
         self.assertEqual(a.input.text, "")
         self.assertEqual(c.members("meeting"), ["spouse", "marshal"])
-        a.dispatch("join_marshal", "")
+        c = self.answer("marshal", "left")
         self.assertEqual(a.input.text, "Only for Matilda")
-        a.dispatch("join_peer", "")
+        c = self.answer("peer", "yes")
         self.assertEqual(c.members("meeting"), ["spouse", "peer"])
         self.assertEqual(a.input.text, "")
         for ru in (True, False):
             a.ru = ru
             panel = Panel(a)
             text = panel.build()
-            self.assertIn("join_peer", panel.actions.values())
-            self.assertNotIn("join_spymaster", panel.actions.values())
+            self.assertIn("envoy_listener_peer", text)
+            self.assertIn("GetScriptedGui('envoy_excuse_guest')", text)
+            self.assertNotIn("envoy_listener_spymaster", text)
             self.assertNotIn("Only for Matilda", text)
             self.assertEqual(text.count("{"), text.count("}"))
         new = copy.deepcopy(c)
@@ -109,27 +178,28 @@ class Conversations(unittest.TestCase):
         c.people["steward"]["name"] = "Guillaume (Évreux)"
         panel = Panel(a).build()
         self.assertIn("Your guest has arrived", panel)
-        self.assertIn("Choose who joins", panel)
+        self.assertIn("Invite someone nearby", panel)
         self.assertIn('raw_text = "+ Guillaume"', panel)
-        self.assertIn('raw_tooltip = "+ Guillaume (Évreux)', panel)
+        self.assertIn('raw_tooltip = "Guillaume (Évreux)', panel)
         c.traveller = "player"
         c.here = {"visitor"}
         panel = Panel(a).build()
         self.assertIn("You have arrived", panel)
         self.assertIn("You are alone together", panel)
-        self.assertNotIn("Choose who joins", panel)
+        self.assertNotIn("Invite someone nearby", panel)
         self.assertNotIn("to invite others", panel)
 
     def test_sponsor_to_ballot_no_transcript_no_automatic_payment(self):
         a, c = self.a, self.c
         self.model.return_value = words("spouse", "steward", offer="steward")
-        a.dispatch("join_steward", "")
+        c = self.answer("steward", "yes")
         a.dispatch("speak", "Keep this secret")
         self.settle()
         self.assertEqual(a.offer, ("meeting", "steward"))
         inbox = self.profile / "run/envoy_inbox.txt"
-        self.assertIn("envoy_willing_listener", inbox.read_text())
-        self.assertIn("envoy_meeting_player_ready = yes", inbox.read_text())
+        self.assertIn("envoy_nearby_listener", inbox.read_text())
+        self.assertIn("name = envoy_listeners target = var:envoy_steward", inbox.read_text())
+        self.assertIn("envoy_running_meeting = yes", inbox.read_text())
         self.assertIn("var:envoy_meeting_guest = var:envoy_spouse", inbox.read_text())
         seq = str(a.pending[0])
         for r in c.members("meeting"):
@@ -183,7 +253,7 @@ class Conversations(unittest.TestCase):
         self.a.dispatch("speak", "our proposal")
         self.settle()
         self.a.pending = None
-        self.a.dispatch("join_steward", "")
+        self.answer("steward", "left")
         self.a.dispatch("submit", "")
         self.assertIsNone(self.a.offer)
         self.assertIsNone(self.a.motion)

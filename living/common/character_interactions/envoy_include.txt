@@ -1,0 +1,40 @@
+# This is a local conversation action. The guest answers in envoy_ask_listener
+# without advancing time past the end of the meeting.
+envoy_include_interaction = {
+    category = interaction_category_friendly
+    common_interaction = yes
+    interface_priority = 196
+    icon = council
+    desc = envoy_include_desc
+    use_diplomatic_range = no
+    ignores_pending_interaction_block = yes
+    ai_will_do = { base = 0 }
+    needs_confirmation = { always = no }
+    auto_accept = yes
+    is_shown = {
+        scope:actor = { is_ai = no is_landed = yes exists = var:envoy_meeting_guest }
+        scope:recipient = {
+            is_ai = yes is_alive = yes is_at_same_location = scope:actor
+            NOT = { this = scope:actor.var:envoy_meeting_guest }
+        }
+    }
+    is_valid = {
+        scope:actor = {
+            envoy_meeting_player_ready = yes
+            custom_description = { text = envoy_capacity envoy_has_room = yes }
+            custom_description = {
+                text = envoy_already_present
+                NOT = { is_target_in_variable_list = { name = envoy_listeners target = scope:recipient } }
+            }
+            custom_description = {
+                text = envoy_already_declined
+                NOT = { is_target_in_variable_list = { name = envoy_refusals target = scope:recipient } }
+            }
+        }
+        scope:recipient = { envoy_nearby_listener = { HOST = scope:actor } }
+    }
+    on_accept = {
+        scope:recipient = { save_scope_as = envoy_listener }
+        scope:actor = { envoy_ask_listener = yes }
+    }
+}

@@ -40,7 +40,18 @@ If you are already together, agreement opens the meeting locally. If you are apa
 
 Both journeys include a return home. The meeting can open only when both characters are together. If the other person moves away, becomes unavailable or goes to war with you before arrival, the visit can fail. Choosing **Write privately** remains an option when you cannot meet.
 
-Envoy pauses on arrival. Keep the game paused while you talk. Your contact is the first listener. Use **+** on the right to add willing local councillors or pinned guests, and **−** to remove them before speaking. Pin people before the meeting. Envoy lists up to five eligible additional pinned characters and permits eight listeners total. The meeting lasts one game day. Check the names above the composer. Each group has its own history and draft. A one-to-one meeting shares that person's private history. A silent listener can still form an opinion.
+Envoy pauses on arrival. Keep the game paused while you talk. The meeting lasts one game day.
+
+### Invite someone into the conversation
+
+- Press **+** under **Invite someone nearby** / **Кого позвать**. The sidebar suggests local council members, your spouse and up to five other people. Pinned characters take priority over local courtiers.
+- To invite someone else, use **Find a character** or open their portrait. Right-click and choose [**Invite to this meeting** / **Позвать на эту встречу**](images/meeting-invite-local-ru.png) under Personal. They must be at your location. This action appears only during a meeting.
+- They answer immediately. **Who can hear you** / **Кто вас слышит** lists everyone present, up to eight guests. If someone declines, you can ask again at a future meeting. Press **−** to excuse an additional guest.
+- Check the names above the composer before sending. Each group has its own history and draft. Someone who joins later cannot read your earlier private conversation. Someone who leaves can remember what they heard. A silent listener can still form an opinion.
+
+![The countess, steward and a local guest are present. Three others can be asked and two have declined.](images/meeting-answers-ru.png)
+
+A guest must be a free and available adult. Rivals and nemeses of either original participant refuse. Friends usually agree. A shy stranger needs at least +20 opinion of you, while most other guests need 0. A spouse can agree at −20. The same rules apply whether you are visiting or receiving someone at home.
 
 Try asking your spouse which tutor would suit a child, or ask the steward why rents are low. In ordinary Codex conversations, the speaker can check family, available tutors, nearby rulers, possible matches, finances or earlier exchanges. A brief status appears during live enquiries. Access depends on who is present. An outsider cannot look up household accounts. A potential match still needs a legal marriage proposal in CK3.
 

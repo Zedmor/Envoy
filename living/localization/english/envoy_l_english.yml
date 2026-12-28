@@ -87,3 +87,8 @@ l_english:
  envoy_missed: "The meeting could no longer take place"
  envoy_mail_arrival: "A reply has arrived. Read it in Envoy."
  envoy_mail_lost: "Your messenger could not deliver the letter"
+ envoy_include_interaction: "Invite to this meeting"
+ envoy_include_desc: "Ask this person to join the current meeting. They can decline. If they accept, they will hear what you say from now on."
+ envoy_capacity: "The meeting already has eight guests."
+ envoy_already_present: "This person is already at the meeting."
+ envoy_already_declined: "This person has declined this meeting."
