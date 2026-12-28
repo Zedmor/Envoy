@@ -19,7 +19,7 @@ from deliberation import Hearing
 from hints import HINTS
 from politics import POLICIES, SPECIAL, blocs, disposition, dossier, majority
 from rulings import forecast
-from stream import ENGINES
+from stream import ENGINE_LABELS, ENGINES
 
 HOME = Path(__file__).resolve().parent
 
@@ -398,19 +398,22 @@ class Panel:
         return ""
 
     def engine_label(self, x, y, width):
-        claude = self.a.engine == "claude"
-        title = "Claude Sonnet 5.6" if claude else "Codex · Astra 6.3"
-        tip = (
-            self.tr(
+        title = ENGINE_LABELS[self.a.engine]
+        if self.a.engine == "claude-code":
+            tip = self.tr(
+                "Claude Code in Ubuntu sends dialogue and relevant history to Anthropic. Your Claude plan and usage settings apply.",
+                "Claude Code в Ubuntu передаёт диалоги и связанную историю в Anthropic. Действуют лимиты и настройки вашего тарифа Claude.",
+            )
+        elif self.a.engine == "claude":
+            tip = self.tr(
                 "This session uses the Anthropic API. Dialogue and relevant history go to Claude. API usage is billed separately.",
                 "Сеанс использует API Anthropic. Диалоги и связанные с ними воспоминания передаются Claude. За запросы взимается отдельная плата.",
             )
-            if claude
-            else self.tr(
+        else:
+            tip = self.tr(
                 "This session uses Codex. Dialogue and relevant history use your ChatGPT allowance.",
                 "Сеанс использует Codex. Диалоги и связанные с ними воспоминания расходуют лимит ChatGPT.",
             )
-        )
         self.add(label(x, y, width, title, "weak", 14, 19, tip=tip))
 
     def header(self):

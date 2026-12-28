@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from deploy import GAME, configure
+from deploy import GAME, LAUNCHERS, ROOT, configure
 
 
 def works(command):
@@ -67,6 +67,25 @@ def main(engine="codex"):
             "Check your Windows Python SSL installation.",
         )
         print("INFO Claude needs your own Anthropic API key at launch. API usage is billed separately.")
+    elif engine == "claude-code":
+        check(
+            works(
+                [
+                    "wsl.exe",
+                    "-d",
+                    "Ubuntu",
+                    "--cd",
+                    "/tmp",
+                    "--exec",
+                    "/usr/bin/python3",
+                    "-I",
+                    str(ROOT / "companion/claude_code.py"),
+                    "--check",
+                ]
+            ),
+            "Claude Code plan login in WSL Ubuntu",
+            "Install or update Claude Code in Ubuntu. Run claude auth login and select your Claude account.",
+        )
     else:
         check(
             works(
@@ -98,5 +117,5 @@ def main(engine="codex"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", choices=("codex", "claude"), default="codex")
+    parser.add_argument("--engine", choices=LAUNCHERS, default="codex")
     raise SystemExit(main(parser.parse_args().engine))

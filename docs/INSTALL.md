@@ -12,6 +12,7 @@ The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Wind
 | Windows | Python 3.11+ with Tcl/Tk, SQLite, `python.exe` and `pythonw.exe` on PATH. | Runs the hidden controller. A separate conversation window is unnecessary. |
 | WSL | A distribution named `Ubuntu` with `/usr/bin/python3` version 3.11+, Git and Windows interop. | Generates local overrides and runs the Codex bridge. Other distro names need code changes. |
 | WSL, default engine | Codex CLI at `/usr/bin/codex`, signed in with your own ChatGPT account. | Generates dialogue using `gpt-6.3-astra`. Your account must have access to that exact model. |
+| WSL, optional engine | The unmodified Claude Code CLI with your own Claude account. | Runs the Sonnet model selected by the CLI’s `sonnet` alias. |
 | Windows, optional engine | A personal Anthropic API key with access to `claude-sonnet-5-6`. | Generates dialogue through Anthropic's separately billed Messages API. |
 
 From Windows PowerShell, check `wsl.exe --list --verbose`. If you need Ubuntu, use `wsl.exe --install -d Ubuntu`, finish the prompts, and restart Windows if requested. In Ubuntu, install the local helpers.
@@ -27,7 +28,7 @@ Pillow lets the installer measure CK3's installed typeface. The panel uses estim
 
 ## Choose your engine
 
-Deployment installs both launchers. The choice lasts until you quit CK3. Look under the chamber title or at the top of a hearing to confirm which engine is active. Switching launchers keeps the same local saves and history. **The next request can share relevant earlier exchanges with the newly chosen provider.** Use a separate campaign if you want to keep histories apart.
+Deployment installs all three play launchers. The choice lasts until you quit CK3. Look under the chamber title or at the top of a hearing to confirm which engine is active. Switching launchers keeps the same local saves and history. **The next request can share relevant earlier exchanges with the newly chosen provider.** Use a separate campaign if you want to keep histories apart.
 
 ### Codex in Ubuntu (default)
 
@@ -39,17 +40,26 @@ command -v codex
 /usr/bin/codex login status
 ```
 
-If the CLI is installed elsewhere, make it available at the expected path and check that it works when launched from Windows. The launcher uses a noninteractive shell environment. A shell alias alone will have no effect. Keep login files in your own WSL account. Envoy has no field for an OAuth token or an API key.
+If the CLI is installed elsewhere, make it available at the expected path and check that it works when launched from Windows. The launcher uses a noninteractive shell environment. A shell alias alone will have no effect. Keep login files in your own WSL account. The Codex launcher has no field for an OAuth token or an API key.
 
-**Check model access before starting a long campaign.** A successful login does not establish Astra access. Access and usage limits can vary. A failed request with either engine can prevent a war council from completing. No automatic provider switch occurs.
+**Check model access before starting a long campaign.** A successful login does not establish Astra access. Access and usage limits can vary. A failed request with any engine can prevent a war council from completing. No automatic provider switch occurs.
 
-### Claude Sonnet 5.6 (experimental)
+### Use your own Claude Code installation (experimental)
 
-Use your own [Anthropic API key](https://platform.claude.com/docs/en/manage-claude/api-keys). [Anthropic bills API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Envoy does not access Claude Code login credentials. The Claude launcher needs no Codex installation. The profile installer still uses Ubuntu in WSL.
+1. In Ubuntu, [install Claude Code](https://code.claude.com/docs/en/setup) if necessary. Envoy checks `~/.local/bin/claude` first, then the usual system binary directories. We exercised the CLI protocol with version 2.1.267.
+2. Run `claude auth login` in Ubuntu and choose your Claude account. Finish sign-in with Anthropic. Never paste login codes or tokens into Envoy. Review [plan usage and extra charges](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) before playing. The executable runs locally and sends the conversation to Anthropic.
+3. From the checkout, run `python3 doctor.py --engine claude-code`, then `python3 deploy.py`. Open **Play Envoy - Claude Code.cmd** under `%LOCALAPPDATA%\CK3Envoy`. Alternatively run `python3 deploy.py --start --engine claude-code`.
+4. Look for **Claude Code · Sonnet** in the chamber. If sign-in fails, CK3 stays closed. Check `claude auth status` privately in Ubuntu. A conflicting key or custom provider can stop the plan launcher. The API option below remains separate.
+
+The setup check confirms the CLI sign-in method. It cannot verify entitlement, usage limits or the next model response. We [tested streaming in CK3](PLAYTEST.md#streaming-with-the-local-cli) with the installed CLI and a simulated service. A real account response remains unverified.
+
+### Use the Claude Sonnet 5.6 API (experimental)
+
+Use your own [Anthropic API key](https://platform.claude.com/docs/en/manage-claude/api-keys). [Anthropic bills API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Envoy does not access Claude Code login credentials. The API launcher needs no Codex installation. The profile installer still uses Ubuntu in WSL.
 
 1. In the build steps below use `python3 doctor.py --engine claude` and `python3 deploy.py`. The doctor checks Windows HTTPS support offline. It cannot verify a key, credit balance or model access.
 2. In Windows Explorer open `%LOCALAPPDATA%\CK3Envoy` and double-click **Play Envoy - Claude.cmd**. Alternatively run `python3 deploy.py --start --engine claude` from the checkout. The ordinary **Play Envoy** shortcut continues to use Astra.
-3. Enter the API key in the masked launch prompt. Envoy keeps it in memory for this session. Cancel to exit before the game starts. If the Windows launcher environment already has `ANTHROPIC_API_KEY`, the prompt is skipped. Keep credentials out of command lines, in-game letters, screenshots, mod files and issue reports.
+3. Enter the API key in the masked API launch prompt. Envoy keeps it in memory for this session. Cancel to exit before the game starts. If the Windows launcher environment already has `ANTHROPIC_API_KEY`, the prompt is skipped. Keep credentials out of command lines, in-game letters, screenshots, mod files and issue reports.
 4. Pause a test campaign and send one private question. Requests including votes and hearings can incur charges. If access fails, check the key, model availability and billing in the Anthropic Console. Quit the game before changing credentials or switching engines.
 
 We verified the Claude path using simulated API streams with a real CK3 campaign. A live Anthropic response still needs verification.
@@ -83,8 +93,8 @@ Omit `--start` to install without launching. Envoy creates two local mods and lo
 
 1. Start a new game with a landed ruler who has at least one councillor. Pause after the map loads.
 2. Click **Call council** or **Малый совет** near the top. Open the reports to check your realm. Viewing reports is free.
-3. In **Full council**, try **Rents and taxes**. This makes a real request against your subscription and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
-4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd** for Astra or **Play Envoy - Claude.cmd** for Claude. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
+3. In **Full council**, try **Rents and taxes**. This makes a real request to the selected provider and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
+4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd** for Astra, **Play Envoy - Claude Code.cmd** for your local CLI, or **Play Envoy - Claude.cmd** for the Anthropic API. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
 
 The play launcher keeps your profile's own resolution and volume. The shortcut launches CK3 directly. You can leave Steam’s launch options unchanged. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
 
@@ -94,7 +104,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 | --- | --- |
 | Normal game opens without **Call council** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
 | Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. CK3 writes the court log with debug mode off. Check `play\native-error.log` if present. Check that the launcher includes `-filewatcher` and that the controller can read the log. Close duplicate processes for the same profile. |
-| Text never arrives or a login error appears | Run `python3 doctor.py`. Check the sign-in, account access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
+| Text never arrives or a login error appears | Run `python3 doctor.py` for Codex. Add `--engine claude-code` for Claude Code or `--engine claude` for the API. Check sign-in, model access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
 | Missing action or grey button | The right panel asks CK3 which interactions are available. Hover over the button for requirements. Finish any pending discussion or signature. |
 | Writing a private message | Use **Find a character**, inspect a living AI character and select **Send a private message** on the sheet. A landed player is required. |
 | An agreement seems stuck | Keep the game paused and give CK3 time to acknowledge the action. After 25 seconds the controller requests an update instead of sending payment again. Check the treasury and record before trying a new agreement. |
@@ -103,7 +113,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 
 ## Update, roll back or remove
 
-With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. For a Claude installation, use `python3 doctor.py --engine claude` in the check below. From the source checkout in WSL, run
+With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. For Claude Code use `python3 doctor.py --engine claude-code` in the check below. For API access use `python3 doctor.py --engine claude`. From the source checkout in WSL, run
 
 ```sh
 git pull --ff-only

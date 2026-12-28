@@ -32,4 +32,13 @@ def companion_environment(engine, ru=False):
         if not key:
             raise SystemExit(0)
         env[KEY] = key
+    elif engine == "claude-code":
+        import claude_code
+
+        error = claude_code.preflight()
+        if error:
+            from tkinter import messagebox
+
+            messagebox.showerror("Envoy", error[int(ru)])
+            raise SystemExit(1)
     return env

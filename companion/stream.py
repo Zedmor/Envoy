@@ -8,7 +8,12 @@ import threading
 from pathlib import Path
 
 MODEL = "gpt-6.3-astra"
-ENGINES = ("codex", "claude")
+ENGINE_LABELS = {
+    "codex": "Codex · Astra 6.3",
+    "claude": "Claude Sonnet 5.6",
+    "claude-code": "Claude Code · Sonnet",
+}
+ENGINES = tuple(ENGINE_LABELS)
 
 
 # Only render dialogue in the two known schemas. Never preview a vote, a
@@ -64,6 +69,10 @@ class Preview:
             import claude_api
 
             result = claude_api.request(prompt, shape, self)
+        elif self.engine == "claude-code":
+            import claude_code
+
+            result = claude_code.request(prompt, shape, self)
         else:
             result = request(prompt, shape, self.update, self)
         if self.cancelled:
@@ -166,7 +175,7 @@ def exchange(proc, prompt, shape, progress):
         proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
         proc.stdin.flush()
 
-    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.5"}})
+    send(id=1, method="initialize", params={"clientInfo": {"name": "envoy_ck3", "version": "0.9.6"}})
     thread = turn = None
     body = ""
     item = None

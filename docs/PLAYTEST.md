@@ -2,6 +2,18 @@
 
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
+## Streaming with the local CLI
+
+We asked how to raise revenue without ruining the peasants in a Russian CK3 1.21.2 test campaign. The following screenshots show Envoy 0.9.6 at 1440 × 810 with debug mode off. **The service response was simulated.** We tested the installed Claude Code 2.1.267 executable with a disposable configuration and a local test server. We tested the signed-out launcher separately. This exercise cannot establish live account access or response quality.
+
+The test server paused partway through the steward’s sentence. The chamber showed the words already received, identified the speaker and left the six opinions untouched.
+
+![The first part of the steward’s reply in the Russian council chamber](images/cli-streaming-ru.png)
+
+The fixture gave each councillor a +1 reaction. After the final structured reply, CK3 confirmed exactly six changes under one transaction. The receipt under the steward’s advice and the opinion values on the left updated automatically.
+
+![One confirmed change per councillor beneath the completed test reply](images/cli-reactions-ru.png)
+
 ## Fifteen gold for peace
 
 In an isolated Russian CK3 1.21.2 campaign with Envoy 0.9.4, Count Victor had twenty gold. Kegen would accept fifteen for a year of mutual peace. Victor wanted three years. Kegen ruled out both an alliance and the longer term.

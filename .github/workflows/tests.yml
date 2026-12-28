@@ -49,6 +49,6 @@ jobs:
       - name: Coverage across the project
         run: python -m coverage report --show-missing --fail-under=60
       - name: Native interface, controller and AI bridge
-        run: python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
+        run: python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
       - name: Political logic and event hearings
         run: python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85

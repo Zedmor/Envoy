@@ -4,9 +4,11 @@
 
 ## Current channel
 
-[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. The installer needs CK3, Windows Python and WSL. AI dialogue requires a player’s own Codex sign-in or a separately billed Anthropic API key. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
+[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. The installer needs CK3, Windows Python and WSL. AI dialogue requires a player’s own Codex or Claude Code installation and sign-in, or a personal Anthropic API key. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
 
-Review sections 5 and 6 of the [Paradox User Agreement](https://legal.paradoxplaza.com/eula?locale=en) before distributing new material. These cover user content, free non-commercial distribution and sharing game footage or screenshots. Keep ownership notices clear and review the rights to any third-party material. The model service has its own account and usage conditions. These notes are a release plan, without any claim of approval from Paradox, Valve or OpenAI.
+Review sections 5 and 6 of the [Paradox User Agreement](https://legal.paradoxplaza.com/eula?locale=en) before distributing new material. These cover user content, free non-commercial distribution and sharing game footage or screenshots. Keep ownership notices clear and review the rights to any third-party material. The model service has its own account and usage conditions. These notes are a release plan, without any claim of approval from Paradox, Valve, OpenAI or Anthropic.
+
+The source contains adapters only. Never package a CLI, login, shared API key or proxy account with the mod. Read [Anthropic’s conditions for running Claude Code in a product](https://code.claude.com/docs/en/legal-and-compliance) before distributing a build with that option. Review the applicable commercial terms, user authentication, billing and branding requirements separately from personal use. Players complete sign-in through the official tools.
 
 ## Why GitHub first
 

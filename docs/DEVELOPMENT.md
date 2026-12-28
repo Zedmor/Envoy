@@ -18,7 +18,7 @@ python -m ruff format --line-length 108 --check .
 python -m coverage run -m unittest discover -s tests -v
 python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
-python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
+python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
 ```
 
@@ -80,9 +80,11 @@ This lab uses a small window and a separate 1066 campaign. Set `ENVOY_TEST_ENGLI
 
 ### Dialogue engines
 
-The default launcher selects Codex. For the optional engine, run `python3 doctor.py --engine claude`. A local setup check never calls the model. [Claude transport tests](../tests/test_claude.py) supply synthetic event streams at the HTTPS boundary, including partial Cyrillic dialogue, private letters, votes, hearing choices, refused requests and cancellation. The same tests check that a letter stays out of a later public prompt and an error never retries on Codex.
+The default launcher selects Codex. Check Claude Code with `python3 doctor.py --engine claude-code` or the API path with `python3 doctor.py --engine claude`. A local setup check never calls the model. [Claude transport tests](../tests/test_claude.py) supply synthetic event streams at the HTTPS boundary, including partial Cyrillic dialogue, private letters, votes, hearing choices, refused requests and cancellation. The same tests check that a letter stays out of a later public prompt and an error never retries on Codex.
 
-For an authorised live Claude check, use a disposable campaign, your own API key and the Claude launcher. Allow for separately billed API use. Verify that a partial response shows only speech, that a completed letter changes the intended character's opinion once, and that a failed request leaves the draft available. Do not commit live prompts or server responses.
+[Claude Code tests](../tests/test_claude_code.py) exercise the sign-in checks, the Windows to Ubuntu handoff, streamed Russian letters, ballots, hearings and cancellation. The fixtures cover missing authentication, an API key in place of a plan login, a mismatched session, unexpected tools and an unsuccessful child process. These tests simulate the command boundary and require no Claude installation.
+
+For an authorised live Claude check, use a disposable campaign. Choose either your own signed-in Claude Code installation or the API launcher with your own API key. Check the applicable plan limits or API billing. Verify that a partial response shows only speech, that a completed letter changes the intended character's opinion once, and that a failed request leaves the draft available. Do not commit live prompts or server responses.
 
 ### Correspondence checks
 

@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.9.5 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.9.6 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -51,13 +51,14 @@ This source playtest needs **Windows and WSL Ubuntu**, a local CK3 installation 
 | Launcher | Engine | Access |
 | --- | --- | --- |
 | Play Envoy | Codex · GPT-6.3 Astra (default) | ChatGPT sign-in through Codex in WSL |
+| Play Envoy - Claude Code | Sonnet through your local Claude Code (experimental) | Your own Claude account signed in to Claude Code in WSL |
 | Play Envoy - Claude | Claude Sonnet 5.6 (experimental) | Your own Anthropic API key, billed separately |
 
-The same engine handles letters, votes and hearings until you exit. Envoy never retries on a different provider. We tested Astra live and Claude with simulated API responses in CK3. Live Anthropic access remains unverified.
+The same engine handles letters, votes and hearings until you exit. Envoy never retries on a different provider. We tested Astra live. Tests of the two Claude paths used simulated responses. A live Anthropic reply remains unverified.
 
 Envoy runs with **debug mode off** in a separate game profile. The launcher enables CK3's file watcher for live council updates. The mod changes the checksum. Start a fresh non-Ironman campaign. Keep your normal campaigns in their original profile.
 
-A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to your chosen provider. Both launchers use the same local campaign history. That includes earlier exchanges generated with the other engine. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
+A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to your chosen provider. All three launchers use the same local campaign history. That includes earlier exchanges generated with a different engine. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
 
 ### Quick start for an existing setup
 
