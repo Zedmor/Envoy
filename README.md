@@ -40,7 +40,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 This is a source playtest for **Windows and WSL Ubuntu**. It needs a local CK3 installation, Python on both sides, and a ChatGPT sign-in through Codex with access to **gpt-6.3-astra**. Model availability depends on your account. There is no provider fallback. The project is free. AI turns use your own subscription allowance.
 
-Envoy uses a separate game profile, debug mode and GUI hot reload. It changes the checksum. Start a fresh non-Ironman campaign. Keep your normal campaigns in their original profile.
+Envoy runs with **debug mode off** in a separate game profile. The launcher enables CK3's file watcher for live council updates. The mod changes the checksum. Start a fresh non-Ironman campaign. Keep your normal campaigns in their original profile.
 
 A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to Codex. Game files and login credentials stay out of this repository. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
 
@@ -55,7 +55,7 @@ python3 doctor.py
 python3 deploy.py --start
 ```
 
-For a first installation, follow the [setup and troubleshooting guide](docs/INSTALL.md). It covers prerequisites, custom Steam libraries, updates, rollback and the optional debug lab.
+For a first installation, follow the [setup and troubleshooting guide](docs/INSTALL.md). It covers prerequisites, custom Steam libraries, updates, rollback and the optional test lab.
 
 ## About this project
 

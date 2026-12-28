@@ -24,6 +24,16 @@ def local_path(path):
     return Path(subprocess.check_output(["wslpath", "-u", path], text=True).strip())
 
 
+def game_options(profile, lab):
+    # CK3 can reload the streamed council GUI independently of developer mode.
+    options = [f"-userdir={windows_path(profile)}/", "-filewatcher"]
+    if lab:
+        options.extend(
+            ["-windowed", "-nosound", "-skip", "-bookmark=bm_1066_hastings", "-play=c_campulung"]
+        )
+    return options
+
+
 def war_window(text):
     """Gate the original send action, including its keyboard shortcut, in this window only."""
     text = text.replace("size = { 640 965 }", "size = { 640 780 }", 1)
@@ -236,12 +246,8 @@ if __name__ == "__main__":
     for file in (ROOT / "companion").glob("*.*"):
         shutil.copy2(file, home / file.name)
     exe = windows_path(GAME.parent / "binaries/ck3.exe")
-    command = [f"-userdir={windows_path(profile)}/", "-debug_mode"]
-    if args.lab:
-        command.extend(
-            ["-windowed", "-nosound", "-skip", "-bookmark=bm_1066_hastings", "-play=c_campulung"]
-        )
-    else:
+    command = game_options(profile, args.lab)
+    if not args.lab:
         pythonw = windows_path(Path(shutil.which("pythonw.exe"))).replace("/", "\\")
         for title, files in [
             ("Play Envoy", ["background.py", exe, *command]),

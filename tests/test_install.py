@@ -67,6 +67,17 @@ class InstallTests(unittest.TestCase):
         self.enterContext(patch.object(deploy, "GAME", self.game))
         self.enterContext(patch.object(deploy, "windows_path", Path.as_posix))
 
+    def test_play_uses_live_gui_without_debug_mode_or_lab_overrides(self):
+        play = deploy.game_options(self.profile, lab=False)
+        self.assertEqual(play, [f"-userdir={self.profile.as_posix()}/", "-filewatcher"])
+        lab = self.base / "lab"
+        options = deploy.game_options(lab, lab=True)
+        self.assertIn(f"-userdir={lab.as_posix()}/", options)
+        self.assertIn("-filewatcher", options)
+        self.assertNotIn("-debug_mode", options)
+        self.assertIn("-nosound", options)
+        self.assertIn("-windowed", options)
+
     def test_deploy_rebuild_and_disarm(self):
         original = {p: p.read_bytes() for p in self.base.rglob("*") if p.is_file()}
         p = self.profile

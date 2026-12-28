@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Player guide](PLAY.md) · [How data travels](ARCHITECTURE.md#privacy-and-boundaries)
 
-The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows, Windows Python 3.12 and Ubuntu in WSL. This playtest needs debug mode and GUI hot reload. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
+The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows, Windows Python 3.12 and Ubuntu in WSL. The launcher uses `-filewatcher` for live GUI updates with debug mode off. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
 
 ## 1. Check the two Python installations
 
@@ -70,14 +70,14 @@ Omit `--start` to install without launching. Envoy creates two local mods and lo
 3. In **Full council**, try **Rents and taxes**. This makes a real request against your subscription and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
 4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd**. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
 
-The play launcher keeps your profile's own resolution and volume. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
+The play launcher keeps your profile's own resolution and volume. The shortcut launches CK3 directly. You can leave Steam’s launch options unchanged. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
 | Normal game opens without **Call council** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
-| Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. Check `play\native-error.log` if present. The launcher needs debug mode, log access and GUI hot reload. Close duplicate processes for the same profile. |
+| Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. CK3 writes the court log with debug mode off. Check `play\native-error.log` if present. Check that the launcher includes `-filewatcher` and that the controller can read the log. Close duplicate processes for the same profile. |
 | Text never arrives or a login error appears | Run `python3 doctor.py`. Check the sign-in, account access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
 | An agreement seems stuck | Keep the game paused and give CK3 time to acknowledge the action. After 25 seconds the controller requests an update instead of sending payment again. Check the treasury and record before trying a new agreement. |
 | No **Consult council** | Check that the event uses a standard character or letter window with 2–8 options. A writing event, petition, special window or multiplayer game can suppress it. |
@@ -91,6 +91,8 @@ With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Env
 git pull --ff-only
 python3 doctor.py && python3 deploy.py
 ```
+
+If you installed an earlier launcher with debug mode enabled, this update replaces it. An existing desktop shortcut pointing to **Play Envoy.cmd** will pick up the new launch options the next time you start CK3. There is no need to start a new campaign for the launcher change.
 
 Deployment preserves existing play settings and saves, replaces generated overrides, and clears pending orders. Run it between sessions. For rollback, move the current Envoy directory aside and restore the complete backup. To remove the mod, keep the backup, remove the Envoy shortcut and move the isolated folder out of use. Launch ordinary CK3 from Steam. Avoid loading a modded campaign without its matching mods.
 

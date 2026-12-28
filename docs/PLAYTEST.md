@@ -48,3 +48,11 @@ The corrected run produced one `PLOT` followed by two `OPPOSITION` records. Pres
 - This accelerated the quarterly effects. It demonstrates the transition and its consequences. It cannot estimate how often opposition arises in normal campaigns.
 - The local event inventory counted 10,853 definitions across 611 files. Of those, 4,402 standard character events and 248 letters looked suitable for consultation. Conditional replies, DLC and custom interfaces can change availability. The 4,650 candidates are a static estimate. We tested selected events in the game.
 - The public repository includes these screenshots and the invented test court. Original saves, database contents, raw logs and the installed game stay local.
+
+## Playing with debug mode off
+
+A separate Russian campaign tested the 0.9.3 launcher change on CK3 1.21.2. Without either launch option, court reports and the inbox worked, but an edited panel stayed unchanged. With only `-filewatcher` for GUI updates, CK3 reported `InDebugMode` as false. Temporary lab controls invoked the same council actions as the buttons, with each action conditioned on debug mode being off.
+
+![A steward answering a tax question while the council panel updates in normal play](images/live-normal-ru.png)
+
+The steward's answer appeared in the panel while the model was still writing. All six councillors returned opinion changes. The proposed survey then lost 2–4. We overruled the council in the lab and signed. CK3 recorded one signature, activated the survey and deducted five gold, taking the treasury from 15 to 10. The test controls were removed after the run.

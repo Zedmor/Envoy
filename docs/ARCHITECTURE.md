@@ -57,6 +57,8 @@ Offensive war uses a different route. The declaration window checks the defender
 
 ## Keeping the interface responsive
 
+The play and visual lab launchers use `-filewatcher` with debug mode off. On CK3 1.21.2 the game still emits reports to `debug.log` and processes the scripted HUD inbox in normal play. The watcher makes changed GUI files visible while the game runs. Removing both launch flags leaves the council display stale. The separate automated engine harness retains developer mode for its isolated script tests.
+
 - CK3 emits tagged records to the profile's `logs/debug.log`. The reader waits for a complete message, including multiline speech. Replaying old entries reconstructs context without automatically repeating old requests.
 - The controller checks for changes about every half-second. One worker handles generation. The preview exposes the latest valid fragment for the current speaker. Ballots, opinion changes and deals wait for the whole response to pass validation.
 - Native panels are generated under `mod/living/gui`. Text is escaped, wrapped or shortened with a tooltip. Temporary files are replaced atomically so CK3 sees complete panels. The open, idle chamber checks for changed campaign facts roughly every five seconds.
@@ -73,4 +75,4 @@ Offensive war uses a different route. The declaration window checks the defender
 
 **How the model runs.** Windows calls `wsl.exe -d Ubuntu`, running the bridge with `/usr/bin/python3 -I`. The bridge runs `/usr/bin/codex app-server --stdio` with ChatGPT login required. The native path checks the provider, account type and `gpt-6.3-astra`. It removes API key environment variables and disables shell tools, web search, apps, plugins and configured MCP servers for that process. The login stays with Codex in WSL. Requests use your account allowance. An unavailable model stops that exchange.
 
-**What the model can decide.** The model writes character speech and constrained votes, reactions and offers. Ruler and listener traits, office, culture, date, known facts, commitments and political rules shape each response. Period dialogue is an interpretation and can include mistakes. Generated prose never becomes executable script. Only known actions and checked values can enter generated effects. Debug mode can execute local scripts, so treat the checkout and profile as trusted code and avoid untrusted overrides.
+**What the model can decide.** The model writes character speech and constrained votes, reactions and offers. Ruler and listener traits, office, culture, date, known facts, commitments and political rules shape each response. Period dialogue is an interpretation and can include mistakes. Generated prose never becomes executable script. Only known actions and checked values can enter generated effects. The HUD can run local scripts with debug mode off. Treat the checkout and profile as trusted code and avoid untrusted overrides.
