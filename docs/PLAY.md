@@ -2,7 +2,7 @@
 
 [Install](INSTALL.md) · [Playtest story](PLAYTEST.md) · [Privacy](ARCHITECTURE.md#privacy-and-boundaries)
 
-**First time here?** Start with a question about rents. Ask your steward to propose an affordable building and explain what it would earn. When a ruler sends you a letter, see whether your councillors agree about the reply.
+**First time here?** Start with a question about rents. Give the steward a savings goal and ask what could delay it. When a ruler sends you a letter, see whether your councillors agree about the reply.
 
 [Speaking](#speak-to-your-court) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 

@@ -4,6 +4,22 @@
 
 ## Does a conversation earn its place in play? 0.12.0
 
+### Russian council in the running game
+
+We ran a fresh 1066 campaign with extra stories off, drove two questions through the native controller and watched Astra reply in CK3. No terms were attached. The first question asked whether six years of saving would be enough for a duchy and whether a five-gold survey justified angering the tenants.
+
+The opening report listed 19 gold and a monthly surplus of 1.74. After CK3 finished its initial calculations, expenses rose from 0.03 to 0.61. The steward checked the accounts again and used **1.16 per month**. Starting with 19, the remaining 131 takes 113 months at that rate. He said nine years and five months. The countess asked how the survey would pay for itself. The steward reckoned that recovering the cost would take about one extra gold every seven months over its three years. He could not guarantee that and advised saving.
+
+![The countess questions the steward’s fee. He explains the risk to the treasury and the villages.](images/savings-counsel-ru.png)
+
+We then asked whether a patrol could help for free. The marshal read 47 of 47 and 36 of 36, with no reported corruption. He explained that the lower figure was normal there and advised keeping him on the muster. CK3 acknowledged all twelve listener reactions across the two exchanges as zero. Neither answer asked for a click to approve an action.
+
+![The marshal explains that a patrol would displace the muster and leave rents unchanged.](images/marshal-counsel-ru.png)
+
+We checked the opening prompt, streaming and completed exchanges at 1440 × 810 in the muted test window. The controller supplied the questions programmatically. This run did not test typing or mouse input.
+
+### English comparisons and game effects
+
 We replayed six English turns with Astra against reports from disposable 1066 courts. The account and control lookups in this comparison used recorded figures. We changed the available terms and tools as well as the instructions. These are examples of observed behaviour. Wording and willingness vary between runs.
 
 | Situation | First run | Revised run |

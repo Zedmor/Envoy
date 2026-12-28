@@ -16,6 +16,8 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 **Give the council a problem.** “I need 150 gold for a duchy, but the villages are restless. Can we afford to wait?” With Codex, the steward can check how long saving would take and the marshal can tell you whether he could restore order. Ask what they would have to give up. A proposal can stay open while you hear objections.
 
+[See the steward defend his figures and the marshal argue against a patrol](docs/PLAYTEST.md#russian-council-in-the-running-game).
+
 **Negotiate in chat.** Ask a neighbour what peace would cost. If you cannot spare fifteen gold, see what a shorter truce would buy. The other ruler may stand firm or ask for a favour. [Offers](docs/PLAY.md#negotiate-in-chat) lets you specify your own starting terms. Approve a supported agreement in the conversation without a vote. CK3 handles the final choices for marriages, alliances and other multi-step interactions.
 
 ![The steward offers to build a market for 30 gold. The other councillors weigh in.](docs/images/market-offer-ru.png)
