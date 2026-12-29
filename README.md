@@ -1,14 +1,14 @@
 # Envoy for Crusader Kings III
 
-**Your marshal wants war. Your steward wants one more harvest. Whose vote can you win?**
+**Talk to characters, delegate work and vote on wars inside CK3.**
 
-Envoy brings an AI court into Crusader Kings III. Type in your own words, watch councillors challenge each other and take a dissenter aside. Their traits, offices and memories shape their replies. Your decisions can change who trusts you, what gets built and how much it costs to go to war.
+Open **F4 → Envoy** for a group discussion or right-click a portrait for a meeting or letter. Type in your own words. Advisers can disagree, remember what you said and propose actions that take effect in your campaign when you approve them.
 
-[Watch the 60-second trailer](https://www.youtube.com/watch?v=ALIytcY_0UY) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Install the companion](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Changelog](CHANGELOG.md)
+[Watch Before Dawn · 72 seconds](https://www.youtube.com/watch?v=LT9lss6ovSg) · [Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Set up Codex or Claude](docs/INSTALL.md#from-steam-workshop) · [Player guide](docs/PLAY.md) · [Changelog](CHANGELOG.md)
 
-**Free single-player playtest 0.20.0** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**Free single-player playtest 0.20.1** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
-**AI conversations require [one-time setup](docs/INSTALL.md#from-steam-workshop).** The Workshop download includes the companion source. You need Ubuntu in WSL, Python on Windows and Ubuntu, and [your own AI account](#before-installing). Enabling the Workshop item alone changes how selected AI rulers defend their lands.
+**AI chat requires your own Codex or Claude account.** Subscribe, open **Install Envoy.py** from the Steam download with Windows Python 3.11+, then start **Envoy Launcher** from your desktop. [Find the installer and choose your provider](docs/INSTALL.md#from-steam-workshop). The ordinary Playset alone gives some AI rulers new defensive priorities.
 
 ## What changes in your campaign
 
@@ -21,11 +21,11 @@ Envoy brings an AI court into Crusader Kings III. Type in your own words, watch 
 | [Conspire](docs/PLAY.md#conspiracies-and-court-advancement) | Talk to a recruited agent. A willing accomplice can improve your odds at the risk of exposing the scheme. CK3 decides the outcome. |
 | [Serve your liege](docs/PLAY.md#serving-on-your-lieges-council) | Earn a council seat and your liege can summon you to a debate. Argue over the cost of war and cast your vote. Help fund a campaign and you can [call in a favour](docs/PLAY.md#call-in-a-favour) later. |
 
-[![Watch the Envoy trailer on YouTube. Your council said no. Now what?](docs/images/envoy-trailer.jpg)](https://www.youtube.com/watch?v=ALIytcY_0UY)
+[![Before Dawn. The queen has one night to change the council’s decision. Watch the Envoy trailer.](docs/images/envoy-trailer.jpg)](https://www.youtube.com/watch?v=LT9lss6ovSg)
 
-*Jump to [the argument over border patrols](https://www.youtube.com/watch?v=ALIytcY_0UY&t=13s), [a private audience](https://www.youtube.com/watch?v=ALIytcY_0UY&t=22s) or [the war vote](https://www.youtube.com/watch?v=ALIytcY_0UY&t=41s). The trailer uses staged English campaign captures and an illustrated opening.*
+*Jump to [writing a letter](https://www.youtube.com/watch?v=LT9lss6ovSg&t=20s), [the duke’s answer](https://www.youtube.com/watch?v=LT9lss6ovSg&t=30s) or [the war vote](https://www.youtube.com/watch?v=LT9lss6ovSg&t=39s). English captions available. The film combines original AI-generated scenes with staged Envoy gameplay.*
 
-**GitHub preview** · The [expanded war briefing](docs/PLAY.md#reading-the-war-councils-figures) separates your own troops from potential allied strength. Ask who could join each side and who might actually come. See the [unreleased changes](CHANGELOG.md#unreleased) for details.
+**War briefings** · The [Great Council](docs/PLAY.md#reading-the-war-councils-figures) separates your own troops from potential allied strength. Ask who could join each side and who might actually come.
 
 ## Five gold for a safer border
 
@@ -105,7 +105,7 @@ Envoy brings an AI court into Crusader Kings III. Type in your own words, watch 
 
 ## Before installing
 
-This source playtest needs **Windows and WSL Ubuntu**, a local CK3 installation and Python on both sides. [Choose your dialogue engine at launch](docs/INSTALL.md#choose-your-engine). The mod is free. Requests use your own account.
+The Steam installer uses **Windows Python 3.11+** and your local CK3 installation. Codex and Claude Code also need Python in Ubuntu on WSL. The separately billed Claude API can run on Windows alone. [Choose your dialogue engine at launch](docs/INSTALL.md#choose-your-engine). The mod is free. Requests use your own account.
 
 | Launcher | Engine | Access |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Envoy runs with **debug mode off** in a separate game profile. The launcher enab
 
 A hidden bridge sends the text you submit, consulted events, selected character and realm information, and relevant conversation history to your chosen provider. All three launchers use the same local campaign history. That includes earlier exchanges generated with a different engine. Read the [data flow and privacy notes](docs/ARCHITECTURE.md#privacy-and-boundaries) before playing.
 
-### Quick start for an existing setup
+### Alternative installation from GitHub
 
 Run in Ubuntu inside WSL, with Steam running and CK3 closed.
 

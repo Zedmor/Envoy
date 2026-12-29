@@ -25,6 +25,8 @@ GAME = Path(
 
 
 def windows_path(path):
+    if os.name == "nt":
+        return Path(path).as_posix()
     return subprocess.check_output(["wslpath", "-m", str(path)], text=True).strip()
 
 
@@ -42,7 +44,7 @@ def game_options(profile, lab):
     return options
 
 
-VERSION = "0.20.0"
+VERSION = "0.20.1"
 SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
 MAIL_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_mail')"
 VISIT_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_invitation')"
@@ -560,9 +562,11 @@ def measure_font(home):
     """Measure the installed English/Russian typeface once. No fonts are copied."""
     try:
         from PIL import ImageFont
-    except ImportError:
+
+        font = ImageFont.truetype(str(GAME / "fonts/Open_Sans/OpenSans-SemiBold.ttf"), 128)
+    except (ImportError, OSError):
+        # The chat renderer also supports estimated widths when the font is unavailable.
         return
-    font = ImageFont.truetype(str(GAME / "fonts/Open_Sans/OpenSans-SemiBold.ttf"), 128)
     chars = map(chr, [*range(32, 384), *range(1024, 1328), *range(8192, 8304)])
     widths = {ch: round(font.getlength(ch) / 128, 4) for ch in chars if ch.isprintable()}
     (home / "advances.json").write_text(json.dumps(widths), encoding="utf-8")
@@ -591,7 +595,7 @@ def configure(profile, source, lab, *, installed_path=None):
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         installed = (installed_path or profile) / "mod" / mod_id
-        (profile / entry).write_text(desc + f'path="{windows_path(installed)}"\n')
+        (profile / entry).write_text(desc + f'path="{windows_path(installed)}"\n', encoding="utf-8")
         enabled.append(entry)
         if mod_id == "smarter":
             deploy_strategy(mod)
@@ -710,7 +714,7 @@ def stage(home):
     return changes
 
 
-def write_launchers(home, pythonw, exe, command):
+def write_launchers(home, pythonw, exe, command, *, installed_home=None):
     launchers = {
         "Council only": ["native.py"],
         "Envoy Launcher": ["background.py", "--launcher", exe, *command],
@@ -720,8 +724,13 @@ def write_launchers(home, pythonw, exe, command):
         flags = [] if engine == "codex" else ["--engine", engine]
         launchers[title] = ["background.py", *flags, exe, *command]
     for title, files in launchers.items():
-        line = subprocess.list2cmdline([windows_path(home / files[0]).replace("/", "\\"), *files[1:]])
-        (home / (title + ".cmd")).write_text(f'@echo off\nstart "" "{pythonw}" {line}\n', newline="\r\n")
+        line = subprocess.list2cmdline(
+            [windows_path((installed_home or home) / files[0]).replace("/", "\\"), *files[1:]]
+        )
+        command_line = f'start "" "{pythonw}" {line}'.replace("%", "%%")
+        (home / (title + ".cmd")).write_text(
+            f"@echo off\nchcp 65001 >nul\n{command_line}\n", encoding="utf-8", newline="\r\n"
+        )
 
 
 if __name__ == "__main__":

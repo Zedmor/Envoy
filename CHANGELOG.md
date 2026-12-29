@@ -2,9 +2,11 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
-## Unreleased
+## 0.20.1 · 2026-12-29
 
-- [Watch the one-minute Envoy trailer](https://www.youtube.com/watch?v=ALIytcY_0UY) with English captions. The README and Workshop page now explain which decisions need a vote, what overruling the council costs and how to set up AI conversations.
+- Subscribe on Steam and open **Install Envoy.py** with Windows Python. The [Windows installer](docs/INSTALL.md#from-steam-workshop) finds CK3 in the same library, builds a separate profile and creates an Envoy Launcher shortcut. Existing saves, display preferences and conversation history stay in place.
+- AI chat requires Codex or Claude. The Steam installer and the Claude API can run without WSL. Codex and Claude Code still use Ubuntu in WSL.
+- [Watch Before Dawn](https://www.youtube.com/watch?v=LT9lss6ovSg) with English captions. The Workshop gallery now opens with the 72-second trailer and has a new cover and ten gameplay screenshots.
 - The [Workshop builder](docs/PUBLISHING.md#trailer-and-screenshots) now records the trailer ID with the gallery metadata. Automated checks compare it with the README links before release.
 - Open a requested private meeting directly from the visitor’s banner. Right-click to keep the request for later. Envoy checks that the same guest is still present and available.
 - See personal forces alongside the estimates from CK3’s declaration screen. The [Great Council](docs/PLAY.md#reading-the-war-councils-figures) weighs both sides’ allies, military quality, levy strength, declaration costs and the risk of delayed support.

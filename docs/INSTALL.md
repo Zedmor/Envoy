@@ -2,9 +2,30 @@
 
 [Overview](../README.md) · [Player guide](PLAY.md) · [How data travels](ARCHITECTURE.md#privacy-and-boundaries)
 
-The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows, Windows Python 3.12 and Ubuntu in WSL. The launcher uses `-filewatcher` for live GUI updates with debug mode off. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
+The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows with Python 3.12. The launcher uses `-filewatcher` for live GUI updates with debug mode off. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
 
-## Check the two Python installations
+## From Steam Workshop
+
+**Subscribe downloads Envoy and its Windows installer.** AI chat uses your own Codex or Claude account. The first time, run the installer once to build a separate CK3 profile. Your normal playset, saves and game files stay in place. There is no Git checkout or terminal command required for the installer when Windows opens Python files with Python.
+
+1. [Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952). Wait for Downloads to finish. Keep Steam open. Run unmodified CK3 once to set sound and language, then quit the game.
+2. Install [Windows Python](https://www.python.org/downloads/windows/) 3.11 or newer with Tcl/Tk. [Choose a dialogue engine](#choose-your-engine). Codex and Claude Code also need Ubuntu in WSL. The separately billed Claude API can use Windows alone.
+3. In your Steam library, right-click CK3 and choose **Manage → Browse local files**. Go up two folders to **steamapps**, then open **workshop → content → 1158310 → 3865658952**. For the default library, paste this path into File Explorer.
+
+   `C:\Program Files (x86)\Steam\steamapps\workshop\content\1158310\3865658952`
+
+4. Open **Install Envoy.py** with Windows Python. Keep the **source** folder beside it. Confirm the destination. If asked for the game location, select **Crusader Kings III → game**. If the file opens in an editor, open Terminal in the item folder and run `python "Install Envoy.py"`.
+5. Open **Envoy Launcher** from your desktop, choose Codex or Claude, and start a fresh single-player, non-Ironman campaign as a landed ruler. Pause and open **F4 → Envoy**. For a private letter, right-click another character.
+
+The installer creates **%LOCALAPPDATA%\CK3Envoy**. If the desktop shortcut is unavailable, open **Envoy Launcher.cmd** there. Setup makes no AI request. To check the downloaded files without installing or launching, run `python "Install Envoy.py" --check` from that folder in the Steam download. The test builds and removes a temporary profile. Check provider access separately.
+
+**After a Steam update**, quit CK3, back up your Envoy profile and open **Install Envoy.py** again. Saves, history and settings are preserved. If you already have a staged update, let the existing launcher apply it first. Unsubscribing removes Steam’s download. To remove the installed profile, [follow the removal instructions](#update-roll-back-or-remove).
+
+The ordinary Paradox playset alone changes defensive priorities for some nearby AI rulers. The separate Envoy profile includes those changes and adds the chat and war vote. Launch it through Envoy Launcher. No need to enable this item in your ordinary playset.
+
+## Python and WSL prerequisites
+
+The next WSL steps apply to Codex, Claude Code and the alternative GitHub installation. Steam users choosing the [Claude API](#use-the-claude-sonnet-56-api-experimental) can skip WSL.
 
 | Where | What you need | How Envoy uses it |
 | --- | --- | --- |
@@ -48,16 +69,16 @@ If the CLI is installed elsewhere, make it available at the expected path and ch
 
 1. In Ubuntu, [install Claude Code](https://code.claude.com/docs/en/setup) if necessary. Envoy checks `~/.local/bin/claude` first, then the usual system binary directories. We exercised the CLI protocol with version 2.1.267.
 2. Run `claude auth login` in Ubuntu and choose your Claude account. Finish sign-in with Anthropic. Never paste login codes or tokens into Envoy. Review [plan usage and extra charges](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) before playing. The executable runs locally and sends the conversation to Anthropic.
-3. From the checkout, run `python3 doctor.py --engine claude-code`, then `python3 deploy.py`. Open **Play Envoy - Claude Code.cmd** under `%LOCALAPPDATA%\CK3Envoy`. Alternatively run `python3 deploy.py --start --engine claude-code`.
+3. From Steam, select **Claude Code** in Envoy Launcher. From a GitHub checkout, run `python3 doctor.py --engine claude-code`, then `python3 deploy.py`. Open **Play Envoy - Claude Code.cmd** under `%LOCALAPPDATA%\CK3Envoy`. Alternatively run `python3 deploy.py --start --engine claude-code`.
 4. Look for **Claude Code · Sonnet** in the chamber. If sign-in fails, CK3 stays closed. Check `claude auth status` privately in Ubuntu. A conflicting key or custom provider can stop the plan launcher. The API option below remains separate.
 
 The setup check confirms the CLI sign-in method. It cannot verify entitlement, usage limits or the next model response. We [tested streaming in CK3](PLAYTEST.md#streaming-with-the-local-cli) with the installed CLI and a simulated service. A real account response remains unverified.
 
 ### Use the Claude Sonnet 5.6 API (experimental)
 
-Use your own [Anthropic API key](https://platform.claude.com/docs/en/manage-claude/api-keys). [Anthropic bills API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Envoy does not access Claude Code login credentials. The API launcher needs no Codex installation. The profile installer still uses Ubuntu in WSL.
+Use your own [Anthropic API key](https://platform.claude.com/docs/en/manage-claude/api-keys). [Anthropic bills API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Envoy does not access Claude Code login credentials. The API launcher needs no Codex installation. The Steam installer supports the Claude API directly on Windows.
 
-1. In the build steps below use `python3 doctor.py --engine claude` and `python3 deploy.py`. The doctor checks Windows HTTPS support offline. It cannot verify a key, credit balance or model access.
+1. Run the [Steam installer](#from-steam-workshop) and select **Claude API** in the launcher. For a GitHub checkout use `python3 doctor.py --engine claude` and `python3 deploy.py` in Ubuntu instead.
 2. In Windows Explorer open `%LOCALAPPDATA%\CK3Envoy` and double-click **Play Envoy - Claude.cmd**. Alternatively run `python3 deploy.py --start --engine claude` from the checkout. The ordinary **Play Envoy** shortcut continues to use Astra.
 3. Enter the API key in the masked API launch prompt. Envoy keeps it in memory for this session. Cancel to exit before the game starts. If the Windows launcher environment already has `ANTHROPIC_API_KEY`, the prompt is skipped. Keep credentials out of command lines, in-game letters, screenshots, mod files and issue reports.
 4. Pause a test campaign and send one private question. Requests including votes and hearings can incur charges. If access fails, check the key, model availability and billing in the Anthropic Console. Quit the game before changing credentials or switching engines.
@@ -66,20 +87,7 @@ We verified the Claude path using simulated API streams with a real CK3 campaign
 
 ## Build the profile
 
-Open Ubuntu in WSL. Keep CK3 closed and Steam running. Choose **one** source below.
-
-### From Steam Workshop
-
-Subscribe to [Envoy on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) and wait for the download to finish. Leave it out of your regular playset for the full experience. Enabling the playset item alone changes defensive strategy for selected nearby rulers. The separate profile includes that change and adds the council.
-
-In Ubuntu, open the downloaded source. Replace the library path if you keep CK3 on another drive.
-
-```sh
-cd "/mnt/c/Program Files (x86)/Steam/steamapps/workshop/content/1158310/3865658952/source"
-python3 doctor.py
-```
-
-If Steam omits a file or the directory is missing, use the GitHub steps below. Both sources build the same profile. Workshop updates replace the download. Repeat the check and deployment between sessions to update your installed profile.
+The steps below are an alternative to installing from Steam. If you used **Install Envoy.py**, skip to [your first audience](#start-your-first-audience). Otherwise open Ubuntu in WSL. Keep CK3 closed and Steam running.
 
 ### From GitHub
 
@@ -152,7 +160,7 @@ python3 doctor.py && python3 deploy.py
 
 If you installed an earlier launcher with debug mode enabled, this update replaces it. An existing desktop shortcut pointing to **Play Envoy.cmd** will pick up the new launch options the next time you start CK3. There is no need to start a new campaign for the launcher change.
 
-Deployment preserves existing play settings and saves, replaces generated overrides, and clears pending orders. Run it between sessions. For rollback, move the current Envoy directory aside and restore the complete backup. To remove the mod, keep the backup, remove the Envoy shortcut and move the isolated folder out of use. Launch ordinary CK3 from Steam. Avoid loading a modded campaign without its matching mods.
+A full deployment from the Git checkout preserves existing play settings and saves, replaces generated overrides and clears pending orders. Run it between sessions. For rollback, move the current Envoy directory aside and restore the complete backup. To remove the mod, keep the backup, remove the Envoy shortcut and move the isolated folder out of use. Launch ordinary CK3 from Steam. Avoid loading a modded campaign without its matching mods.
 
 For a separate muted lab profile, see [local game tests](DEVELOPMENT.md#run-the-real-game). See [privacy and boundaries](ARCHITECTURE.md#privacy-and-boundaries) before sharing any diagnostic information.
 

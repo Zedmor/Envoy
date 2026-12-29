@@ -4,7 +4,7 @@
 
 ## Distribution
 
-[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. The installer needs CK3, Windows Python and WSL. AI dialogue requires a player’s own Codex or Claude Code installation and sign-in, or a personal Anthropic API key. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
+[GitHub](https://github.com/Zedmor/Envoy) hosts the source playtest, documentation, screenshots and checks. Each player builds local overrides from their own installed CK3 files. Steam setup needs CK3 and Windows Python. Codex, Claude Code and deployment from a Git checkout use WSL. AI dialogue requires a player’s own Codex or Claude Code installation and sign-in, or a personal Anthropic API key. Envoy is a free, unofficial fan project. The project has no separate source licence at this stage. Public visibility alone does not grant a general right to redistribute the code.
 
 Review sections 5 and 6 of the [Paradox User Agreement](https://legal.paradoxplaza.com/eula?locale=en) before distributing new material. These cover user content, free non-commercial distribution and sharing game footage or screenshots. Keep ownership notices clear and review the rights to any third-party material. The model service has its own account and usage conditions. Envoy has no affiliation with Paradox, Valve, OpenAI or Anthropic.
 
@@ -16,11 +16,12 @@ The source contains adapters only. Never package a CLI, login, shared API key or
 
 | Part of the download | What it does |
 | --- | --- |
-| Root descriptor, common and localization | A small standalone defensive strategy change. Selected weaker AI defenders can prioritise the war goal and their capital. No companion dependency, custom UI or hearings. |
-| source | Reviewed project scripts for the full mod. A player runs the doctor and installer explicitly. Installed CK3 files provide the templates. |
+| Root descriptor, common and localization | A small standalone defensive strategy change. Selected weaker AI defenders can prioritise the war goal and their capital. Works without an AI account. |
+| Install Envoy.py | Windows setup from the Steam download. Builds a private profile on request. The player chooses when to launch. |
+| source | Reviewed project scripts for the full mod. Installed CK3 files provide the templates. |
 | START_HERE.txt, docs and changelog | Offline instructions and links to the illustrated guide. |
 
-The [Workshop listing](../workshop/description.bbcode) opens with the cost of overruling the council. Keep the companion requirement in the title and the setup link near the top. Preserve the language, provider, data use, cost and save compatibility notes.
+The [Workshop listing](../workshop/description.bbcode) describes the new controls, decisions and consequences. Keep the Codex or Claude requirement in the title and the setup link near the top. Preserve the language, provider, data use, cost and save compatibility notes.
 
 ## Trailer and screenshots
 
@@ -35,8 +36,8 @@ The [README](../README.md) links to the trailer from its opening line of links, 
 1. Update the version in deploy.py, the README and the [changelog](../CHANGELOG.md). Check the [source manifest](../workshop/manifest.txt). Only add reviewed, original files. Use captures of an isolated campaign with no private information.
 2. Install FFmpeg on the publishing machine and run the checks below from a clean checkout. The builder encodes full-size JPEGs and verifies the 1 MB limit for **every** preview. Steam rejected a test submission with a small cover and one oversized gallery image. The output directory must be new. This command does not upload anything.
 3. Compare the generated content with the manifest. Run the doctor from the packaged source. Check both the ordinary playset and a new full profile on the target CK3 build before claiming compatibility.
-4. Update the **existing** item using `content` as the root. Apply the title, description and tags from `item.json`. Use the first image as the cover and the remaining images in order. Preserve the [trailer](#trailer-and-screenshots) or add it once if missing. Keep preview files outside the mod data.
-5. Add release notes with the version and link to the matching GitHub revision. Check the Steam response, public page, preview count, setup links and moderation state. Verify a clean subscription separately from the publisher’s local folder.
+4. Update the **existing** item using `content` as the root. Apply the title, description and tags from `item.json`. Use the first image as the [square cover](images/workshop-cover.jpg) and the remaining images in order. Preserve the [trailer](#trailer-and-screenshots) or add it once if missing. Keep preview files outside the mod data.
+5. Add release notes with the version and link to the matching GitHub revision. Check the Steam response, public page, preview count, setup links and moderation state. Verify a clean subscription separately from the publisher’s local folder. From the downloaded item run `python "Install Envoy.py" --check` on Windows. This uses a disposable profile without a shortcut, launch or AI request.
 
 ```sh
 python3 -m unittest discover -s tests

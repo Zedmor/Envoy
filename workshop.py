@@ -10,9 +10,10 @@ from pathlib import Path
 from deploy import ROOT, VERSION
 
 ITEM = "3865658952"
-TITLE = "Envoy - AI Council & Diplomacy (Companion Required)"
+TITLE = "Envoy - AI Council & Diplomacy | AI Chat Requires Codex or Claude"
 TAGS = ("Character Interactions", "Gameplay", "Interface", "1.21 'Florin'")
 GALLERY = (
+    "workshop-cover.jpg",
     "watch-en.jpg",
     "audience-en.png",
     "assembly-en.png",
@@ -113,6 +114,7 @@ def build(output, root=ROOT):
         encoding="utf-8",
     )
     shutil.copyfile(root / "workshop/START_HERE.txt", content / "START_HERE.txt")
+    shutil.copyfile(root / "workshop/install.py", content / "Install Envoy.py")
     shutil.copyfile(root / "CHANGELOG.md", content / "CHANGELOG.md")
     (content / "docs").mkdir()
     for name in ("INSTALL.md", "PLAY.md", "ARCHITECTURE.md"):

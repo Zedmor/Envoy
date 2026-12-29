@@ -23,8 +23,15 @@ class Workshop(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 workshop.build(output)
             item = json.loads((output / "item.json").read_text(encoding="utf-8"))
-            self.assertIn("Companion Required", item["title"])
+            self.assertIn("Codex or Claude", item["title"])
             self.assertIn("docs/INSTALL.md", item["description"])
+            self.assertIn("Install Envoy.py", item["description"])
+            self.assertNotIn("companion", item["description"].lower())
+            self.assertEqual(gallery[0], "workshop-cover.jpg")
+            self.assertEqual(
+                (output / "content/Install Envoy.py").read_bytes(),
+                (root / "workshop/install.py").read_bytes(),
+            )
             trailer = f"https://www.youtube.com/watch?v={item['youtube_preview']}"
             self.assertIn(f"[url={trailer}]", item["description"])
             readme = (root / "README.md").read_text(encoding="utf-8")

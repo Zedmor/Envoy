@@ -1,30 +1,27 @@
-Envoy for Crusader Kings III
-https://github.com/Zedmor/Envoy
+ENVOY FOR CRUSADER KINGS III
+https://github.com/Zedmor/Envoy/blob/main/docs/INSTALL.md#from-steam-workshop
 
-For conversations in CK3, read docs/INSTALL.md first.
-Online instructions and illustrated guide
-https://github.com/Zedmor/Envoy/blob/main/docs/INSTALL.md
-https://github.com/Zedmor/Envoy/blob/main/docs/PLAY.md
+1. Install Windows Python 3.11 or newer with Tcl/Tk. Sign in to your own
+   Codex or Claude Code in Ubuntu (WSL), or choose the Claude API with
+   a separately billed Anthropic key. See docs/INSTALL.md for details.
+2. Keep Steam running and close CK3. Open "Install Envoy.py" here with
+   Windows Python. If files open in an editor, open Terminal here and run
+   python "Install Envoy.py"
+3. Open Envoy Launcher on your desktop. Choose your AI provider and play
+   a new single-player, non-Ironman campaign as a landed ruler.
+   Pause, press F4 and open Envoy. Right-click portraits for letters or meetings.
 
-The ordinary playset only changes how a few outmatched AI defenders choose
-objectives. You can leave this item out of your playset for the full game.
+Steam downloads everything from Envoy. The regular Paradox playset alone
+changes defensive priorities for some AI rulers. The installer builds
+the full profile under %LOCALAPPDATA%\CK3Envoy from your own CK3 files.
+If no shortcut appears, open Envoy Launcher.cmd in that folder.
 
-After installing the prerequisites, close CK3. In Ubuntu in WSL, enter the
-source folder here. Adjust the library path if Steam is on another drive.
+Updates replace this download. Close CK3, back up your Envoy profile and
+open Install Envoy.py again to update it. Unsubscribing removes Steam's
+download. See docs/INSTALL.md to remove the separate profile.
 
-cd "/mnt/c/Program Files (x86)/Steam/steamapps/workshop/content/1158310/3865658952/source"
-python3 doctor.py
-# Continue after every check passes
-python3 deploy.py --start
+Your provider receives relevant game context, dialogue and memories.
+Usage limits or fees may apply. Extra story events are off by default.
 
-You need Windows Python and Ubuntu in WSL. Sign in to your own provider
-through its official tools. Relevant game context, dialogue and memories
-go to that provider. Usage limits and charges may apply.
-Start a fresh, single-player non-Ironman campaign. Pause and open F4,
-then Envoy. Or right-click a character to request a meeting.
-
-Workshop updates replace this download. To update the separate profile,
-close CK3, back up your Envoy saves and repeat the setup checks and deployment.
-Unsubscribing removes the download. See docs/INSTALL.md to remove the profile.
-
+Player guide https://github.com/Zedmor/Envoy/blob/main/docs/PLAY.md
 Free unofficial fan project. Crusader Kings III belongs to Paradox.

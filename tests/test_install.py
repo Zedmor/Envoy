@@ -1,6 +1,7 @@
 """Build disposable profiles from tiny invented templates, without Windows or Steam."""
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -122,6 +123,78 @@ class InstallTests(unittest.TestCase):
             p.write_text(body)
         self.enterContext(patch.object(deploy, "GAME", self.game))
         self.enterContext(patch.object(deploy, "windows_path", Path.as_posix))
+
+    def workshop_installer(self):
+        spec = importlib.util.spec_from_file_location("setup_envoy", ROOT / "workshop/install.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        (self.game.parent / "binaries").mkdir()
+        (self.game.parent / "binaries/ck3.exe").touch()
+        return module
+
+    def test_subscription_locates_library_and_respects_custom_game_folder(self):
+        setup = self.workshop_installer()
+        steam = self.base / "Steam Library/SteamApps"
+        item = steam / "workshop/content/1158310/3865658952"
+        self.assertEqual(setup.game_at(item), steam / "common/Crusader Kings III/game")
+        self.assertEqual(setup.game_at(item, str(self.game)), self.game)
+        self.assertIsNone(setup.game_at(self.base / "outside"))
+
+    def test_setup_guards_the_install_and_releases_the_profile_lock(self):
+        setup = self.workshop_installer()
+        with (
+            patch.object(setup.ctypes, "WinDLL", create=True) as dll,
+            patch.object(setup.ctypes, "get_last_error", create=True, return_value=0) as error,
+        ):
+            kernel = dll.return_value
+            kernel.CreateMutexW.return_value = 12
+            with setup.between_sessions(self.base):
+                kernel.CloseHandle.assert_not_called()
+            kernel.CloseHandle.assert_called_once()
+            error.return_value = 183
+            with self.assertRaisesRegex(RuntimeError, "Close Envoy"), setup.between_sessions(self.base):
+                self.fail("Setup entered a busy profile")
+            self.assertEqual(kernel.CloseHandle.call_count, 2)
+
+    def test_windows_setup_installs_then_updates_without_touching_settings_or_saves(self):
+        setup = self.workshop_installer()
+        home = self.base / "local data/CK3Envoy"
+        home.parent.mkdir()
+        pythonw = self.base / "pythonw.exe"
+        pythonw.touch()
+        launcher = setup.install(deploy, home, self.source, pythonw)
+        self.assertEqual(launcher, home / "Envoy Launcher.cmd")
+        self.assertIn(str(home.name) + "\\background.py", launcher.read_text(encoding="utf8"))
+        self.assertIn(f"-userdir={(home / 'play').as_posix()}/", launcher.read_text(encoding="utf8"))
+        self.assertIn(
+            (home / "play/mod/living").as_posix(),
+            (home / "play/mod/living.mod").read_text(encoding="utf8"),
+        )
+        for path in ("play/pdx_settings.txt", "play/save games/royal.ck3", "chronicle.db"):
+            dest = home / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"player")
+        (home / "native.py").write_bytes(b"older")
+        setup.install(deploy, home, self.source, pythonw)
+        self.assertEqual((home / "native.py").read_bytes(), (ROOT / "companion/native.py").read_bytes())
+        for path in ("play/pdx_settings.txt", "play/save games/royal.ck3", "chronicle.db"):
+            self.assertEqual((home / path).read_bytes(), b"player")
+        self.assertFalse((home / staging.PENDING).exists())
+
+    def test_failed_windows_setup_leaves_no_half_profile(self):
+        setup = self.workshop_installer()
+        home = self.base / "new"
+        with self.assertRaisesRegex(RuntimeError, "pythonw"):
+            setup.install(deploy, home, self.source, self.base / "missing")
+        with (
+            patch.object(deploy, "configure", side_effect=ValueError("bad template")),
+            self.assertRaisesRegex(ValueError, "bad template"),
+        ):
+            setup.install(deploy, home, self.source, Path(sys.executable))
+        self.assertFalse(home.exists())
+        home.mkdir()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            setup.install(deploy, home, self.source, Path(sys.executable))
 
     def test_launcher_is_opt_in_and_does_not_change_the_regular_shortcut(self):
         deploy.write_launchers(
