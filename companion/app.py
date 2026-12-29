@@ -57,6 +57,7 @@ class Council(Chamber):
         self.private_offers = {}
         self.deals = {}
         self.signing = None
+        self.discussing = None
         self.attached = None
         self.reset_motion()
         self.setup(root, profile)
@@ -176,15 +177,33 @@ class Council(Chamber):
 
     def active_deal(self):
         item = self.deals.get(self.room)
-        if item and self.offer == (self.room, item.role) and item in self.options().values():
-            return item
+        options = self.options()
+        if item and not delegation.assignment(item):
+            return item if self.offer == (self.room, item.role) and item in options.values() else None
+        if self.attached or (self.offer and self.offer[0] == self.room and not item):
+            return None
+        return delegation.chat_draft(self.db.db, self.court, self.room, options)
 
     def standing_key(self):
         item = self.active_deal()
         if item:
             return next((k for k, v in self.options().items() if v == item), None)
 
-    def remember_deal(self, c, room, result):
+    def clear_assignment(self, role, *, expected=None):
+        """Close the same proposal everywhere, including a meeting's private follow-up."""
+        delegation.forget(self.db.db, self.court, role, expected=expected)
+        self.clear_assignment_links(role, expected=expected)
+
+    def clear_assignment_links(self, role, *, expected=None):
+        for room, item in list(self.deals.items()):
+            if not delegation.assignment(item) or item.role != role or (expected and expected != item):
+                continue
+            self.deals.pop(room)
+            self.private_offers.pop(room, None)
+            if self.offer == (room, role):
+                self.offer = None
+
+    def remember_deal(self, c, room, result, *, standing=None):
         # A delayed reply cannot bind a successor, another county or a different duty.
         maker = result["offer"]
         key = result.get("choice", maker)
@@ -193,18 +212,50 @@ class Council(Chamber):
         self.private_offers.pop(room, None)
         if self.offer and self.offer[0] == room:
             self.offer = None
+        if standing and maker == "none":
+            # A reply withdrawing a specific proposal cannot withdraw its replacement.
+            previous = choices(c, room).get(standing)
+            if delegation.assignment(previous) and previous == delegation.chat_draft(
+                self.db.db, self.court, room, choices(self.court, room)
+            ):
+                self.clear_assignment(previous.role, expected=previous)
         if not item or item.role != maker or item != choices(self.court, room).get(key):
             return
-        delegation.save(self.db.db, c, item, key)
+        if result.get("standing") and delegation.assignment(item):
+            # A late "still agreed" letter cannot revive a signed or dismissed job.
+            if item != delegation.chat_draft(self.db.db, self.court, room, choices(self.court, room)):
+                return
+        elif delegation.assignment(item):
+            delegation.save(self.db.db, c, item, key, room)
+            self.clear_assignment_links(maker)
         self.deals[room] = item
         if room not in ("council", "meeting"):
             self.private_offers[room] = item.code
-        if self.room == room and not (self.ballot or self.tabled):
+        # A saved assignment can survive auto-sync. Only a live negotiation
+        # needs to hold the court snapshot still.
+        if self.room == room and not (
+            delegation.assignment(item) or self.ballot or self.tabled or self.seal
+        ):
             self.offer = room, maker
 
-    def decide_deal(self, approve):
-        item = self.active_deal()
-        if not item or self.task or self.pending or self.attached:
+    def decide_deal(self, approve, *, listed=None):
+        item = self.active_deal() if listed is None else listed
+        if (
+            not item
+            or self.task
+            or self.pending
+            or self.attached
+            or self.seal
+            or self.order
+            or self.confirming
+        ):
+            return
+        if listed is not None and (
+            not approve
+            or self.room != item.role
+            or item not in self.options().values()
+            or item not in dict(delegation.drafts(self.db.db, self.court)).get(item.role, ())
+        ):
             return
         if approve:
             if item.code in FORMS:
@@ -213,10 +264,13 @@ class Council(Chamber):
             self.seal = (self.room, item.role, self.court.ticket)
             self.signing = item
             self.confirming = time.monotonic()
-            self.say("Checking the agreement in CK3…", "Игра проверяет условия…")
+            if delegation.assignment(item):
+                self.say("CK3 is checking the order…", "Игра проверяет поручение…")
+            else:
+                self.say("Checking the agreement in CK3…", "Игра проверяет условия…")
         else:
-            if item.code in delegation.DUTIES or item.code in delegation.WORKS:
-                delegation.forget(self.db.db, self.court, item.role)
+            if delegation.assignment(item):
+                self.clear_assignment(item.role, expected=item)
             self.say("Set aside. Nothing enacted.", "Предложение отложено. Ничего не изменилось.")
         self.offer = None
         self.deals.pop(self.room, None)
@@ -318,7 +372,8 @@ class Council(Chamber):
         self.room = room
         if not (self.ballot or self.tabled):
             if room in self.deals:
-                self.offer = room, self.deals[room].role
+                item = self.deals[room]
+                self.offer = None if delegation.assignment(item) else (room, item.role)
             elif room in self.private_offers:
                 self.offer = room, room
         self.input.delete("1.0", "end")
@@ -459,6 +514,7 @@ class Council(Chamber):
             self.add(c.player, "you")
             self.add(message, "say")
         self.say("Keep CK3 paused while you wait.", "В ожидании ответа оставьте игру на паузе.")
+        self.discussing = self.standing_key()
         job = self.executor.submit(
             audience,
             c,
@@ -478,7 +534,7 @@ class Council(Chamber):
             inquiry=self.inquiry,
             disclose=self.disclose,
             requested=requested,
-            standing=self.standing_key(),
+            standing=self.discussing,
         )
         self.sounding = False
         self.disclose = False
@@ -552,7 +608,7 @@ class Council(Chamber):
                 if result["offer"] != "none":
                     self.offer = room, result["offer"]
             elif not (self.inquiry or "commitment" in result or "inclination" in result):
-                self.remember_deal(c, room, result)
+                self.remember_deal(c, room, result, standing=self.discussing)
         except ClaudeError as exc:
             self.say(*exc.messages)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
@@ -572,6 +628,16 @@ class Council(Chamber):
         ):
             return
         if kind in ("RESET", "COURT", "SIGNED", "REFUSED", "STALE"):
+            if (
+                kind == "REFUSED"
+                and delegation.assignment(self.signing)
+                and value[:2]
+                == [
+                    self.signing.role,
+                    self.signing.code,
+                ]
+            ):
+                delegation.forget(self.db.db, self.court, self.signing.role, expected=self.signing)
             self.private_offers.clear()
             self.deals.clear()
             self.attached = None
@@ -738,15 +804,15 @@ class Council(Chamber):
                     "Вернитесь в окно войны в CK3. Последнее слово за вами.",
                 )
         elif kind == "SIGNED" and self.seal and str(self.seal[2]) == value[2]:
-            if self.signing and (
-                self.signing.code in delegation.DUTIES or self.signing.code in delegation.WORKS
-            ):
-                delegation.forget(self.db.db, self.court, self.signing.role)
+            assignment = delegation.assignment(self.signing)
+            if assignment:
+                delegation.forget(self.db.db, self.court, self.signing.role, expected=self.signing)
             self.db.record(
                 self.court,
                 self.seal[0],
                 {
                     "sealed": value[1],
+                    **({"assignment": True} if assignment else {}),
                     **(
                         {"agreement": [self.signing.detail(), self.signing.detail(True)]}
                         if self.signing
@@ -762,7 +828,10 @@ class Council(Chamber):
             write_run(self.profile / "run/envoy_reply.txt", 'debug_log = "ENVOY|IDLE"\n')
             self.seal = self.signing = None
             self.confirming = False
-            self.say("The accord was sealed in CK3.", "Договор скреплён печатью в CK3.")
+            if assignment:
+                self.say("CK3 confirmed the order.", "Игра подтвердила поручение.")
+            else:
+                self.say("The accord was sealed in CK3.", "Договор скреплён печатью в CK3.")
         elif kind in ("REFUSED", "STALE"):
             self.seal = None
             self.offer = None

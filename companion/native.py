@@ -328,7 +328,12 @@ def transcript(a, history, width, size):
             )
         if "sealed" in e:
             title = a.tr(*e["agreement"]) if "agreement" in e else a.tr(*MEASURES[e["sealed"]])
-            terms = (a.tr("Sealed", "Скреплено печатью"), title, e.get("district"), e.get("partner"))
+            status = (
+                a.tr("Order confirmed", "Поручение принято")
+                if e.get("assignment")
+                else a.tr("Sealed", "Скреплено печатью")
+            )
+            terms = (status, title, e.get("district"), e.get("partner"))
             turn.extend(note(part, "P") for part in wrap(" · ".join(filter(None, terms))))
         if e.get("_receipts"):
             changes = "  ·  ".join(f"{a.role(r)} {change:+}" for r, change in e["_receipts"].items())
@@ -366,6 +371,7 @@ class Panel:
         self.rev = secrets.token_hex(6)
         self.parts = []
         self.actions = {}
+        self.deal = None
         self.busy = bool(a.task or a.order or a.pending or a.confirming)
         if getattr(a, "advice", None) and a.advice.job:
             self.busy = True
@@ -461,7 +467,12 @@ class Panel:
                 )
             if choice in sittings.POLICIES:
                 return sittings.POLICIES[choice][2 + self.a.ru] + ". " + hint
-        if action == "approve" and (item := self.a.active_deal()):
+        if action == "decline" and delegation.assignment(self.deal):
+            return t(
+                "Remove this proposal from chat and Assignments. The current duty and treasury stay unchanged.",
+                "Убрать предложение из беседы и поручений. Текущее задание и казна не изменятся.",
+            )
+        if action == "approve" and (item := self.deal):
             return item.detail(self.a.ru) + " " + t(*HINTS[action])
         if action and action.startswith("act_"):
             return t(*HINTS["dealings"])
@@ -640,6 +651,51 @@ class Panel:
             }}
         }}""")
 
+    def assignment_card(self, item, width):
+        """Keep one actionable proposal at the latest edge of the conversation."""
+        t = self.tr
+        name = self.c.people[item.role]["name"]
+        title = t("Proposed by ", "Предлагает ") + name + " · " + self.a.role(item.role)
+        if item.deferred:
+            effect = t(
+                "No gold reserved. Starts once the funds and site are available.",
+                "Без резерва. Стройка начнётся, когда хватит золота и место будет свободно.",
+            )
+        elif item.code in WORKS:
+            effect = t(
+                "Pay once if construction starts. Completion takes time.",
+                "Разовая оплата при начале стройки. Завершение займёт время.",
+            )
+        else:
+            effect = t(
+                "Changes this duty once. Progress on the old task may be lost.",
+                "Разовая смена задания. Прогресс прежнего задания может быть потерян.",
+            )
+        detail = item.detail(self.a.ru)
+        text_width = width - 216
+        terms = lines(detail, text_width, 16, resources=True)
+        notes = lines(effect, text_width, 14, resources=True)
+        height = max(96, 37 + 21 * len(terms) + 19 * len(notes))
+        offset = height + 6
+        self.add(f"""widget = {{
+            name = "envoy_assignment_card"
+            position = {{ {self.cx + 18} {self.h - 206 - height} }} size = {{ {width} {height} }}
+            background = {{ using = Background_Area_Light }}
+        """)
+        self.add(face(item.role, item.person, 10, (height - 46) // 2, 46))
+        self.add(label(67, 4, text_width, title, "bold", 16, 23, tip=title, names=self.names))
+        y = 28
+        for line in terms:
+            self.add(label(67, y, text_width, line, "high", 16, 21, tip=detail, resources=True))
+            y += 21
+        for line in notes:
+            self.add(label(67, y, text_width, line, "weak", 14, 19, tip=effect, resources=True))
+            y += 19
+        self.button(width - 139, height // 2 - 36, 128, t("Approve", "Одобрить"), "approve")
+        self.button(width - 139, height // 2 + 2, 128, t("Dismiss", "Снять"), "decline")
+        self.add("}")
+        return offset
+
     def record(self):
         a, t, c = self.a, self.tr, self.c
         public = a.room == "council"
@@ -728,7 +784,12 @@ class Panel:
         a.turn = start
         end = count - start
         entries = transcript(a, history[max(0, end - (11 if a.task else 12)) : end], width - 12, body)
-        height = self.h - 320
+        reserved = 0
+        if delegation.assignment(self.deal) and not (
+            start > len(pending) or a.browsing or a.task or a.attached or a.sidebar == "confidants"
+        ):
+            reserved = self.assignment_card(self.deal, width)
+        height = self.h - 320 - reserved
         if a.task:
             rows = []
             if not a.task[4]:
@@ -749,7 +810,7 @@ class Panel:
             live = bool(a.task and index == len(entries) - 1)
             tag = t("Speaking…", "Идёт беседа") if live else day
             group = self.exchange_cards(
-                items, names or self.names, tag, width, body, height if live else None
+                items, names or self.names, tag, width, body, height if live else None, reserved=reserved
             )
             cards.extend(group)
             if index >= len(entries) - len(pending):
@@ -761,7 +822,9 @@ class Panel:
                     reply = self.exchange_cards(items[last:], names or self.names, day, width, body, None)
                     reply_height = sum(h + 2 for h, _ in reply) - 2
         total = sum(h + 2 for h, _ in cards) - 2
-        more = (count > 12 or start > 0 or total > height) and not a.task
+        # Reading history frees the proposal's space. Keep Latest available
+        # even when the transcript now fits without scrolling.
+        more = (count > 12 or start > 0 or total > height or a.browsing) and not a.task
         viewport = height - (36 if more else 0)
         pinned = total > viewport and not (a.browsing or a.task)
         # Keep the unread marker if pending letters hide the last response.
@@ -817,7 +880,7 @@ class Panel:
                 [card for _, card in cards],
             )
         if more:
-            y = self.h - 235
+            y = self.h - 235 - reserved
             self.button(
                 self.cx + 16,
                 y,
@@ -945,7 +1008,7 @@ class Panel:
             )
         self.add("}")
 
-    def exchange_cards(self, items, names, tag, width, body, live_height):
+    def exchange_cards(self, items, names, tag, width, body, live_height, *, reserved=0):
         """Render speeches as units. Keep the newest words and their speaker in view while streaming."""
         cards = []
         pitch = body + 5
@@ -992,7 +1055,10 @@ class Panel:
                 wrapped = wrapped[-max(1, (live_height - 62) // pitch) :]
             # Avoid splitting a long live reply into a second heading.
             # One complete card must fit the smallest history viewport.
-            block = len(wrapped) if live_height else min(14, max(1, (self.h - 320 - 36 - 36) // pitch))
+            space = self.h - 320 - 36 - 36 - reserved
+            if reserved:
+                space -= 44  # Divider and opinion receipt above the pinned proposal.
+            block = len(wrapped) if live_height else min(14, max(1, space // pitch))
             while wrapped:
                 chunk, wrapped = wrapped[:block], wrapped[block:]
                 h = max(face_size + 20, 36 + pitch * len(chunk))
@@ -2991,7 +3057,8 @@ class Panel:
                 "−50 престижа. Сторонники покинут оппозицию и получат +5 к мнению на год. Нужны согласие просителя и большинство.",
             )
         buttons = [(t(*MANNERS[a.approach]), "manner")]
-        item = a.active_deal()
+        # Assignment terms and actions already live with the conversation.
+        item = None if delegation.assignment(self.deal) else self.deal
         concluded = a.room == "sitting" and "ruling" in c.sitting
         if a.room == "sitting":
             codes = sittings.options(c)
@@ -3275,6 +3342,7 @@ class Panel:
         }} }}""")
 
     def build(self):
+        self.deal = self.a.active_deal()
         opened = "GetVariableSystem.Exists('envoy_panel')"
         # F4 must wait for the correct audience before displaying or focusing
         # the composer. A private draft may still be in the previous layout.
@@ -3697,6 +3765,7 @@ class NativeCouncil(Council):
         self.input = Text()
         self.status = Text()
         self.actions = {}
+        self.shown_deal = None
         self.reports = False
         self.page = self.turn = self.ledger_page = self.mail_page = 0
         self.browsing = False
@@ -3824,22 +3893,14 @@ class NativeCouncil(Council):
                 self.order = ({"authority": True}, time.monotonic())
             elif action.startswith("order_drop_"):
                 role = action[11:]
-                delegation.forget(self.db.db, c, role)
-                for room, item in list(self.deals.items()):
-                    if item.role == role and (item.code in WORKS or item.code in DUTIES):
-                        self.deals.pop(room, None)
-                        self.private_offers.pop(room, None)
-                        if self.offer and self.offer[0] == room:
-                            self.offer = None
+                self.clear_assignment(role)
             elif action.startswith("order_sign_") and not (self.ballot or self.motion or self.tabled):
                 role, _, index = action[11:].partition("_")
                 options = dict(delegation.drafts(self.db.db, c)).get(role, [])
                 if index.isdecimal() and int(index) < len(options):
                     self.reports = False
                     self.choose(role)
-                    self.deals[role] = options[int(index)]
-                    self.offer = role, role
-                    self.decide_deal(True)
+                    self.decide_deal(True, listed=options[int(index)])
             return
         if action == "business":
             self.mail_page = 0
@@ -3849,8 +3910,8 @@ class NativeCouncil(Council):
             role = action[6:]
             self.private_offers.pop(role, None)
             removed = self.deals.pop(role, None)
-            if removed and (removed.code in WORKS or removed.code in DUTIES):
-                delegation.forget(self.db.db, self.court, role)
+            if delegation.assignment(removed):
+                self.clear_assignment(role, expected=removed)
             if self.offer and self.offer[0] == role:
                 self.offer = None
             return
@@ -4124,6 +4185,16 @@ class NativeCouncil(Council):
                 self.mail_link = None
                 self.actions = {}
                 self.dirty = True
+                if action in ("approve", "decline") and self.shown_deal != (
+                    self.key(),
+                    self.room,
+                    self.active_deal(),
+                ):
+                    self.say(
+                        "The proposal changed. Review it again.",
+                        "Предложение изменилось. Проверьте условия.",
+                    )
+                    return
                 if action == "speak" and (message.strip() or self.attached):
                     self.queued_cmd = cmd, self.writer()
                 self.dispatch(action, message)
@@ -4320,6 +4391,7 @@ class NativeCouncil(Council):
                 text = panel.build() if panel else EMPTY
                 write_run(target(self.profile), text)
                 self.actions = panel.actions if panel else {}
+                self.shown_deal = (self.key(), self.room, panel.deal) if panel and panel.deal else None
                 self.dirty = False
                 self.last_status = self.status.text
         except (OSError, KeyError, TypeError, ValueError, AttributeError, RuntimeError, IndexError):

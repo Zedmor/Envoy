@@ -1,6 +1,7 @@
 """Native assemblies, optional delegated duties and project authority."""
 
 import json
+import re
 import sys
 import tempfile
 import tkinter as tk
@@ -78,6 +79,186 @@ class Delegation(unittest.TestCase):
         ):
             self.assertIn(guard, script)
         self.assertNotIn("remove_short_term_gold", script)
+
+    def proposal(self, room="steward", key=None):
+        key = key or self.key
+        self.a.choose(room)
+        self.a.remember_deal(self.c, room, {"offer": key.split(":")[0], "choice": key})
+        self.a.render()
+
+    def click(self, action):
+        self.a.poll()
+        (cmd,) = [k for k, value in self.a.actions.items() if value == action]
+        event = [str(self.a.court.ticket), cmd, ""]
+        self.a.receive("NATIVE", event)
+        return event
+
+    def test_approve_in_private_after_council_and_profile_reopen(self):
+        self.proposal("council")
+        self.assertIn("envoy_assignment_card", Panel(self.a).build())
+        reopened = NativeCouncil(tk.Tcl(), self.profile)
+        self.addCleanup(reopened.close)
+        self.a = a = reopened
+        c = deepcopy(self.c)
+        c.ticket += 1
+        a.receive("COURT", c)
+        a.dispatch("room_steward", "")
+        a.input.insert("1.0", "A separate letter")
+        self.assertIn("When affordable", Panel(a).build())
+        click = self.click("approve")
+        self.assertEqual(a.room, "steward")
+        self.assertFalse(a.reports or a.ballot)
+        self.assertEqual(a.input.text, "A separate letter")
+        self.assertFalse(a.post.active(c))
+        self.assertIn("name = envoy_work_state value = 1", self.inbox.read_text())
+        self.assertNotIn("remove_short_term_gold", self.inbox.read_text())
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+        self.assertFalse(a.db.history(c, "steward"))
+        a.receive("NATIVE", click)
+        a.receive("SIGNED", ["steward", "market_fairs_1", str(c.ticket), "-1.90"])
+        a.receive("NATIVE", click)
+        self.assertIn("Order confirmed", Panel(a).build())
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+        self.assertEqual(len(a.db.history(c, "steward")), 1)
+        self.assertFalse(list(delegation.drafts(a.db.db, c)))
+        self.assertNotIn("envoy_work_state", self.inbox.read_text())
+
+    def test_private_draft_never_follows_a_new_listener(self):
+        a, c = self.a, self.c
+        self.proposal()
+        a.choose("council")
+        self.assertIsNone(a.active_deal())
+        a.choose("marshal")
+        self.assertIsNone(a.active_deal())
+        c.people["visitor"] = dict(c.people["steward"])
+        c.here = {"visitor", "marshal"}
+        a.choose("meeting")
+        self.assertEqual(a.active_deal().title, "b_south")
+        c.invited.add(c.people["marshal"]["id"])
+        self.assertIsNone(a.active_deal())
+        self.proposal("meeting")
+        self.assertIn("envoy_assignment_card", Panel(a).build())
+        c.invited.clear()
+        c.here.add("chaplain")
+        c.invited.add(c.people["chaplain"]["id"])
+        self.assertIsNone(a.active_deal())
+        a.choose("steward")
+        self.click("decline")
+        self.assertFalse(list(delegation.drafts(a.db.db, c)))
+        self.assertFalse(self.inbox.exists())
+        a.remember_deal(c, "steward", {"offer": "steward", "choice": self.key, "standing": True})
+        self.assertIsNone(a.active_deal())
+
+    def test_button_bound_to_displayed_assignment_and_recipient(self):
+        a, c = self.a, self.c
+        c.add("SITE", ["market_fairs_1", "b_north", "North"])
+        self.proposal()
+        a.poll()
+        (cmd,) = [k for k, value in a.actions.items() if value == "approve"]
+        other = "steward:market_fairs_1:b_north"
+        a.remember_deal(c, "steward", {"offer": "steward", "choice": other})
+        a.receive("NATIVE", [str(c.ticket), cmd, ""])
+        self.assertFalse(self.inbox.exists())
+        self.assertIn("North", Panel(a).build())
+        self.click("approve")
+        self.assertIn("title:b_north", self.inbox.read_text())
+        a.remember_deal(c, "steward", {"offer": "steward", "choice": self.key})
+        a.receive("SIGNED", ["steward", "market_fairs_1", str(c.ticket), "0"])
+        self.assertEqual(a.active_deal().title, "b_south")
+        c.people["steward"]["id"] += 1
+        self.assertIsNone(a.active_deal())
+
+    def test_changed_duty_or_funding_requires_fresh_terms(self):
+        a, c = self.a, self.c
+        self.proposal()
+        c.gold = 90
+        c.add("BID", ["steward", "market_fairs_1", "b_south", "South"])
+        self.assertFalse(a.active_deal())
+        a.dispatch("approve", "")
+        self.assertFalse(self.inbox.exists())
+        c.add("BID", ["marshal", "organize_levies"])
+        self.proposal("marshal", "marshal:organize_levies")
+        self.assertIn("Replaces Train commanders", Panel(a).build())
+        c.duties.pop("marshal")
+        self.assertFalse(a.active_deal())
+        self.assertFalse(self.inbox.exists())
+
+    def test_new_council_assignment_replaces_old_letter_and_allows_auto_sync(self):
+        a, c = self.a, self.c
+        self.proposal()
+        self.assertIn("steward", a.private_offers)
+        c.add("SITE", ["market_fairs_1", "b_north", "North"])
+        self.proposal("council", "steward:market_fairs_1:b_north")
+        self.assertNotIn("steward", a.private_offers)
+        self.assertNotIn("steward", a.deals)
+        self.assertIn("envoy_auto_sync", Panel(a).build())
+        fresh = deepcopy(c)
+        fresh.ticket += 1
+        fresh.reason = "sync"
+        a.receive("COURT", fresh)
+        self.assertEqual(a.active_deal().title, "b_north")
+        self.click("approve")
+        self.assertIn(f"var:envoy_ticket = {fresh.ticket}", self.inbox.read_text())
+
+    def test_one_off_duty_in_person_uses_meeting_checks(self):
+        a, c = self.a, self.c
+        c.add("BID", ["marshal", "organize_levies"])
+        c.people["visitor"] = dict(c.people["marshal"])
+        c.here = {"visitor"}
+        self.proposal("meeting", "marshal:organize_levies")
+        self.click("approve")
+        script = self.inbox.read_text()
+        for token in ("envoy_running_meeting", "task_train_commanders", "task_organize_levies"):
+            self.assertIn(token, script)
+        self.assertNotIn("name = envoy_command", script)
+        self.assertEqual(a.room, "meeting")
+        a.receive("REFUSED", ["marshal", "organize_levies"])
+        self.assertFalse(a.db.history(c, "meeting"))
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+
+    def test_card_layout_and_history_guards(self):
+        a, c = self.a, self.c
+        self.proposal()
+        a.db.record(
+            c,
+            "steward",
+            {
+                "voices": [
+                    {"name": "Ada", "role": "steward", "speech": "A long letter. " * 120 + "A market here."}
+                ]
+            },
+        )
+        for a.ru in (False, True):
+            for a.dimensions in ((1220, 710), (1700, 952)):
+                panel = Panel(a)
+                text = panel.build()
+                self.assertIn("market here.", text)
+                self.assertIn("Одобрить" if a.ru else "Approve", text)
+                self.assertIn("Снять" if a.ru else "Dismiss", text)
+                self.assertEqual(list(panel.actions.values()).count("approve"), 1)
+                self.assertIn(
+                    "gold_icon",
+                    text.split('name = "envoy_assignment_card"')[1].split('name = "envoy_messages_tail"')[
+                        0
+                    ],
+                )
+                x, y, w, h = map(
+                    int,
+                    re.search(
+                        r'name = "envoy_assignment_card"\s+position = \{ (\d+) (\d+) \} size = \{ (\d+) (\d+) \}',
+                        text,
+                    ).groups(),
+                )
+                self.assertLessEqual(x + w, panel.cx + panel.cw)
+                self.assertLessEqual(y + h, panel.h - 206)
+                tail = re.search(r'name = "envoy_messages_tail"[^}]+\} size = \{ \d+ (\d+) \}', text)
+                self.assertLessEqual(114 + int(tail[1]) + 36, y)
+        a.dispatch("scrollback", "")
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+        a.dispatch("latest", "")
+        self.assertIn("envoy_assignment_card", Panel(a).build())
+        a.tabled = "oath"
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
 
     def test_tool_proposes_without_spending_then_single_approval(self):
         a, c = self.a, self.c

@@ -352,9 +352,13 @@ These invitations work with optional stories off. They are Envoy’s response to
 
 ## Assignments
 
-Open **F4 → Envoy → Assignments** / **Поручения**. You decide by default. The list shows current CK3 duties, drafts awaiting approval and work already commissioned. Current duty can be unknown when CK3 uses a task outside Envoy’s supported set.
+**Approve in chat.** Ask a councillor for a specific job in a private letter, meeting or the Small Council. For example, ask your steward, “Build a village market here when we can afford it.” After the reply arrives, look just above the message box. The proposal names the councillor and shows the holding, price and start conditions, or the duty being replaced.
 
-**Give one order.** Ask the steward in a meeting, a private letter or the Small Council, “Build a village market here when we can afford it.” Check the exact holding, building and cost on the proposal. Choose **Approve** to authorise that job once, or **Dismiss** to keep control. A spoken promise without a proposal card gives no permission to spend. Delivery of a letter may change which terms remain available.
+Choose **Approve** / **Одобрить** for that one job. CK3 checks the terms again. Look for **Order confirmed** / **Поручение принято** in the conversation. Approval needs no vote or return letter. **Dismiss** / **Снять** removes the draft. Typing “yes” sends a normal message and grants no authority.
+
+**Return to a proposal.** Choose **Latest** if you are reading older messages. You can reopen a pending proposal with the same councillor privately or with the original group. A changed duty, site, funding requirement or officeholder can invalidate it. Ask for updated terms if needed.
+
+**Track the work.** Open **F4 → Envoy → Assignments** / **Поручения**. You decide by default. The list shows current CK3 duties, drafts awaiting approval and work already commissioned. Current duty can be unknown when CK3 uses a task outside Envoy’s supported set.
 
 **Wait for funds.** One construction order can be active at a time. The steward can plan a supported 30-gold building in an existing district with space. New districts require funding up front. Waiting reserves no gold. **Cancel order** is available until work starts. Once you have the money, CK3 checks the named steward, owner, site, slot and construction rules again. A change of steward before starting ends the order. A failed check can require a new decision. After the start, CK3 owns the construction queue. Envoy reports the start, interruption or completion and keeps the latest project in Assignments.
 

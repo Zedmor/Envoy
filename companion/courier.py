@@ -728,7 +728,7 @@ class Post:
             self.sql.execute("UPDATE couriers SET phase='delivered',unread=1 WHERE seq=?", (seq,))
             a.db.record(posted, role, record, courier=seq)
             if role in c.people and c.people[role]["id"] == cid:
-                a.remember_deal(posted, role, answer)
+                a.remember_deal(posted, role, answer, standing=payload.get("standing"))
             a.say("Reply from " + name, "Ответ · " + name)
         else:
             with self.sql:

@@ -6,7 +6,7 @@ Open **F4 → Envoy** for a group discussion or right-click a portrait for a mee
 
 [Watch Before Dawn · 72 seconds](https://www.youtube.com/watch?v=LT9lss6ovSg) · [Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Set up Codex or Claude](docs/INSTALL.md#from-steam-workshop) · [Player guide](docs/PLAY.md) · [Changelog](CHANGELOG.md)
 
-**Free single-player playtest 0.20.2** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**Free single-player playtest 0.20.3** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 **AI chat requires your own Codex or Claude account.** Subscribe, open **Install Envoy.py** from the Steam download with Windows Python 3.11+, then start **Envoy Launcher** from your desktop. [Find the installer and choose your provider](docs/INSTALL.md#from-steam-workshop). The ordinary Playset alone gives some AI rulers new defensive priorities.
 
@@ -59,7 +59,7 @@ Install Envoy for Crusader Kings III on this PC following https://raw.githubuser
 
 **Let them come to you.** Your chancellor can ask for a private audience about a county slipping out of your control. Someone who challenged your vote can write afterwards with a compromise. Check the [Inbox](docs/PLAY.md#when-someone-approaches-you), hear them out or decline. [See the chaplain’s letter after a tied vote](docs/PLAYTEST.md#an-unexpected-letter-in-0160).
 
-**Delegate on your terms.** Open [Assignments](docs/PLAY.md#assignments) to approve a single project, see what the steward is waiting for or give your marshal responsibility for routine duties. Take back control when you choose.
+**Approve work in the conversation.** Ask your steward what to build. Check the holding, price and start conditions on their proposal, then choose **Approve** or **Dismiss** right above the message box. Open [Assignments](docs/PLAY.md#assignments) to track the work or delegate routine military duties to your marshal.
 
 **Give the council a problem.** “I need 150 gold for a duchy, but the villages are restless. Can we afford to wait?” With Codex, the steward can check how long saving would take and the marshal can tell you whether he could restore order. Ask what they would have to give up. A proposal can stay open while you hear objections.
 

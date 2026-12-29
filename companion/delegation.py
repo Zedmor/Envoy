@@ -77,16 +77,36 @@ def initialise(db, profile):
         return
 
 
-def save(db, c, item, key):
-    if item.code in DUTIES or item.code in WORKS:
+def assignment(item):
+    return item is not None and (item.code in DUTIES or item.code in WORKS)
+
+
+def audience(c, room):
+    return sorted(c.people[r]["id"] for r in c.members(room))
+
+
+def save(db, c, item, key, room=None):
+    if assignment(item):
+        # Keep the original audience and terms through refresh, save and restart.
+        # Older rows are bare lists of keys with no evidence of a group audience.
+        proposal = {
+            "choices": [key],
+            "room": room,
+            "heard": audience(c, room) if room else [],
+            "previous": item.previous,
+            "deferred": item.deferred,
+            "cost": price(item.code) if item.code in WORKS else 0,
+        }
         with db:
             db.execute(
                 "INSERT OR REPLACE INTO assignments VALUES(?,?,?,?,?)",
-                (c.campaign, c.player_id, item.person, item.role, json.dumps([key])),
+                (c.campaign, c.player_id, item.person, item.role, json.dumps(proposal)),
             )
 
 
-def forget(db, c, role):
+def forget(db, c, role, *, expected=None):
+    if expected is not None and expected not in dict(drafts(db, c)).get(role, ()):
+        return
     with db:
         db.execute(
             "DELETE FROM assignments WHERE campaign=? AND ruler=? AND role=?",
@@ -94,15 +114,50 @@ def forget(db, c, role):
         )
 
 
-def drafts(db, c):
+def saved_orders(db, c):
     for person, role, saved in db.execute(
-        "SELECT person,role,proposal FROM assignments WHERE campaign=? AND ruler=? ORDER BY role",
+        "SELECT person,role,proposal FROM assignments WHERE campaign=? AND ruler=? ORDER BY rowid DESC",
         (c.campaign, c.player_id),
     ):
         if role not in COUNCIL or c.people.get(role, {}).get("id") != person:
             continue
-        eligible = proposals(c, role, role)
-        yield role, [eligible[k] for k in json.loads(saved) if k in eligible]
+        data = json.loads(saved)
+        yield role, {"choices": data} if isinstance(data, list) else data
+
+
+def matching(data, role, eligible):
+    for key in data["choices"]:
+        item = eligible.get(key)
+        if not assignment(item) or item.role != role:
+            continue
+        if "previous" in data and (
+            item.previous != data["previous"]
+            or item.deferred != data["deferred"]
+            or (price(item.code) if item.code in WORKS else 0) != data["cost"]
+        ):
+            continue
+        yield item
+
+
+def drafts(db, c):
+    for role, data in sorted(saved_orders(db, c)):
+        yield role, list(matching(data, role, proposals(c, role, role)))
+
+
+def chat_draft(db, c, room, eligible):
+    """Only the officer in private or the original group can revisit a draft."""
+    if not eligible or room in ("great", "sitting") or (room == "meeting" and c.plot):
+        return None
+    listeners = audience(c, room)
+    for role, data in saved_orders(db, c):
+        if len(data["choices"]) != 1:
+            continue  # Multiple imported alternatives need the full Assignments list.
+        private = room == role or (room == "meeting" and listeners == [c.people[role]["id"]])
+        if not private and (room != data.get("room") or data.get("heard") != listeners):
+            continue
+        if item := next(matching(data, role, eligible), None):
+            return item
+    return None
 
 
 def authority(c, action):

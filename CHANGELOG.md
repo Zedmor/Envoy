@@ -2,6 +2,11 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
+## 0.20.3 · 2026-12-29
+
+- [Approve or dismiss a single assignment in chat](docs/PLAY.md#assignments) after a councillor replies. See the cost and site or the duty being replaced before you decide. The conversation shows a receipt when CK3 confirms the order.
+- Reopen eligible proposals with the same officer privately or with the original group. A new listener cannot inherit a private proposal. Standing delegation remains a separate choice in Assignments.
+
 ## 0.20.2 · 2026-12-29
 
 - Learn Envoy with [an optional CK3 advice lesson](docs/PLAY.md#learn-inside-ck3) in English and Russian. Follow the highlights or read at your own pace without sending a message, spending gold or making a decision.

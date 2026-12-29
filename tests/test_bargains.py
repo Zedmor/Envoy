@@ -428,6 +428,43 @@ class DirectChat(unittest.TestCase):
         self.assertFalse(a.seal)
         self.assertFalse(any(r.get("sealed") for r in a.db.history(c, "meeting")))
 
+    def test_letter_card_survives_reopening_and_approves_without_another_courier(self):
+        a, c = self.a, self.c
+        c.routes["steward"] = 3
+        a.choose("steward")
+        a.dispatch("speak", "Can you build the market?")
+        seq = a.post.active(c)[0][0]
+
+        def ack(phase):
+            a.receive("MAIL", ["1234", "101", str(seq), phase, "1000", "9 Mar"])
+
+        ack("out")
+        ack("reading")
+        self.model.return_value = reply("steward:market_fairs_1:b_south", "steward")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=5)
+        a.post.poll()
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+        a.choose("council")
+        ack("delivered")
+        self.assertNotIn("envoy_assignment_card", Panel(a).build())
+        changed = copy.deepcopy(c)
+        changed.ticket += 1
+        changed.reason = "private"
+        changed.people["guest"] = dict(c.people["steward"])
+        a.receive("COURT", changed)
+        self.assertEqual(a.room, "steward")
+        gui = Panel(a).build()
+        self.assertIn("envoy_assignment_card", gui)
+        self.assertIn("Village market", gui)
+        self.assertIn("South", gui)
+        self.assertIn("Pay once", gui)
+        self.assertFalse(a.post.active(changed))
+        a.dispatch("approve", "")
+        self.assertIn("start_building_construction_for_holder = market_fairs_1", self.inbox.read_text())
+        self.assertFalse(a.post.active(changed))
+        self.model.assert_called_once()
+
     def test_delayed_terms_require_the_same_person_and_duty(self):
         a, c = self.a, self.c
         key = "steward:develop_county:c_north"

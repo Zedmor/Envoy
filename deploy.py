@@ -44,7 +44,7 @@ def game_options(profile, lab):
     return options
 
 
-VERSION = "0.20.2"
+VERSION = "0.20.3"
 SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
 MAIL_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_mail')"
 VISIT_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_invitation')"
