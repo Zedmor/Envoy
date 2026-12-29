@@ -121,7 +121,11 @@ envoy_deliver_contact = {
         if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
         if = {
             limit = { has_variable = envoy_contact_local }
-            send_interface_toast = { type = event_toast_effect_neutral title = envoy_visitor_waits right_icon = var:envoy_caller }
+            var:envoy_caller = { save_scope_as = envoy_inviter }
+            send_interface_toast = {
+                type = envoy_invitation_banner title = envoy_visitor_waits
+                desc = envoy_meet_inviter_desc left_icon = scope:envoy_inviter
+            }
         }
     }
 }

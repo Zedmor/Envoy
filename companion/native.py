@@ -2943,8 +2943,26 @@ class Panel:
             if sponsor not in COUNCIL:
                 message = c.people[sponsor]["name"] + "   ·   " + message
         elif term == "war":
+            own = c.war_balance.get("attacker", {}).get("total")
+            enemy = c.war_balance.get("defender", {}).get("total")
+            comparison = (
+                t(f"Estimated · {own} vs {enemy}", f"Оценка · {own} против {enemy}")
+                if own is not None and enemy is not None
+                else ""
+            )
             message = " · ".join(
-                filter(None, (c.enemy["name"], f"{c.enemy['troops']} " + t("troops", "воинов"), c.cause))
+                filter(
+                    None,
+                    (
+                        c.enemy["name"],
+                        t(
+                            f"Own armies · {c.strength} vs {c.enemy['troops']}",
+                            f"Свои войска · {c.strength} против {c.enemy['troops']}",
+                        ),
+                        comparison,
+                        c.cause,
+                    ),
+                )
             )
             if "oath" in c.states:
                 message = t("Break oath −20", "Нарушение клятвы −20") + "    ·    " + message
@@ -4248,6 +4266,18 @@ class NativeCouncil(Council):
         self.partial = []
         self.preview = super().inference(c, room)
         if (
+            self.engine == "codex"
+            and c.reason == "war"
+            and c.enemy
+            and (
+                self.motion == "war"
+                or (self.sounding and self.tabled == "war")
+                or self.soliciting
+                and (self.ballot or {}).get("sponsor") == "war"
+            )
+        ):
+            self.preview.tools = Enquiries(self.profile, c, room, self.preview, self.db, war_only=True)
+        elif (
             self.engine == "codex"
             and c.routes
             and room != "sitting"

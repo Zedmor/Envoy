@@ -74,6 +74,11 @@ class Court:
     sibling_id: int = 0
     cause: str = ""
     enemy: dict = field(default_factory=dict)
+    war_balance: dict = field(default_factory=dict)
+    war_allies: dict = field(default_factory=dict)
+    own_army: dict = field(default_factory=dict)
+    prestige: float | None = None
+    war_price: dict | None = None
     states: set = field(default_factory=set)
     counties: list = field(default_factory=list)
     people: dict = field(default_factory=dict)
@@ -354,6 +359,83 @@ class Court:
             self.cause = re.sub(r"#[^ ]* ?|@[^!]+!|\[[^]]*\]", "", text).strip()[:180]
         elif kind == "ENEMY":
             self.enemy = {"id": token(values[0]), "name": values[1], "troops": int(number(values[2]))}
+        elif kind == "WAR_PRICE" and self.reason == "war" and len(values) == 5:
+            if all(re.fullmatch(r"[0-9]{1,9}", v) for v in values):
+                currencies = ("gold", "prestige", "piety", "renown", "influence")
+                self.war_price = {key: int(v) for key, v in zip(currencies, values, strict=True) if int(v)}
+        elif kind == "PRESTIGE" and len(values) == 1:
+            try:
+                value = number(values[0])
+            except ValueError:
+                return
+            if abs(value) < 10**9:
+                self.prestige = value
+        elif kind == "OWN_ARMY" and len(values) == 6:
+            counts = [re.sub(r"[\s\u200b]", "", v) for v in values]
+            if all(re.fullmatch(r"[0-9]{1,9}", v) for v in counts):
+                total, levies, limit, unraised, professionals, knights = map(int, counts)
+                if (
+                    levies <= limit
+                    and max(levies, unraised, professionals) <= total
+                    and (total or not self.strength)
+                ):
+                    self.own_army = {
+                        "soldiers": total,
+                        "levies": levies,
+                        "levy_capacity": limit,
+                        "unraised_soldiers": unraised,
+                        "men_at_arms": professionals,
+                        "knights": knights,
+                    }
+        elif kind == "MUSTER" and self.reason == "war" and len(values) == 6:
+            # These are the two armies displayed in the declaration window, including allies.
+            side, *counts = values
+            if side in ("attacker", "defender") and all(re.fullmatch(r"[0-9]{1,9}", v) for v in counts):
+                total, levies, unraised, quality, allies = map(int, counts)
+                if max(levies, unraised) <= total:
+                    self.war_balance[side] = {
+                        "total": total,
+                        "levies": levies,
+                        "unraised_soldiers": unraised,
+                        "quality_level": quality,
+                        "allies": allies,
+                    }
+        elif kind == "WAR_ROLL" and values in (["attacker"], ["defender"]):
+            self.war_allies[values[0]] = {}
+        elif kind == "WAR_ALLY" and len(values) == 5:
+            side, cid, name, troops, regard = values
+            if side in self.war_allies and name and re.fullmatch(r"[0-9]{1,14}", cid):
+                try:
+                    strength = int(number(troops))
+                except (ValueError, OverflowError):
+                    return
+                if 0 <= strength < 10**9:
+                    self.war_allies[side][cid] = {
+                        "name": name,
+                        "troops": strength,
+                        "checks": [],
+                        "opinion": int(regard) if re.fullmatch(r"-?[0-9]{1,3}", regard) else None,
+                    }
+        elif kind == "CALL_CHECK" and len(values) == 3:
+            side, cid, check = values
+            ally = self.war_allies.get(side, {}).get(cid)
+            if (
+                ally
+                and check
+                in {
+                    "blocked",
+                    "busy",
+                    "hostile",
+                    "shared_ally",
+                    "spouse_of_opponent",
+                    "friend_of_opponent",
+                    "heir_is_opponent",
+                    "liege_or_vassal",
+                    "conqueror",
+                }
+                and check not in ally["checks"]
+            ):
+                ally["checks"].append(check)
         elif kind == "SUCCESSOR":
             self.successor, self.heir_age = token(values[0]), int(number(values[1]))
         elif kind == "SIBLING":

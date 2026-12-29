@@ -2,6 +2,13 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
+## Unreleased
+
+- Open a requested private meeting directly from the visitor’s banner. Right-click to keep the request for later. Envoy checks that the same guest is still present and available.
+- See personal forces alongside the estimates from CK3’s declaration screen. The [Great Council](docs/PLAY.md#reading-the-war-councils-figures) weighs both sides’ allies, military quality, levy strength, declaration costs and the risk of delayed support.
+- Ask any seated councillor to check the muster or alliances. Codex can look up both reports during a war vote and private appeals. Allies who might answer remain separate from commitments.
+- Councillors can support a claim while disputing a rushed attack. They consider the price of waiting and revise their advice as evidence changes. Pledged votes still bind.
+
 ## 0.20.0 · 2026-12-29
 
 Tested with Windows Steam CK3 1.21.2. Update between sessions. Back up your separate Envoy saves before changing versions.

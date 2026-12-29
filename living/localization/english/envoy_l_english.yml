@@ -120,6 +120,8 @@ l_english:
  envoy_seconded: "Stood with me in council"
  envoy_dissented: "Spoke against my advice"
  envoy_visitor_waits: "A request to speak in private"
+ envoy_meet_inviter_desc: "Click to meet [envoy_inviter.GetNameNoTooltip] in private."
+ envoy_meet_inviter_tip: "Open the meeting and hear your guest. You agree to no terms. Right-click to dismiss the banner and keep the request in your Inbox."
  envoy_letter_waits: "Letter from [envoy_mail_writer.GetFirstNameNoTooltip]"
  envoy_waiting_visit: "Private audience"
  envoy_letter_inbox: "Read letter №[TopScope.GetValue('envoy_dispatch_ref')|0]"

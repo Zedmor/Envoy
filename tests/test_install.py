@@ -245,8 +245,54 @@ class InstallTests(unittest.TestCase):
         self.assertIn("display = feed", types)
         self.assertIn("display = toast", types)
         self.assertNotIn("message_filter_type =", types)
-        self.assertEqual(types.count("combine_into_one = no"), 2)
+        self.assertEqual(types.count("combine_into_one = no"), 3)
         self.assertEqual(types.count("flag = envoy_mail"), 2)
+
+    def test_banner_accepts_only_the_current_local_invitation(self):
+        hud = (self.game / "gui/hud_notification_templates.gui").read_text()
+        linked = deploy.notifications_window(hud)
+        visit = deploy.invitation_hit_area()
+        self.assertEqual(linked.count(visit), 1)
+        self.assertEqual(linked.count(deploy.VISIT_FLAG), 2)
+        self.assertIn("PlayerMessageItem.GetLeftCharacter.MakeScope", visit)
+        self.assertIn("PlayerMessageItem.GetDate.GetDateAsTotalDays", visit)
+        self.assertIn("'(int32)30'", visit)
+        self.assertIn("Not(GameHasMultiplePlayers)", visit)
+        self.assertIn("GetScriptedGui('envoy_meet_inviter').IsValid", visit)
+        self.assertLess(visit.index("envoy_meet_inviter').Execute"), visit.index("DismissMessage"))
+        self.assertIn('onrightclick = "[ToastMessageHandler.DismissMessage]"', visit)
+        self.assertNotIn("envoy_follow_mail", visit)
+        self.assertNotIn("envoy_pass_contact", visit)
+        common = ROOT / "living/common"
+        types = (common / "messages/envoy_mail.txt").read_text().split("envoy_invitation_banner = {")[1]
+        self.assertIn("flag = envoy_invitation", types)
+        script = (common / "scripted_effects/envoy_incoming.txt").read_text()
+        self.assertIn("type = envoy_invitation_banner", script)
+        self.assertIn("left_icon = scope:envoy_inviter", script)
+        gui = (common / "scripted_guis/envoy.txt").read_text()
+        check = gui.split("envoy_meet_inviter = {")[1].split("envoy_pass_contact = {")[0]
+        self.assertIn("envoy_contact_ready = yes", check)
+        self.assertEqual(check.count("var:envoy_caller ?= scope:envoy_inviter"), 2)
+        self.assertEqual(check.count("has_variable = envoy_contact_local"), 2)
+        self.assertEqual(check.count("envoy_answer_contact = yes"), 1)
+
+    def test_strength_comparison_is_captured_before_asking_for_a_vote(self):
+        base = (self.game / "gui/interaction_declare_war.gui").read_text()
+        text = deploy.war_window(base)
+        before, after = text.split("GetScriptedGui('envoy_war_council').Execute")
+        self.assertEqual(after.count("DeclareWarInteractionWindow.Send"), 1)
+        for field in ("ViewerAlliesCount", "TargetAlliesCount"):
+            self.assertIn("DeclareWarInteractionWindow.GetMilitaryStrengthInfo.Get" + field, before)
+        for currency in ("gold", "prestige", "piety", "renown", "influence"):
+            self.assertIn(f"DeclareWarInteractionWindow.GetSpecificCost('{currency}')", before)
+        for who in ("Attacker", "Defender"):
+            for field in (
+                "GetCurrentNumberOfLevies",
+                "GetCurrentNumberOfSoldiers",
+                "GetUnraisedNumberOfSoldiers",
+                "CalcQualityLevel",
+            ):
+                self.assertIn(f"Get{who}Character.GetComposition.{field}", before)
 
     def test_council_buttons_belong_to_their_own_tabs(self):
         text = (self.game / "gui/window_council.gui").read_text()

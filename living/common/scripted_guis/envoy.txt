@@ -257,6 +257,23 @@ envoy_receive_contact = {
     is_valid = { envoy_contact_ready = yes }
     effect = { envoy_answer_contact = yes }
 }
+envoy_meet_inviter = {
+    scope = character
+    saved_scopes = { envoy_inviter }
+    is_valid = {
+        has_variable = envoy_contact_local
+        var:envoy_caller ?= scope:envoy_inviter
+        envoy_contact_ready = yes
+    }
+    effect = {
+        # Recheck the banner's sender at execution. The normal answer effect
+        # checks presence, availability and consent, then consumes the request.
+        if = {
+            limit = { has_variable = envoy_contact_local var:envoy_caller ?= scope:envoy_inviter }
+            envoy_answer_contact = yes
+        }
+    }
+}
 envoy_pass_contact = {
     scope = character
     is_valid = { envoy_contact_ready = yes }

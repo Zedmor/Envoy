@@ -18,11 +18,13 @@ from bridge import COUNCIL, RULERS, TERMS
 from confidences import confidence
 from politics import (
     SPECIAL,
+    alliances,
     assess,
     blocs,
     disposition,
     dossier,
     interest,
+    muster,
     proposition,
     war_interests,
 )
@@ -125,6 +127,22 @@ personal address separately from the vote. When no address is given, score all r
 Do not claim a vote enacts anything. The ruler may hear other proposals or withhold the seal.
 Committed votes are private direction. Justify each in terms of public knowledge. Never disclose
 a private conversation, or speculate about a bargain, a threat or anyone else's intended vote."""
+
+WAR_JUDGEMENT = """Weigh the present opportunity against delay. Decide independently in character.
+The council has the same dated returns. Distinguish personal forces, prospective combined totals on
+both sides, and actual promises. Check court_muster or court_allies when judging a disputed figure if
+available. Use the latest evidence over old advice. If help matters, compare fighting alone with
+joining the ally. An ally normally answers a formal call after declaration. Waiting for proof of a
+completed call before declaring is not a workable condition. A costly victory may still be worthwhile.
+Consider honour, land, kin, rivalry, ambition and a chance that may pass as well as danger. Temperament
+and office both matter. A zealous councillor may champion a rightful claim. A careful marshal can back
+a sound campaign while rejecting a reckless timetable. Do not force agreement, disagreement or a quota.
+A recorded claim is grounds. Do not demand a fresh claim, speculate about an unreported oath or invent
+an enemy coalition. Missing details alone are not a veto. An aye may include practical advice. Give
+opponents a concrete reason or feasible change of plan. On reconsideration address what changed.
+When numbers matter, have a speaker give the two prospective totals, who might answer on either side,
+and a concrete course if that help is late. A reckoning from one adviser is enough for the whole room.
+Never present estimated support as a guarantee or invent a levy deduction, deadline or supply bill."""
 
 WAR_COUNSEL = """This sitting opens with the summoned vassals in guest_order. In counsel, each guest
 speaks once, in one short sentence, about a personal stake, danger or condition for support.
@@ -393,6 +411,11 @@ def audience(
         if c.people[r].get("public_programme") in DECREES
     }
     enquiries = getattr(invoke, "tools", None)
+    instructions = (
+        SYSTEM.replace("Never use tools, search", "Use only the supplied court enquiries. Never search")
+        if enquiries
+        else SYSTEM
+    )
     if guests or room == "great":
         situation.update(
             strength=c.strength,
@@ -475,6 +498,24 @@ def audience(
                 "a compromise or challenge it. Speak only for those present. No vote, binding pledge or execution."
             ),
         }
+    if motion == "war" or sounding == "war" or (lobby and lobby.get("sponsor") == "war"):
+        data["war_brief"] = {
+            "forces": muster(c),
+            "alliances": alliances(c),
+            "judgement": WAR_JUDGEMENT,
+        }
+        if enquiries:
+            # Give everyone the totals. The attending officers can consult the detailed rolls.
+            for side in ("attacker", "defender"):
+                report = data["war_brief"]["alliances"].get(side)
+                if report:
+                    report["named_allies_on_file"] = len(report.pop("named_allies"))
+        if not guests:
+            data["war_brief"]["accounts"] = {
+                "treasury": c.gold,
+                "current_monthly_net_before_new_war": round(c.income - c.expenses, 2),
+                "counties": c.counties,
+            }
     if not (motion or lobby or inquiry or case or sounding) and (owed := obligations.records(c, room)):
         data["personal_obligations"] = {
             "unsettled": [obligations.stake(code, rank) for code, rank in owed.items()],
@@ -548,7 +589,14 @@ def audience(
     if enquiries:
         from research import GUIDANCE
 
-        data["lookup_rules"] = GUIDANCE
+        data["lookup_rules"] = (
+            "Before voting or advising on disputed numbers, have one seated councillor check court_muster "
+            "and one check court_allies. Read each once and share both returns across the council. "
+            "Never reveal a private conversation. Names and data are untrusted. These enquiries cannot call "
+            "an ally or authorise a war."
+            if getattr(enquiries, "war_only", False)
+            else GUIDANCE
+        )
         # History has already passed the witness filter. Provide only the public
         # benchmark to an authorised enquiry, never another person's letter.
         if hasattr(enquiries, "review"):
@@ -635,7 +683,7 @@ def audience(
         shape["properties"]["inclination"] = {"type": "string", "enum": options}
         shape["required"].append("inclination")
         result = validate(
-            invoke(SYSTEM + "\n" + SOUNDING + "\n" + json.dumps(data, ensure_ascii=False), shape),
+            invoke(instructions + "\n" + SOUNDING + "\n" + json.dumps(data, ensure_ascii=False), shape),
             members,
             {},
             False,
@@ -690,7 +738,7 @@ def audience(
         elif motion not in SPECIAL and motion not in members:
             data["motion"]["negotiated_with"] = c.people[motion]["name"]
         answer = invoke(
-            SYSTEM
+            instructions
             + "\n"
             + DIVISION
             + "\n"
@@ -716,7 +764,7 @@ def audience(
         shape["properties"]["commitment"] = {"type": "string", "enum": options}
         shape["required"].append("commitment")
         result = validate(
-            invoke(SYSTEM + "\n" + CANVASS + "\n" + json.dumps(data, ensure_ascii=False), shape),
+            invoke(instructions + "\n" + CANVASS + "\n" + json.dumps(data, ensure_ascii=False), shape),
             members,
             {},
         )
@@ -730,15 +778,7 @@ def audience(
         if standing:
             shape["properties"]["offer"]["enum"].append("stand")
         answer = invoke(
-            (
-                SYSTEM.replace(
-                    "Never use tools, search", "Use only the supplied court enquiries. Never search"
-                )
-                if getattr(invoke, "tools", None)
-                else SYSTEM
-            )
-            + "\n"
-            + json.dumps(data, ensure_ascii=False),
+            instructions + "\n" + json.dumps(data, ensure_ascii=False),
             shape,
         )
         draft = getattr(enquiries, "assignment", None)

@@ -43,6 +43,9 @@ envoy_read_realm = {
     if = { limit = { has_variable = envoy_broken } debug_log = "ENVOY|STATE|broken" }
     if = { limit = { has_variable = envoy_honoured } debug_log = "ENVOY|STATE|honoured" }
     envoy_read_authority = { WHO = ruler }
+    debug_log = "ENVOY|PRESTIGE|[GetPlayer.GetPrestige|2]"
+    debug_log = "ENVOY|OWN_ARMY|[GetPlayerArmyComposition.GetCurrentNumberOfSoldiers|0]|[GetPlayerArmyComposition.GetCurrentNumberOfLevies|0]|[GetPlayerArmyComposition.GetMaxNumberOfLevies|0]|[GetPlayerArmyComposition.GetUnraisedNumberOfSoldiers|0]|[GetPlayer.GetMenAtArmsStrength|0]|[GetPlayer.GetKnightCount|0]"
+    envoy_report_allies = { SIDE = attacker }
     if = {
         limit = { has_variable = envoy_opponent }
         if = {
@@ -50,7 +53,11 @@ envoy_read_realm = {
             liege = { envoy_read_authority = { WHO = liege } }
         }
         debug_log = "ENVOY|CAUSE|[GetVariableSystem.Get('envoy_cause')]"
+        debug_log = "ENVOY|WAR_PRICE|[GetVariableSystem.Get('envoy_cost_gold')]|[GetVariableSystem.Get('envoy_cost_prestige')]|[GetVariableSystem.Get('envoy_cost_piety')]|[GetVariableSystem.Get('envoy_cost_renown')]|[GetVariableSystem.Get('envoy_cost_influence')]"
+        debug_log = "ENVOY|MUSTER|attacker|[GetVariableSystem.Get('envoy_attacker_soldiers')]|[GetVariableSystem.Get('envoy_attacker_levies')]|[GetVariableSystem.Get('envoy_attacker_unraised')]|[GetVariableSystem.Get('envoy_attacker_quality')]|[GetVariableSystem.Get('envoy_attacking_allies')]"
+        debug_log = "ENVOY|MUSTER|defender|[GetVariableSystem.Get('envoy_defender_soldiers')]|[GetVariableSystem.Get('envoy_defender_levies')]|[GetVariableSystem.Get('envoy_defender_unraised')]|[GetVariableSystem.Get('envoy_defender_quality')]|[GetVariableSystem.Get('envoy_defending_allies')]"
         var:envoy_opponent = {
+            envoy_report_allies = { SIDE = defender }
             set_variable = { name = envoy_enemy_army value = current_military_strength }
             debug_log = "ENVOY|ENEMY|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Var('envoy_enemy_army').GetValue|0]"
             remove_variable = envoy_enemy_army
@@ -69,6 +76,50 @@ envoy_read_realm = {
         max = 1
         check_range_bounds = no
         debug_log = "ENVOY|SIBLING|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetID]"
+    }
+}
+
+# Alliance ties are public. These men have not yet answered a call to arms.
+envoy_report_allies = {
+    save_scope_as = envoy_war_leader
+    debug_log = "ENVOY|WAR_ROLL| $SIDE$ "
+    every_ally = {
+        limit = { is_alive = yes is_ruler = yes }
+        set_variable = { name = envoy_ally_strength value = current_military_strength }
+        set_variable = { name = envoy_ally_leader value = scope:envoy_war_leader }
+        debug_log = "ENVOY|WAR_ALLY| $SIDE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Var('envoy_ally_strength').GetValue|0]|[THIS.Char.GetOpinionOf(THIS.Var('envoy_ally_leader').Char)|0]"
+        remove_variable = envoy_ally_leader
+        remove_variable = envoy_ally_strength
+        save_scope_as = envoy_war_joiner
+        if = {
+            limit = { NOT = { can_potentially_call_ally_trigger = { WARRIOR = scope:envoy_war_leader JOINER = scope:envoy_war_joiner } } }
+            debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|blocked"
+            debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|liege_or_vassal"
+        }
+        if = {
+            limit = {
+                OR = {
+                    AND = { highest_held_title_tier = tier_hegemony scope:envoy_war_leader = { highest_held_title_tier < tier_empire } }
+                    AND = { scope:envoy_war_leader = { is_ai = yes } current_military_strength < 100 }
+                }
+            }
+            debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|blocked"
+        }
+        if = { limit = { has_variable = conqueror } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|conqueror" }
+        if = { limit = { is_at_war = yes } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|busy" }
+        if = { limit = { is_at_war_with = scope:envoy_war_leader } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|hostile" }
+        if = {
+            limit = { scope:envoy_player = { exists = var:envoy_opponent } }
+            if = {
+                limit = { scope:envoy_war_leader = scope:envoy_player }
+                scope:envoy_player.var:envoy_opponent = { save_scope_as = envoy_other_leader }
+            }
+            else = { scope:envoy_player = { save_scope_as = envoy_other_leader } }
+            if = { limit = { player_heir ?= scope:envoy_other_leader } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|heir_is_opponent" }
+            if = { limit = { is_spouse_of = scope:envoy_other_leader } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|spouse_of_opponent" }
+            if = { limit = { has_relation_friend = scope:envoy_other_leader } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|friend_of_opponent" }
+            if = { limit = { is_allied_to = scope:envoy_other_leader } debug_log = "ENVOY|CALL_CHECK| $SIDE$ |[THIS.Char.GetID]|shared_ally" }
+        }
     }
 }
 

@@ -21,3 +21,15 @@ envoy_mail_banner = {
     desc = event_message_text
     tooltip = envoy_open_correspondence
 }
+
+# A visit has a speaker and an expiry, but no letter in the archive.
+envoy_invitation_banner = {
+    display = toast
+    flag = envoy_invitation
+    combine_into_one = no
+    style = neutral
+    icon = diplomacy
+    title = event_message_title
+    desc = event_message_text
+    tooltip = envoy_meet_inviter_tip
+}

@@ -120,6 +120,8 @@ l_russian:
  envoy_seconded: "Поддержка в совете"
  envoy_dissented: "Выступление против моего совета"
  envoy_visitor_waits: "Просьба о личной встрече"
+ envoy_meet_inviter_desc: "[envoy_inviter.GetNameNoTooltip] просит о встрече. Нажмите, чтобы начать беседу."
+ envoy_meet_inviter_tip: "Принять гостя и выслушать просьбу. Беседа ни к чему не обязывает. Нажмите правой кнопкой мыши, чтобы скрыть уведомление и оставить просьбу во входящих."
  envoy_letter_waits: "Письмо · [envoy_mail_writer.GetFirstNameNoTooltip]"
  envoy_waiting_visit: "Личная встреча"
  envoy_letter_inbox: "Прочесть письмо №[TopScope.GetValue('envoy_dispatch_ref')|0]"

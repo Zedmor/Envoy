@@ -45,6 +45,34 @@ def game_options(profile, lab):
 VERSION = "0.20.0"
 SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
 MAIL_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_mail')"
+VISIT_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_invitation')"
+
+
+def invitation_hit_area():
+    """Only a current visitor's banner can accept their request."""
+    scope = (
+        "GuiScope.SetRoot(GetPlayer.MakeScope)"
+        ".AddScope('envoy_inviter',PlayerMessageItem.GetLeftCharacter.MakeScope).End"
+    )
+    # Another request cannot arrive within 120 days. Prevent an old banner
+    # from opening a later visit even if the same person asks again.
+    age = "Subtract_int32(GetCurrentDate.GetDateAsTotalDays,PlayerMessageItem.GetDate.GetDateAsTotalDays)"
+    current = f"And(Not(IsDateBefore(GetCurrentDate,PlayerMessageItem.GetDate)),LessThan_int32({age},'(int32)30'))"
+    valid = f"GetScriptedGui('envoy_meet_inviter').IsValid({scope})"
+    return f"""button = {{
+        name = "envoy_invitation_toast"
+        visible = "[And({VISIT_FLAG},And({SINGLE},PlayerMessageItem.GetLeftCharacter.IsValid))]"
+        enabled = "[And({current},And(Not(GetVariableSystem.Exists('envoy_consulting')),{valid}))]"
+        size = {{ 100% 100% }}
+        button_ignore = none
+        tooltip = "envoy_meet_inviter_tip"
+        onmousehierarchyenter = "[ToastMessageHandler.StartDelayingMessage]"
+        onmousehierarchyleave = "[ToastMessageHandler.StopDelayingMessage]"
+        onclick = "[GetScriptedGui('envoy_meet_inviter').Execute({scope})]"
+        onclick = "[ToastMessageHandler.DismissMessage]"
+        onrightclick = "[ToastMessageHandler.DismissMessage]"
+    }}
+    """
 
 
 def mail_hit_area(surface):
@@ -100,8 +128,8 @@ def notifications_window(text):
         raise ValueError("Unsupported CK3 toast layout")
     # Keep the original toast animations, portraits and close controls.
     pos = anchors[0].start()
-    text = text[:pos] + mail_hit_area("toast") + text[pos:]
-    text = text.replace(default, f"Or({default},{MAIL_FLAG})")
+    text = text[:pos] + mail_hit_area("toast") + invitation_hit_area() + text[pos:]
+    text = text.replace(default, f"Or({default},Or({MAIL_FLAG},{VISIT_FLAG}))")
     text = add_mail_click(
         text,
         r'\bbutton\s*=\s*\{\s*name\s*=\s*"header"(?=[^{}]*\{[^{}]*\}[^{}]*FeedMessageItem\.Expand)',
@@ -407,12 +435,37 @@ def war_window(text):
         raise ValueError("Expected the native CK3 declaration checks")
     scope = "GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'envoy_enemy', DeclareWarInteractionWindow.GetDefenderCharacter.GetCharacter.MakeScope ).End"
     valid = f"GetScriptedGui('envoy_war_authorized').IsValid( {scope} )"
+    # Copy the same two prospective sides that power CK3's strength comparison.
+    # Keep these apart from the rulers' own armies and never treat aid as pledged.
+    comparison = "DeclareWarInteractionWindow.GetMilitaryStrengthInfo"
+    military = {
+        "attacking_allies": f"{comparison}.GetViewerAlliesCount",
+        "defending_allies": f"{comparison}.GetTargetAlliesCount",
+    }
+    for currency in ("gold", "prestige", "piety", "renown", "influence"):
+        military[f"cost_{currency}"] = (
+            f"FixedPointToInt(DeclareWarInteractionWindow.GetSpecificCost('{currency}'))"
+        )
+    for side in ("Attacker", "Defender"):
+        party = f"DeclareWarInteractionWindow.Get{side}Character"
+        for key, field in (
+            ("soldiers", "GetCurrentNumberOfSoldiers"),
+            ("levies", "GetCurrentNumberOfLevies"),
+            ("unraised", "GetUnraisedNumberOfSoldiers"),
+            ("quality", "CalcQualityLevel"),
+        ):
+            military[f"{side.lower()}_{key}"] = f"{party}.GetComposition.{field}"
+    strength = "\n                        ".join(
+        f'''onclick = "[GetVariableSystem.Set('envoy_{field}',IntToString({expression}))]"'''
+        for field, expression in military.items()
+    )
     gate = f"Or( Not( GetPlayer.IsLandedRuler ), And( And( GetVariableSystem.Exists('envoy_hearing'), {valid} ), EqualTo_string( GetVariableSystem.Get('envoy_cause'), DeclareWarInteractionWindow.GetSelectedCasusBelliItem.GetLabel ) ) )"
     ask = f"""button_standard_big = {{
                         name = "envoy_war_debate"
                         visible = "[Not( {gate} )]"
                         enabled = "[And( DeclareWarInteractionWindow.CanSend, Not( {gate} ) )]"
                         onclick = "[GetVariableSystem.Set('envoy_cause', DeclareWarInteractionWindow.GetSelectedCasusBelliItem.GetLabel)]"
+                        {strength}
                         onclick = "[GetScriptedGui('envoy_war_council').Execute( {scope} )]"
                         onclick = "[GetVariableSystem.Set('envoy_hearing', 'yes')]"
                         text = "envoy_war_council"

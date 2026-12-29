@@ -31,7 +31,9 @@ Choose **English** or **Russian** in CK3 settings. The chamber, petitions and ne
 
 ## When someone approaches you
 
-Let the calendar advance. An in-person visitor can request a **Private audience** / **Личная встреча** near the top of the map. Hover to see the sender. The **×** declines the visit. Once the writer has finished and the messenger has arrived, CK3 shows a banner and an entry in the message feed. **Click the banner or the feed entry** to open the letter in your private conversation. The same shortcut works from the message log. Clicking an older entry jumps to that exchange, even if the same person has since replied again.
+Let the calendar advance. An in-person visitor can request a **Private audience** / **Личная встреча** near the top of the map. **Click the visitor’s banner to open the meeting directly.** Right-clicking dismisses the banner and leaves the request in your Inbox. The **×** on the Private audience prompt declines the visit. An expired request or a visitor who has left can no longer open a meeting.
+
+Once the writer has finished and the messenger has arrived, CK3 shows a banner and an entry in the message feed. **Click the banner or the feed entry** to open the letter in your private conversation. The same shortcut works from the message log. Clicking an older entry jumps to that exchange, even if the same person has since replied again.
 
 Right-click to dismiss a notification without reading the letter. You can still find it in **Inbox** / **Входящие**. If a vote prevents a fresh audience or the sender has become unavailable, the inbox keeps the letter accessible. Opening a letter does not accept any terms.
 
@@ -373,6 +375,22 @@ On the law change, heir designation, title grant, title revocation and decision 
 5. Changing the defender, cause, selected title, hook or council can require a new hearing. Keep the game paused. A fresh court dispatch clears the mandate, which otherwise lasts up to 30 days. Reopening the window requires another request. Closing it without declaring incurs no war penalty. CK3 may process the war consequences on the next day.
 
 The war gate covers the ordinary landed player's declaration window, including its confirmation shortcut. Defensive wars, AI declarations, faction ultimatums, script-generated wars, unlanded play and unrelated vanilla decisions remain outside it. CK3 still checks legal causes, costs and eligibility. This requires the hidden process, working access to your selected engine and at least one eligible voter. The launcher attempts to restore a stopped process. Reopen a hearing if needed. Older requests in the log never start paid interactions on their own.
+
+### Reading the war council’s figures
+
+Try asking **“Who could answer our call, who would come to his defence, and where should we wait if our friends are late?”** The council can support your claim while challenging your timetable. An objection to a rushed assault can lead to a different plan.
+
+Read the first pair of figures above the chat box as your own force against the other ruler’s. The second pair comes from CK3’s declaration window and includes prospective support. **Count each army once.** Your levies, professional soldiers and unraised troops are already reflected in your force. A vassal who owes levies ordinarily keeps the rest of their army. The council sees the declaration price separately from the cost of later calls and the upkeep of a raised army.
+
+![The Great Council considers 496 against 4,485 alone and 1,357 against 7,080 with possible help. The spymaster names allies on both sides.](images/war-brief-en.png)
+
+*An English test campaign with arranged alliances. The marshal weighs a delay. The spymaster doubts one ally will answer. All four councillors vote against this war.*
+
+- **Can they join?** Envoy checks allied rulers on both sides, including CK3’s liege and vassal restrictions. A missing report leaves the answer open. House members, religious volunteers and other exceptional routes can change the eventual balance.
+- **Would they come?** A defensive call carries extra weight. A friendly ally may already be occupied. A lord allied to both sides could face a painful choice. A spouse or heir on the other side can make help very unlikely.
+- **When can I count on them?** After declaration, use CK3’s own call to arms. Check eligibility, any prestige cost and the reply. Even a willing ally needs time to gather and march. Your council can recommend a rendezvous. Its vote sends no summons.
+
+The returns describe the day the council met. Request another hearing after a material change. With Codex, any seated councillor can check the muster and alliances during the vote or in a private appeal. The same reports are available in ordinary council chat, with the opposing side supplied by a war hearing.
 
 ### Should my vassals have a say?
 
