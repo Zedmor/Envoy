@@ -1,32 +1,49 @@
 # Envoy for Crusader Kings III
 
-[![Tests](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml/badge.svg)](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml)
+**Your marshal wants war. Your steward wants one more harvest. Whose vote can you win?**
 
-**A council that remembers what you did with its advice.**
+Envoy brings an AI court into Crusader Kings III. Type in your own words, watch councillors challenge each other and take a dissenter aside. Their traits, offices and memories shape their replies. Your decisions can change who trusts you, what gets built and how much it costs to go to war.
 
-Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
+[Watch the 60-second trailer](https://www.youtube.com/watch?v=ALIytcY_0UY) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Install the companion](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Changelog](CHANGELOG.md)
 
-**0.20.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**Free single-player playtest 0.20.0** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
-[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Install](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
+**AI conversations require [one-time setup](docs/INSTALL.md#from-steam-workshop).** The Workshop download includes the companion source. You need Ubuntu in WSL, Python on Windows and Ubuntu, and [your own AI account](#before-installing). Enabling the Workshop item alone changes how selected AI rulers defend their lands.
+
+## What changes in your campaign
+
+| Your decision | What happens in CK3 |
+| --- | --- |
+| [Declare war](docs/PLAY.md#declaring-war) | Powerful vassals can speak before councillors vote. Seek a private pledge, withdraw or overrule the Great Council. Declaring war without a majority costs **10 base tyranny** and angers dissenters for two years. |
+| [Give an order](docs/PLAY.md#assignments) | Ask the steward where to build, check the price and approve a project in chat. Delegate routine duties to your marshal and take them back at any time. **Ordinary orders need no vote.** |
+| [Answer an event](docs/PLAY.md#consult-the-council-before-replying) | Hear the arguments for each reply. Preview who will resent your decision, then choose in the original event. Repeatedly ignored advisers can make common cause. |
+| [Negotiate privately](docs/PLAY.md#meet-in-person-or-write-a-letter) | Send a courier, request a meeting or travel to another court. A ruler can refuse an audience, counter your offer or agree to a truce. Letters take time in both directions. |
+| [Conspire](docs/PLAY.md#conspiracies-and-court-advancement) | Talk to a recruited agent. A willing accomplice can improve your odds at the risk of exposing the scheme. CK3 decides the outcome. |
+| [Serve your liege](docs/PLAY.md#serving-on-your-lieges-council) | Earn a council seat and your liege can summon you to a debate. Argue over the cost of war and cast your vote. Help fund a campaign and you can [call in a favour](docs/PLAY.md#call-in-a-favour) later. |
+
+[![Watch the Envoy trailer on YouTube. Your council said no. Now what?](docs/images/envoy-trailer.jpg)](https://www.youtube.com/watch?v=ALIytcY_0UY)
+
+*Jump to [the argument over border patrols](https://www.youtube.com/watch?v=ALIytcY_0UY&t=13s), [a private audience](https://www.youtube.com/watch?v=ALIytcY_0UY&t=22s) or [the war vote](https://www.youtube.com/watch?v=ALIytcY_0UY&t=41s). The trailer uses staged English campaign captures and an illustrated opening.*
+
+**GitHub preview** · The [expanded war briefing](docs/PLAY.md#reading-the-war-councils-figures) separates your own troops from potential allied strength. Ask who could join each side and who might actually come. See the [unreleased changes](CHANGELOG.md#unreleased) for details.
+
+## Five gold for a safer border
 
 ![Four councillors argue over the cost of watching the Norman marches. The chancellor’s offer is ready for the king.](docs/images/watch-en.jpg)
 
-*France, 1066, in a staged test campaign. Thibault wants five gold for a watch at Beaumont. Robert thinks carters on the road to Paris will hear news first. The terms under the conversation show what the county gains and how many levies it will lose.*
-
-### Follow the five gold
+*France, 1066, in a staged test campaign. Thibault wants five gold for a watch at Beaumont. Robert thinks carters on the road to Paris will hear news first. The watch raises the county’s baseline control by 10 and ties up 10% of your levies for three years. Would you spare the men?*
 
 1. **Ask for a second opinion.** [Open a private letter](docs/images/correspondence-en.png) or [meet Thibault in person](docs/images/audience-en.png). Ask why he chose Beaumont. He can explain himself without the spymaster listening.
 2. **Decide what to authorise.** Return to the council. Check the three-year levy penalty before approving. You can set the proposal aside or seek a vote. Open [Assignments](docs/images/assignments-en.png) to see who already has a duty and where you can delegate.
 3. **Widen the debate.** For a question affecting the realm, [open the Great Council](docs/images/assembly-en.png). The portraits show who can hear you. A lord away from court can still get a letter.
 
-The Workshop download includes the source. **AI conversations require [one-time companion setup](docs/INSTALL.md#from-steam-workshop).** Enabling the normal playset alone changes defensive strategy for selected nearby rulers.
-
-### A council in Russian
+## A council in Russian
 
 ![A Russian council in CK3. Adrian recommends saving for a duchy. Elena challenges him to invest in the county instead.](docs/images/chamber-ru.png)
 
 *The portraits on the left show your councillors and their opinions of you. In the middle, the countess challenges the steward’s advice. You can ask a follow-up, talk to her privately or bring a motion to a vote.*
+
+## Your first conversation
 
 **Open your council.** Press **F4**, select your council and choose **Envoy**. You can also contact someone directly from a portrait, faction or scheme. Only temporary requests appear on the map.
 
@@ -117,7 +134,9 @@ For a first installation, follow the [setup and troubleshooting guide](docs/INST
 
 ## About this project
 
-See [future gameplay ideas](IDEAS.md) and the [automated checks](.github/workflows/tests.yml).
+[![Tests](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml/badge.svg)](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml)
+
+[How it works](docs/ARCHITECTURE.md) · [Future gameplay ideas](IDEAS.md) · [Automated checks](.github/workflows/tests.yml)
 
 The [illustrated case study](docs/PLAYTEST.md) shows a real test campaign, including accelerated seasonal checks. [Development notes](docs/DEVELOPMENT.md) explain which tests run without a game or model. [Distribution notes](docs/PUBLISHING.md) explain the contents of the Steam and GitHub releases.
 
