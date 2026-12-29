@@ -3,6 +3,7 @@
 import argparse
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 from deploy import ROOT, VERSION
@@ -43,6 +44,40 @@ def sources(root):
             raise ValueError(f"Unexpected source file {line}")
 
 
+def preview(source, destination):
+    """Steam rejects the entire update if even one gallery image is too large."""
+    if source.is_symlink() or source.suffix not in (".jpg", ".png"):
+        raise ValueError(f"Check Steam preview {source.name}")
+    if source.suffix == ".jpg":
+        shutil.copyfile(source, destination)
+    else:
+        if not shutil.which("ffmpeg"):
+            raise RuntimeError("Install FFmpeg to encode the Workshop screenshots.")
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-nostdin",
+                "-loglevel",
+                "error",
+                "-threads",
+                "1",
+                "-i",
+                str(source),
+                "-q:v",
+                "1",
+                "-pix_fmt",
+                "yuvj444p",
+                "-frames:v",
+                "1",
+                str(destination),
+            ],
+            check=True,
+        )
+    with destination.open("rb") as f:
+        if f.read(3) != b"\xff\xd8\xff" or destination.stat().st_size >= 1_000_000:
+            raise ValueError(f"Check Steam preview {source.name}. Each JPEG must be under 1 MB.")
+
+
 def build(output, root=ROOT):
     root = root.resolve()
     description = (root / "workshop/description.bbcode").read_text(encoding="utf-8")
@@ -75,9 +110,7 @@ def build(output, root=ROOT):
     (output / "gallery").mkdir()
     for n, name in enumerate(GALLERY):
         file = root / "docs/images" / name
-        if file.is_symlink() or file.stat().st_size >= (1_000_000 if n == 0 else 5_000_000):
-            raise ValueError(f"Check Steam preview {name}")
-        shutil.copyfile(file, output / "gallery" / f"{n:02}-{name}")
+        preview(file, output / "gallery" / f"{n:02}-{file.stem}.jpg")
     metadata = {"item": ITEM, "title": TITLE, "version": VERSION, "tags": TAGS, "description": description}
     (output / "item.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
 

@@ -1,9 +1,11 @@
 """The Workshop upload must be reproducible without Steam, a game or a player profile."""
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import deploy
 import workshop
@@ -14,7 +16,9 @@ class Workshop(unittest.TestCase):
         root = workshop.ROOT
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "upload"
-            workshop.build(output)
+            gallery = workshop.GALLERY if shutil.which("ffmpeg") else workshop.GALLERY[:1]
+            with patch.object(workshop, "GALLERY", gallery):
+                workshop.build(output)
             with self.assertRaises(FileExistsError):
                 workshop.build(output)
             item = json.loads((output / "item.json").read_text(encoding="utf-8"))
@@ -53,9 +57,19 @@ class Workshop(unittest.TestCase):
             for name in loaded:
                 self.assertTrue((content / name).read_bytes().startswith(b"\xef\xbb\xbf"))
             photos = sorted((output / "gallery").iterdir())
-            self.assertEqual(len(photos), len(workshop.GALLERY))
-            for photo, name in zip(photos, workshop.GALLERY, strict=True):
-                self.assertEqual(photo.read_bytes(), (root / "docs/images" / name).read_bytes())
+            self.assertEqual(len(photos), len(gallery))
+            for n, (photo, name) in enumerate(zip(photos, gallery, strict=True)):
+                self.assertEqual(photo.name, f"{n:02}-{Path(name).stem}.jpg")
+                self.assertLess(photo.stat().st_size, 1_000_000)
+                self.assertTrue(photo.read_bytes().startswith(b"\xff\xd8\xff"))
+            self.assertEqual(photos[0].read_bytes(), (root / "docs/images" / gallery[0]).read_bytes())
+
+    def test_oversized_secondary_image_stops_packaging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "audience.jpg"
+            src.write_bytes(b"\xff\xd8\xff" + bytes(999_997))
+            with self.assertRaisesRegex(ValueError, "under 1 MB"):
+                workshop.preview(src, Path(tmp) / "01-audience.jpg")
 
     def test_manifest_rejects_private_and_outside_files(self):
         with tempfile.TemporaryDirectory() as tmp:
