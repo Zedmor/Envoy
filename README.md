@@ -10,6 +10,12 @@ Open **F4 → Envoy** for a group discussion or right-click a portrait for a mee
 
 **AI chat requires your own Codex or Claude account.** Subscribe, open **Install Envoy.py** from the Steam download with Windows Python 3.11+, then start **Envoy Launcher** from your desktop. [Find the installer and choose your provider](docs/INSTALL.md#from-steam-workshop). The ordinary Playset alone gives some AI rulers new defensive priorities.
 
+**Want an AI agent to install it?** Copy this request to an agent that can run commands on your gaming PC. [Review the instructions](INSTALL_FOR_AGENTS.md).
+
+```text
+Install Envoy for Crusader Kings III on this PC following https://raw.githubusercontent.com/Zedmor/Envoy/main/INSTALL_FOR_AGENTS.md and verify the setup. Let me handle private sign-ins. Leave the game closed.
+```
+
 ## What changes in your campaign
 
 | Your decision | What happens in CK3 |

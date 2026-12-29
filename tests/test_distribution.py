@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Distribution(unittest.TestCase):
     def test_links_and_screenshots(self):
         images = set()
-        for page in [ROOT / "README.md", ROOT / "IDEAS.md", *(ROOT / "docs").glob("*.md")]:
+        for page in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")]:
             for raw in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
                 ref = urlsplit(raw)
                 if ref.scheme or ref.netloc:

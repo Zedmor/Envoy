@@ -4,6 +4,8 @@
 
 The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Windows with Python 3.12. The launcher uses `-filewatcher` for live GUI updates with debug mode off. Use a fresh, single-player, non-Ironman campaign. Keep a backup of anything you care about before installing an update. The checksum changes.
 
+**Prefer to use a local AI agent?** [Copy the installation request](https://github.com/Zedmor/Envoy/blob/main/INSTALL_FOR_AGENTS.md) into an agent with access to your gaming PC. It can find your Steam library, set up Envoy and check the launcher. Complete any account sign-in privately.
+
 ## From Steam Workshop
 
 **Subscribe downloads Envoy and its Windows installer.** AI chat uses your own Codex or Claude account. The first time, run the installer once to build a separate CK3 profile. Your normal playset, saves and game files stay in place. There is no Git checkout or terminal command required for the installer when Windows opens Python files with Python.

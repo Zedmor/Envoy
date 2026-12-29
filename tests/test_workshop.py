@@ -13,6 +13,19 @@ import workshop
 
 
 class Workshop(unittest.TestCase):
+    def test_installation_handoff(self):
+        root = workshop.ROOT
+        guide = root / "INSTALL_FOR_AGENTS.md"
+        text = guide.read_text(encoding="utf-8")
+        request = next(line[2:] for line in text.splitlines() if line.startswith("> "))
+        self.assertIn(f"https://raw.githubusercontent.com/Zedmor/Envoy/main/{guide.name}", request)
+        self.assertIn(request, (root / "README.md").read_text(encoding="utf-8"))
+        link = f"https://github.com/Zedmor/Envoy/blob/main/{guide.name}"
+        self.assertIn(link, (root / "docs/INSTALL.md").read_text(encoding="utf-8"))
+        self.assertIn(f"[url={link}]", (root / "workshop/description.bbcode").read_text(encoding="utf-8"))
+        self.assertIn(f"https://steamcommunity.com/sharedfiles/filedetails/?id={workshop.ITEM}", text)
+        self.assertIn(rf"workshop\content\1158310\{workshop.ITEM}", text)
+
     def test_source_and_playset_are_separate(self):
         root = workshop.ROOT
         with tempfile.TemporaryDirectory() as tmp:

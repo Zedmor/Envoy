@@ -2,6 +2,10 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
+## Unreleased
+
+- Give [one installation link](INSTALL_FOR_AGENTS.md) to an AI agent on your Windows PC. It can locate the Steam download, check your chosen provider and verify the Envoy Launcher shortcut. You handle private sign-ins.
+
 ## 0.20.1 · 2026-12-29
 
 - Subscribe on Steam and open **Install Envoy.py** with Windows Python. The [Windows installer](docs/INSTALL.md#from-steam-workshop) finds CK3 in the same library, builds a separate profile and creates an Envoy Launcher shortcut. Existing saves, display preferences and conversation history stay in place.
