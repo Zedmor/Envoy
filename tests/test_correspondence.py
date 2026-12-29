@@ -653,6 +653,100 @@ class Conversations(unittest.TestCase):
         self.assertEqual(a.motion, "steward")
         self.model.assert_called_once()
 
+    def deliver_reply(self, body):
+        a, c = self.a, self.c
+        a.post.send(c, "steward", "Did the rents arrive?")
+        seq = a.post.active(c)[0][0]
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        result = words("steward")
+        result["lines"][0]["speech"] = body
+        self.model.return_value = result
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.ack(seq, "delivered")
+        return seq
+
+    def test_mailbox_reads_the_selected_reply_only_and_reopens_the_right_turn(self):
+        a, c = self.a, self.c
+        old = self.deliver_reply("First harvest.")
+        new = self.deliver_reply("Second harvest.")
+        a.dispatch("business", "")
+        panel = Panel(a)
+        gui = panel.build()
+        self.assertIn("Unread · 2", gui)
+        self.assertNotIn("envoy_read_receipt", gui)
+        fresh = list(a.post.letters(c, unread=True))
+        self.assertEqual([x.courier for x in fresh], [new, old])
+        self.assertIn("7 Feb 1100", gui)
+        self.assertLess(gui.index("Second harvest."), gui.index("First harvest."))
+        a.dispatch("letter_" + str(fresh[1].turn), "")
+        self.assertEqual(a.room, "steward")
+        gui = Panel(a).build()
+        self.assertIn("First harvest.", gui)
+        self.assertNotIn("Second harvest.", gui)
+        self.assertNotIn("envoy_read_receipt", gui)
+        self.assertEqual([x[0] for x in a.post.unread(c)], [new])
+        a.dispatch("business", "")
+        gui = Panel(a).build()
+        self.assertLess(gui.index("Unread · 1"), gui.index("Second harvest."))
+        self.assertLess(gui.index("Second harvest."), gui.index("Already read"))
+        self.assertLess(gui.index("Already read"), gui.index("First harvest."))
+        a.dispatch("letter_" + str(fresh[0].turn), "")
+        a.dispatch("business", "")
+        a.ru = True
+        gui = Panel(a).build()
+        for text in ("Непрочитанные · 0", "Нет непрочитанных сообщений", "Прочитанные", "Перечитать"):
+            self.assertIn(text, gui)
+        self.assertFalse(a.post.unread(c))
+        self.assertEqual(self.model.call_count, 2)
+
+    def test_only_latest_reply_can_be_auto_acknowledged(self):
+        a, c = self.a, self.c
+        old = self.deliver_reply("An earlier reply.")
+        new = self.deliver_reply("The latest reply.")
+        a.dispatch("room_steward", "")
+        panel = Panel(a)
+        self.assertIn("envoy_read_receipt", panel.build())
+        self.assertEqual([k for k in panel.actions.values() if k.startswith("read_")], [f"read_{new}"])
+        a.dispatch(f"read_{new}", "")
+        self.assertNotIn("envoy_read_receipt", Panel(a).build())
+        self.assertEqual([x[0] for x in a.post.unread(c)], [old])
+        other = copy.deepcopy(c)
+        other.player_id += 1
+        self.assertFalse(list(a.post.letters(other, unread=True)))
+        a.post.read(other, old)
+        self.assertEqual(len(a.post.unread(c)), 1)
+
+    def test_legacy_read_flags_and_paging_survive_restart(self):
+        from council import Chronicle
+
+        a, c = self.a, self.c
+        for i in range(6):
+            seq = self.deliver_reply(f"Letter number {i}.")
+            if i != 2:
+                a.post.read(c, seq)
+        with a.db.db:
+            a.db.db.execute("DROP TABLE mailbox")
+        a.post.close()
+        a.db.db.close()
+        a.db = Chronicle(self.profile)
+        a.post = Post(a)
+        a.dispatch("business", "")
+        gui = Panel(a).build()
+        self.assertIn("Unread · 1", gui)
+        self.assertEqual(len(list(a.post.letters(c))), 5)
+        self.assertIn("Letter number 5.", gui)
+        self.assertNotIn("Letter number 0.", gui)
+        a.dispatch("mail_older", "")
+        gui = Panel(a).build()
+        self.assertIn("Letter number 2.", gui)
+        self.assertIn("Letter number 0.", gui)
+        self.assertNotIn("Letter number 5.", gui)
+        a.dispatch("mail_newer", "")
+        self.assertIn("Letter number 5.", Panel(a).build())
+
     def test_no_redirection_to_new_steward(self):
         a, c = self.a, self.c
         seq = self.post()

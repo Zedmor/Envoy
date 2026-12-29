@@ -221,6 +221,24 @@ def samples(profile):
         assembly.add("PROJECT", ["market_fairs_1"])
         app.reports = "orders"
         yield from show("orders")
+        for role, unread, speech in [
+            ("marshal", 0, "The levy is assembled."),
+            ("steward", 1, "Our tenants are asking for time until the harvest."),
+        ]:
+            who = assembly.people[role]
+            courier = app.db.db.execute(
+                """INSERT INTO couriers(campaign,player,person,slot,role,phase,days,name,payload,answer,unread)
+                   VALUES(?,?,?,0,?,'delivered',3,?,'{}','{}',?)""",
+                (assembly.campaign, assembly.player_id, who["id"], role, who["name"], unread),
+            ).lastrowid
+            app.db.record(
+                assembly,
+                role,
+                {"sent": assembly.date, "voices": [{"role": role, "name": who["name"], "speech": speech}]},
+                courier=courier,
+            )
+        app.reports = "business"
+        yield from show("mailbox")
     finally:
         app.close()
 

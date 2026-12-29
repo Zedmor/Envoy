@@ -268,7 +268,9 @@ class NativeTests(unittest.TestCase):
 
     def test_layout_matrix(self):
         panels = dict(samples(self.profile))
-        self.assertEqual(len(panels), 46)
+        self.assertEqual(len(panels), 48)
+        self.assertIn("Unread · 1", panels["en-mailbox"])
+        self.assertIn("Прочитанные", panels["ru-mailbox"])
         for name, gui in panels.items():
             with self.subTest(case=name):
                 self.assertEqual(gui.count("{"), gui.count("}"))
@@ -285,6 +287,53 @@ class NativeTests(unittest.TestCase):
                 ):
                     self.assertLessEqual(measure(shown, int(size)), int(width))
         self.assertIn("raw_tooltip", panels["en-long"])
+
+    def test_right_hand_roster_matches_listeners_after_speaking_and_during_votes(self):
+        from lab.example_court import war_assembly
+
+        a = self.controller()
+        c = war_assembly()
+        c.reason = "settled"
+        c.enemy = {}
+        c.add("AWAY", ["marshal", "away"])
+        a.receive("COURT", c)
+        a.db.record(c, "council", {"ruler": "Let us consider this."})
+        for a.ru in (False, True):
+            for room, motion, ballot in (
+                ("council", None, False),
+                ("great", None, False),
+                ("council", "oath", False),
+                ("council", "oath", True),
+            ):
+                a.room = room
+                a.motion = motion
+                a.ballot = (
+                    {
+                        "measure": "oath",
+                        "sponsor": "oath",
+                        "votes": dict.fromkeys(c.members("council"), "aye"),
+                    }
+                    if ballot
+                    else None
+                )
+                view = Panel(a)
+                view.agenda()
+                text = "".join(view.parts)
+                pictured = re.findall(r'name = "envoy_likeness_(\w+)_\d+"', text)
+                self.assertCountEqual(pictured, c.witnesses(room, motion))
+                self.assertNotIn("marshal", pictured)
+                self.assertEqual(
+                    "Гости без голоса" in text if a.ru else "Advisory guests" in text,
+                    room == "great" or bool(motion),
+                )
+                for role in pictured:
+                    self.assertIn(c.people[role]["name"], text)
+                    self.assertIn(a.role(role), text)
+                for x, y, w, h in re.findall(
+                    r"position = \{ (\d+) (\d+) \} size = \{ (\d+) (\d+) \}", text
+                ):
+                    self.assertLessEqual(int(x) + int(w), view.w)
+                    self.assertLessEqual(int(y) + int(h), view.h)
 
     def test_opening_portraits_match_the_audience(self):
         a = self.controller()
@@ -395,7 +444,9 @@ class NativeTests(unittest.TestCase):
         gui = Panel(a).build()
         self.assertEqual(gui.count("scrollarea = {"), 2)
         self.assertIn("Exchange 14.", gui)
-        self.assertIn("envoy_likeness_marshal_1001", gui.split('name = "envoy_messages"')[1])
+        transcript = Panel(a)
+        transcript.record()
+        self.assertIn("envoy_likeness_marshal_1001", "".join(transcript.parts))
         self.assertNotIn("Exchange 2.", gui)
         self.assertEqual(re.findall(r"Exchange (\d+)\.", gui), [str(i) for i in range(3, 15)])
         self.assertRegex(gui, r"min = 0 max = ([1-9]\d*) page = \d+ value = \1\b")
@@ -417,7 +468,12 @@ class NativeTests(unittest.TestCase):
         gui = Panel(a).build()
         self.assertIn("#ONCLICK:CHARACTER,1001 ", gui)
         self.assertNotIn("#ONCLICK:CHARACTER,2000 ", gui)
-        self.assertNotIn("envoy_likeness_marshal_2000", gui.split('name = "envoy_messages"')[1])
+        transcript = Panel(a)
+        transcript.record()
+        self.assertNotIn("envoy_likeness_marshal_2000", "".join(transcript.parts))
+        roster = Panel(a)
+        roster.agenda()
+        self.assertIn("envoy_likeness_marshal_2000", "".join(roster.parts))
         self.assertNotIn("_roster", str(a.db.history(c, "council", prompt=True)))
 
     def test_eligibility_and_duplicate_people_in_private_letters(self):

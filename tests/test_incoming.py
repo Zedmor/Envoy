@@ -95,6 +95,11 @@ class IncomingTests(unittest.TestCase):
             self.assertFalse(a.hearing or a.task)
             self.assertIn("Who will keep order?", Panel(a).build())
             self.assertEqual(len(a.db.history(report, "spouse")), 1)
+            a.dispatch("business", "")
+            inbox = Panel(a).build()
+            self.assertIn("Already read", inbox)
+            self.assertIn("Who will keep order?", inbox)
+            self.assertEqual(len(list(a.post.letters(report))), 1)
             model.assert_called_once()
 
     def test_failed_writer_stays_silent(self):
@@ -116,6 +121,8 @@ class IncomingTests(unittest.TestCase):
         a.reports = "business"
         panel = Panel(a).build()
         self.assertIn("Unrest in the counties", panel)
+        self.assertIn("Unread · 1", panel)
+        self.assertIn("Meeting request", panel)
         self.assertIn("Inbox · 1", panel)
         self.assertIn("envoy_receive_contact", panel)
         self.assertIn("envoy_pass_contact", panel)

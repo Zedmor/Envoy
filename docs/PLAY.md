@@ -85,7 +85,11 @@ A guest must be a free and available adult. Rivals and nemeses of either origina
 
 Try asking your spouse which tutor would suit a child, or ask the steward why rents are low. In ordinary Codex conversations, the speaker can check family, available tutors, nearby rulers, possible matches, finances or earlier exchanges. A brief status appears during live enquiries. Access depends on who is present. An outsider cannot look up household accounts. A potential match still needs a legal marriage proposal in CK3.
 
-Choosing **Write privately** / **Написать лично** opens the draft directly. **Send** or Enter dispatches a courier. The inbox and conversation track each leg with a progress bar. A leg takes 1, 3, 7 or 18 game days depending on distance. Pausing stops travel. The recipient needs real time to write between journeys. Only new requests and delivered unread mail count towards the badge. Viewing the latest page of a letter marks it read.
+Choosing **Write privately** / **Написать лично** opens the draft directly. **Send** or Enter dispatches a courier. The inbox and conversation track each leg with a progress bar. A leg takes 1, 3, 7 or 18 game days depending on distance. Pausing stops travel. The recipient needs real time to write between journeys. Only new requests and delivered unread mail count towards the badge. Opening **Inbox** / **Входящие** leaves read status unchanged.
+
+**Unread** / **Непрочитанные** appears first. Open a reply to jump to that specific message in its conversation. If you are already reading the latest exchange when a reply arrives, the visible chat acknowledges the new reply. Older unread replies stay marked until you open them. If the sender is no longer available, read the full text in the inbox and choose **Mark read**.
+
+**Already read** / **Прочитанные** shows the sender, date and a short preview, newest first. Use **Older** or **Newer** to browse archived letters. Rereading costs nothing and sends no message. Couriers in transit and outstanding decisions appear separately.
 
 ![The messenger carrying a letter to the countess. The inbox shows the estimated travel time.](images/courier-ru.png)
 
@@ -345,6 +349,8 @@ Open **F4 → Envoy → Assignments** / **Поручения**. You decide by de
 ## Council politics
 
 ### Small Council and Great Council
+
+The right side of both council conversations shows who is present, even after the discussion starts. Hover over the name beneath a portrait for the full name and office. Guests have their own row. During a vote, the councillors’ portraits appear next to their votes.
 
 The **Small Council** is always available. F4 and the list of councillors show absences. Only free, available adult advisers at the ruler’s current location hear the discussion or vote. Write to an absent councillor instead. Closing the panel hides the conversation. **End meeting** belongs to private and group visits.
 

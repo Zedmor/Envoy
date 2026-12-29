@@ -3,7 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 
 from bridge import ALL_ROLES, ROLES, Court, impression, token, write_run
 from council import audience, exchange
@@ -106,6 +106,17 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
     return f"""if = {{ limit = {{ is_ai = no {key} has_variable = envoy_mail_owner var:envoy_mail_owner = this }}
     {body}
     }}\n"""
+
+
+@dataclass(frozen=True)
+class Letter:
+    turn: int
+    person: int
+    name: str
+    day: str
+    text: str
+    unread: bool
+    courier: int | None
 
 
 class Post:
@@ -362,13 +373,57 @@ class Post:
             )
         )
 
-    def read(self, c, role):
-        if role in c.people:
-            with self.sql:
-                self.sql.execute(
-                    "UPDATE couriers SET unread=0 WHERE campaign=? AND player=? AND person=? AND unread=1",
-                    (c.campaign, c.player_id, c.people[role]["id"]),
+    def letters(self, c, *, unread=False, offset=0, limit=6):
+        """The archive includes opened unsolicited mail and delivered replies only."""
+        rows = self.sql.execute(
+            """SELECT t.seq,t.channel,t.day,t.entry,m.courier
+               FROM mailbox m JOIN turns t ON t.seq=m.turn
+               LEFT JOIN couriers q ON q.seq=m.courier AND q.campaign=t.campaign AND q.player=t.player
+                 AND CAST(q.person AS TEXT)=t.channel AND q.phase='delivered'
+               WHERE t.campaign=? AND t.player=? AND (m.courier IS NULL OR q.seq IS NOT NULL)
+                 AND COALESCE(q.unread,0)=?
+               ORDER BY t.seq DESC LIMIT ? OFFSET ?""",
+            (c.campaign, c.player_id, int(unread), limit, offset),
+        )
+        for turn, channel, day, entry, seq in rows:
+            voices = json.loads(entry).get("voices", [])
+            if channel.isdecimal() and voices:
+                yield Letter(
+                    turn,
+                    int(channel),
+                    voices[0]["name"],
+                    day,
+                    " ".join(v["speech"] for v in voices),
+                    unread,
+                    seq,
                 )
+
+    def letter_position(self, c, turn):
+        """Distance from the newest private turn, independent of office changes."""
+        return self.sql.execute(
+            """SELECT t.channel, m.courier, (SELECT count(*) FROM turns later
+                  WHERE later.campaign=t.campaign AND later.player=t.player
+                    AND later.channel=t.channel AND later.seq>t.seq)
+               FROM turns t JOIN mailbox m ON m.turn=t.seq
+               WHERE t.campaign=? AND t.player=? AND t.seq=?""",
+            (c.campaign, c.player_id, turn),
+        ).fetchone()
+
+    def latest_is(self, c, person, seq):
+        return bool(
+            self.sql.execute(
+                """SELECT 1 FROM mailbox WHERE courier=? AND turn=(
+                SELECT MAX(seq) FROM turns WHERE campaign=? AND player=? AND channel=?)""",
+                (seq, c.campaign, c.player_id, str(person)),
+            ).fetchone()
+        )
+
+    def read(self, c, seq):
+        with self.sql:
+            self.sql.execute(
+                "UPDATE couriers SET unread=0 WHERE seq=? AND campaign=? AND player=? AND phase='delivered' AND unread=1",
+                (seq, c.campaign, c.player_id),
+            )
 
     def label(self, phase, days):
         t = self.a.tr
@@ -509,7 +564,7 @@ class Post:
                 record["_receipts"] = {role: delta}
             # Transition and append in one transaction. Replayed log lines are harmless.
             self.sql.execute("UPDATE couriers SET phase='delivered',unread=1 WHERE seq=?", (seq,))
-            a.db.record(posted, role, record)
+            a.db.record(posted, role, record, courier=seq)
             if role in c.people and c.people[role]["id"] == cid:
                 a.remember_deal(posted, role, answer)
             a.say("Reply from " + name, "Ответ · " + name)

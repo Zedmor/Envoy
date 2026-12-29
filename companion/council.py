@@ -790,7 +790,41 @@ class Chronicle:
            seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, channel TEXT,
            day TEXT, present TEXT, entry TEXT)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS court_history ON turns(campaign,player,channel,seq)")
+        self._index_letters()
         delegation.initialise(self.db, profile)
+
+    def _index_letters(self):
+        """Associate a delivered letter with one private turn, including older profiles."""
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mailbox'").fetchone():
+            return
+        with self.db:
+            self.db.execute("BEGIN")
+            self.db.execute("CREATE TABLE mailbox(turn INTEGER PRIMARY KEY, courier INTEGER UNIQUE)")
+            tables = {
+                row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            }
+            if "couriers" in tables:
+                # CK3 allowed only one outstanding letter to each addressee.
+                # Match the newest first in case an old profile has been pruned.
+                self.db.execute("""WITH deliveries AS (
+                    SELECT seq, campaign, player, CAST(person AS TEXT) AS channel,
+                           row_number() OVER (PARTITION BY campaign, player, person ORDER BY seq DESC) AS pos
+                    FROM couriers WHERE phase='delivered'
+                ), letters AS (
+                    SELECT seq, campaign, player, channel,
+                           row_number() OVER (PARTITION BY campaign, player, channel ORDER BY seq DESC) AS pos
+                    FROM turns WHERE json_extract(entry,'$.sent') IS NOT NULL
+                )
+                INSERT INTO mailbox SELECT letters.seq, deliveries.seq
+                FROM letters JOIN deliveries USING(campaign,player,channel,pos)""")
+            if "arrivals" in tables:
+                # A visit can also have an initiated serial. Only an actual
+                # cached incoming letter establishes that it was sent by post.
+                self.db.execute("""INSERT OR IGNORE INTO mailbox(turn)
+                    SELECT t.seq FROM turns t JOIN arrivals a ON
+                    a.id = t.campaign || '|' || t.player || '|' || json_extract(t.entry,'$.initiated')
+                        || '|' || json_extract(a.sender,'$.incoming.ink') || '|' || t.channel
+                    WHERE json_extract(t.entry,'$.initiated') IS NOT NULL""")
 
     @staticmethod
     def channel(c, room):
@@ -816,7 +850,7 @@ class Chronicle:
             return str(ids[0]) if len(ids) == 1 else "meeting_" + "_".join(map(str, ids))
         return "council" if room == "council" else str(c.people[room]["id"])
 
-    def record(self, c, room, entry):
+    def record(self, c, room, entry, *, courier=None):
         ids = [c.people[r]["id"] for r in c.witnesses(room, entry.get("measure"))]
         with self.db:
             row = self.db.execute(
@@ -830,6 +864,8 @@ class Chronicle:
                     json.dumps(dict(entry, _roster=directory(c)), ensure_ascii=False),
                 ),
             )
+            if courier is not None or (entry.get("initiated") and c.incoming.get("kind") == "letter"):
+                self.db.execute("INSERT INTO mailbox VALUES(?,?)", (row.lastrowid, courier))
         return row.lastrowid
 
     def recent(self, c):

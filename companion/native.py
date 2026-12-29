@@ -734,7 +734,7 @@ class Panel:
         # Wrap only the visible page, especially while streaming a long debate.
         history = a.db.history(c, a.room) + a.post.pending(c, a.room)
         count = len(history)
-        start = 0 if a.task else min(max(0, a.turn), max(0, (count - 1) // 12) * 12)
+        start = 0 if a.task else min(max(0, a.turn), max(0, count - 1))
         a.turn = start
         end = count - start
         entries = transcript(a, history[max(0, end - (11 if a.task else 12)) : end], width - 12, body)
@@ -759,7 +759,7 @@ class Panel:
             cards.extend(
                 self.exchange_cards(items, names or self.names, tag, width, body, height if live else None)
             )
-        more = count > 12 and not a.task
+        more = (count > 12 or start > 0) and not a.task
         viewport = height - (36 if more else 0)
         total = sum(h + 2 for h, _ in cards)
         if a.task:
@@ -1040,17 +1040,54 @@ class Panel:
             heading = label(0, 3, w, title, "bold", 19, 30, tip=tip)
             cards.append("widget = { size = { " + str(w) + " 39 } " + heading + " }")
 
-        def entry(heading, detail, title, action, dismiss=None, journey=None):
-            content = [label(1, 3, w - 192, heading, "bold", 17, 24, names=self.names)]
+        def entry(heading, detail, title, action, dismiss=None, journey=None, *, letter=None):
+            content = []
+            if letter:
+                fresh = letter.unread
+                if fresh:
+                    content.append(plate(0, 0, w, 59, "Light"))
+                content.append(
+                    label(
+                        6,
+                        3,
+                        w - 347,
+                        heading,
+                        "bold" if fresh else "high",
+                        17,
+                        24,
+                        tip=heading,
+                        names=self.names,
+                    )
+                )
+                content.append(label(w - 338, 3, 144, letter.day, "weak", 14, 24, "right", tip=letter.day))
+            else:
+                content.append(label(1, 3, w - 192, heading, "bold", 17, 24, names=self.names))
             y = 32
             for part in lines(detail, w - 199, 16, resources=True):
-                content.append(label(1, y, w - 192, part, "high", 16, 22, names=self.names, resources=True))
+                content.append(
+                    label(
+                        6 if letter else 1,
+                        y,
+                        w - 199,
+                        part,
+                        "weak" if letter and not letter.unread else "high",
+                        15 if letter else 16,
+                        22,
+                        names=self.names,
+                        resources=True,
+                    )
+                )
                 y += 23
             if journey and (bar := self.journey(journey, 1, y + 6, w - 200)):
                 content.append(bar)
                 y += 26
-            self.button(w - 179, 6, 178, title, action, 32)
-            content.append(self.parts.pop())
+            if letter and not action:
+                content.append(
+                    label(w - 179, 6, 178, title, "weak", 16, 32, "center", tip=t(*HINTS["archive"]))
+                )
+            else:
+                self.button(w - 179, 6, 178, title, action, 32, hint="mail_open" if letter else None)
+                content.append(self.parts.pop())
             if dismiss:
                 self.button(w - 179, 42, 178, t("Set aside", "Отложить"), dismiss, 30, hint="aside")
                 content.append(self.parts.pop())
@@ -1066,9 +1103,7 @@ class Panel:
                 self.cx + 48,
                 68,
                 w,
-                t("Assignments", "Поручения")
-                if a.reports == "orders"
-                else t("Unfinished business", "Незавершённые дела"),
+                t("Assignments", "Поручения") if a.reports == "orders" else t("Inbox", "Входящие"),
                 "bold",
                 21,
                 32,
@@ -1083,22 +1118,28 @@ class Panel:
                 self.cx + 17, self.h - 61, 260, t("Back to conversation", "Вернуться к беседе"), "return"
             )
             return
-        if c.incoming and not c.incoming.get("accepted"):
+        waiting = bool(c.incoming and not c.incoming.get("accepted"))
+        unread = list(a.post.letters(c, unread=True, limit=-1))
+        count = len(unread) + int(waiting)
+        section(t(f"Unread · {count}", f"Непрочитанные · {count}"), t(*HINTS["business"]))
+        if waiting:
             info = c.incoming
             visit = info["kind"] == "meeting"
-            section(
-                t("Requests to meet", "Просьбы о встрече")
-                if visit
-                else t("Private letters", "Личные письма"),
-                t(*HINTS["receive_contact"]),
-            )
+            medium = t("Meeting request", "Просьба о встрече") if visit else t("New letter", "Новое письмо")
             content = [
-                label(1, 2, w - 192, info["name"], "bold", 17, 26, names=self.names, tip=info["name"])
+                plate(0, 0, w, 86, "Light"),
+                label(6, 2, w - 192, info["name"], "bold", 17, 26, names=self.names, tip=info["name"]),
             ]
             content.append(label(1, 32, w - 192, t(*incoming.TOPICS[info["topic"]][:2]), "high", 16, 23))
             content.append(
                 label(
-                    1, 58, w - 192, t("30 days from arrival", "30 дней с момента прибытия"), "weak", 15, 21
+                    6,
+                    58,
+                    w - 192,
+                    medium + " · " + t("30 days from arrival", "30 дней с момента прибытия"),
+                    "weak",
+                    15,
+                    21,
                 )
             )
             for i, (title, gui) in enumerate(
@@ -1128,12 +1169,59 @@ class Panel:
             valid = f"And({valid},EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('envoy_contact_number').GetValue,'(CFixedPoint){info['serial']}'))"
             valid = f"And({valid},EqualTo_uint32(GetPlayer.MakeScope.Var('envoy_caller').Char.GetID,'(uint32){info['person']}'))"
             cards.append(f"""widget = {{ size = {{ {w} 90 }} visible = "[{valid}]" {"".join(content)} }}""")
-        if a.post.active(c) or a.post.unread(c):
+        by_id = {p["id"]: r for r, p in reversed(list(c.people.items())) if r in ALL_ROLES and c.members(r)}
+
+        def letter_card(letter):
+            role = by_id.get(letter.person)
+            row = a.post.letter_position(c, letter.turn) if role else None
+            can_open = row and row[2] < 80
+            if can_open:
+                preview = " ".join(letter.text.split())
+                detail = fitted(preview, w - 202, 15, 15)[0]
+                action = "letter_" + str(letter.turn)
+                title = t("Read", "Прочесть") if letter.unread else t("Read again", "Перечитать")
+            else:
+                # An old letter remains readable when its sender has died or
+                # left the court. Never open their successor's correspondence.
+                detail = letter.text
+                title = t("Mark read", "Прочитано") if letter.unread else t("Read", "Прочитано")
+                action = "read_" + str(letter.courier) if letter.unread else None
+            entry(letter.name, detail, title, action, letter=letter)
+
+        for letter in unread:
+            letter_card(letter)
+        if not unread and not waiting:
+            cards.append(
+                "widget = { size = { "
+                + str(w)
+                + " 31 } "
+                + label(1, 0, w, t("No unread messages", "Нет непрочитанных сообщений"), "weak", 16, 25)
+                + " }"
+            )
+        archived = list(a.post.letters(c, offset=a.mail_page * 4, limit=5))
+        if not archived and a.mail_page:
+            a.mail_page = 0
+            archived = list(a.post.letters(c, limit=5))
+        if archived:
+            section(t("Already read", "Прочитанные"), t(*HINTS["archive"]))
+            for letter in archived[:4]:
+                letter_card(letter)
+            if a.mail_page or len(archived) > 4:
+                nav = []
+                for index, (title, action) in enumerate(
+                    [
+                        (t("Newer", "Новее"), "mail_newer" if a.mail_page else None),
+                        (t("Older", "Старее"), "mail_older" if len(archived) > 4 else None),
+                    ]
+                ):
+                    self.button(index * 161, 0, 156, title, action, 30, hint="archive")
+                    nav.append(self.parts.pop())
+                cards.append(f"widget = {{ size = {{ {w} 36 }} {''.join(nav)} }}")
+        if a.post.active(c):
             section(
                 t("Messengers", "Гонцы"),
                 t("Advance the game to deliver letters.", "Для доставки писем снимите паузу."),
             )
-        by_id = {p["id"]: r for r, p in reversed(list(c.people.items())) if c.members(r)}
         for journey in a.post.active(c):
             _, cid, _, _, phase, days, name = journey
             entry(
@@ -1143,18 +1231,6 @@ class Panel:
                 "room_" + by_id[cid] if cid in by_id else None,
                 journey=journey,
             )
-        for seq, cid, name, answer in a.post.unread(c):
-            if cid in by_id:
-                entry(
-                    name, t("Reply delivered", "Ответ доставлен"), t("Read", "Читать"), "room_" + by_id[cid]
-                )
-            else:
-                entry(
-                    name,
-                    " ".join(s["speech"] for s in json.loads(answer)["lines"]),
-                    t("Mark read", "Прочитано"),
-                    "read_" + str(seq),
-                )
         motion = a.tabled or a.motion
         vote = a.ballot
         if vote or motion:
@@ -1215,14 +1291,7 @@ class Panel:
                     "room_" + r,
                     "aside_" + r,
                 )
-        if not (
-            a.private_offers
-            or vote
-            or motion
-            or a.post.active(c)
-            or a.post.unread(c)
-            or (c.incoming and not c.incoming.get("accepted"))
-        ):
+        if not (a.private_offers or vote or motion or a.post.active(c) or unread or archived or waiting):
             entry(
                 t("No pending terms", "Нет открытых предложений"),
                 t(
@@ -1245,7 +1314,7 @@ class Panel:
             for key, day in recent:
                 r = "council" if key == "council" else unique[key]
                 name = t("Small Council", "Малый совет") if r == "council" else c.people[r]["name"]
-                entry(name, day, t("Read", "Читать"), "room_" + r)
+                entry(name, day, t("Open chat", "К беседе"), "room_" + r)
         self.scroll("envoy_business", self.cx + 18, 111, self.cw - 30, self.h - 187, cards)
         self.button(
             self.cx + 17, self.h - 61, 260, t("Back to conversation", "Вернуться к беседе"), "return"
@@ -1382,7 +1451,7 @@ class Panel:
             # A reply can arrive in a thread that was already selected. Only
             # acknowledge it when CK3 actually displays that conversation.
             for seq, person, *_ in unread:
-                if c.people[a.room]["id"] == person:
+                if c.people[a.room]["id"] == person and a.post.latest_is(c, person, seq):
                     key = f"e{self.rev}_read_{seq}"
                     self.actions[key] = f"read_{seq}"
                     self.add(f"""widget = {{ state = {{
@@ -2204,6 +2273,77 @@ class Panel:
             row(t("No current terms", "Нет доступных условий"), "weak")
         self.scroll("envoy_terms", x, 136, 232, self.h - 161, cards)
 
+    def attendance(self, y, *, great=False, voting=False):
+        """Keep the people who can hear the ruler visible after the first message."""
+        a, c, t = self.a, self.c, self.tr
+        seats = c.members("council")
+        guests = c.great_guests() if great else []
+        left = self.w - 260
+
+        def title(text, tip):
+            nonlocal y
+            self.add(ribbon(left, y, 246, 29))
+            self.add(label(left + 6, y, 234, text, "high", 17, 29, "center", tip=tip, flavor=True))
+            y += 32
+
+        def portraits(roles):
+            nonlocal y
+            for i, role in enumerate(roles):
+                p = c.people[role]
+                name = p.get("first") or p["name"].split(" (")[0].split(" of ")[0]
+                guest = role in WAR_GUESTS
+                tip = (t("Guest · ", "Гость · ") if guest else "") + p["name"] + " · " + a.role(role)
+                if not guest and "powerful_vassal" in p.get("ties_to_ruler", ()):
+                    tip += t(" · Powerful vassal", " · Влиятельный вассал")
+                start = 3 * (i // 3)
+                width = min(3, len(roles) - start)
+                x = left + (246 - width * 80) // 2 + (i % 3) * 80
+                top = y + (i // 3) * 66
+                self.add(face(role, p["id"], x + 20, top + 7, 40))
+                self.add(label(x + 1, top + 47, 78, name, "high", 14, 19, "center", tip=tip))
+            y += ((len(roles) + 2) // 3) * 66 + 4
+
+        if not voting:
+            title(
+                t(f"Present · {len(seats)}", f"Присутствуют · {len(seats)}")
+                if not great
+                else t(f"Councillors present · {len(seats)}", f"Советники на месте · {len(seats)}"),
+                t(*HINTS["attendance"]),
+            )
+            if seats:
+                portraits(seats)
+            else:
+                self.add(
+                    label(
+                        left + 4,
+                        y,
+                        238,
+                        t("No councillors here", "Советников нет"),
+                        "weak",
+                        15,
+                        26,
+                        "center",
+                        tip=t(*HINTS["attendance"]),
+                    )
+                )
+                y += 30
+        if great:
+            tip = t(*HINTS["war_guests"])
+            title(
+                t(f"Advisory guests · {len(guests)}", f"Гости без голоса · {len(guests)}"),
+                t("Powerful vassals", "Влиятельные вассалы") + " · " + tip,
+            )
+            if guests:
+                portraits(guests)
+            else:
+                self.add(
+                    label(
+                        left + 4, y, 238, t("None present", "Никого нет"), "weak", 15, 25, "center", tip=tip
+                    )
+                )
+                y += 28
+        return y
+
     def agenda(self):
         a, c, t = self.a, self.c, self.tr
         self.add(plate(self.w - 262, 62, 250, self.h - 76))
@@ -2233,22 +2373,11 @@ class Panel:
         if a.sidebar == "offers" and not (a.seal or a.ballot or a.motion):
             return self.proposals()
         if a.room == "great":
-            tip = t(*HINTS["room_great"])
+            y = self.attendance(64, great=True)
             if c.agenda:
                 for line in lines(c.agenda, 220, 15)[:3]:
                     row(line, "bold", tip=c.agenda)
                 y += 5
-            for title, roles in (
-                (t("Advisory guests", "Приглашённые вассалы"), c.great_guests()),
-                (t("Councillors", "Советники"), c.members("council")),
-            ):
-                row(title, "bold", tip=tip)
-                if not roles:
-                    row(t("None present", "Никого нет"), "weak", tip=tip)
-                for role in roles:
-                    who = c.people[role]
-                    row(who["name"], tip=who["name"] + " · " + a.role(role) + ". " + tip)
-                y += 9
             if a.ballot or a.tabled:
                 btn(t("Resume debate", "К обсуждению"), "room_council")
             elif c.members("council"):
@@ -2489,12 +2618,9 @@ class Panel:
             self.add(label(self.w - 251, y, 229, title, "high", 19, 38, "center", tip=tip, flavor=True))
             y += 43
 
-        y = 64
+        great = c.major(a.motion or (a.ballot or {}).get("measure"))
+        y = 64 if a.ballot else self.attendance(64, great=great)
         if ordinary:
-            # Put questions first. Motions deliberately remain separate from advice.
-            if self.h >= 760:
-                self.add(backdrop(self.w - 260, y, 246, 129, "study"))
-                y += 80
             band(t("Ask the council", "Спросить совет"), t(*HINTS["room_council"]))
             for code, en, ru, icon in [
                 ("rents", "Rents and taxes", "Доходы и налоги", "income"),
@@ -2533,23 +2659,24 @@ class Panel:
             "oath": "war_outcome_white_peace",
             "redress": "relation",
         }
+        step = min(39, (self.h - y - 16) // max(1, len(motions)))
         for r in [] if a.ballot else motions:
             code = c.terms.get(r, r)
             key = "propose_" + r
             if ordinary:
-                self.add(plate(self.w - 254, y, 234, 36, "Light"))
+                self.add(plate(self.w - 254, y, 234, step - 3, "Light"))
                 self.button(
                     self.w - 254,
                     y,
                     234,
                     t(*MEASURES[code]),
                     key if available else None,
-                    36,
+                    step - 3,
                     hint=key,
                     symbol=icons.get(code, "other_laws"),
                     list_row=True,
                 )
-                y += 39
+                y += step
             else:
                 btn(t(*MEASURES[code]), key, available)
         if a.ballot:
@@ -2569,6 +2696,11 @@ class Panel:
                 tip=t(*HINTS["division"]),
             )
             y += 7
+            row(
+                t(f"Present · {total} voters", f"Присутствуют · {total} с голосом"),
+                "bold",
+                tip=t(*HINTS["attendance"]),
+            )
             for role in c.members("council"):
                 if role not in votes:
                     continue
@@ -2595,6 +2727,7 @@ class Panel:
                     )
                 )
                 y += 36
+            y = self.attendance(y, great=great, voting=True)
             if a.promises:
                 row(t("Call a new vote", "Голосуйте снова"), "bold")
             elif not a.seal and not a.released:
@@ -2613,22 +2746,6 @@ class Panel:
             ):
                 if key in c.crown and y < self.h - 50:
                     row(title + " · " + str(c.crown[key]) + "/4", "bold", tip=t(*HINTS["crown"]))
-            lords = c.war_lords()
-            if lords and y < self.h - 72:
-                row(t("Powerful vassals", "Влиятельные вассалы"), "bold", tip=tip)
-                seats = {c.people[r]["id"]: r for r in c.members("council")}
-                guests = {c.people[r]["id"]: r for r in c.great_guests()}
-                for cid, name in lords.items():
-                    if y < self.h - 50:
-                        if cid in seats:
-                            status, style = a.role(seats[cid]), "high"
-                        elif cid in guests:
-                            status, style = t("Guest", "Гость"), "bold"
-                        else:
-                            status, style = t("Absent", "Нет на совете"), "weak"
-                        person = c.people.get(seats.get(cid) or guests.get(cid), {})
-                        short = person.get("first") or name
-                        row(status + " · " + short, style, tip=name + " · " + status + ". " + tip)
         for key, en, ru in [
             ("conspiracy", "A plot is afoot", "Зреет заговор"),
             ("oath", "Peace oath in force", "Действует клятва мира"),
@@ -3486,7 +3603,7 @@ class NativeCouncil(Council):
         self.status = Text()
         self.actions = {}
         self.reports = False
-        self.page = self.turn = self.ledger_page = 0
+        self.page = self.turn = self.ledger_page = self.mail_page = 0
         self.dirty = True
         self.last_status = ""
         self.sent_cmd = self.queued_cmd = None
@@ -3525,11 +3642,28 @@ class NativeCouncil(Council):
                 self.turn = 0 if action == "latest" else self.turn + (12 if action == "earlier" else -12)
             return
         if action.startswith("read_") and action[5:].isdecimal():
-            with self.db.db:
-                self.db.db.execute(
-                    "UPDATE couriers SET unread=0 WHERE seq=? AND campaign=? AND player=? AND phase='delivered'",
-                    (int(action[5:]), self.court.campaign, self.court.player_id),
-                )
+            self.post.read(self.court, int(action[5:]))
+            return
+        if action in ("mail_newer", "mail_older") and self.reports == "business":
+            self.mail_page = max(0, self.mail_page + (1 if action == "mail_older" else -1))
+            return
+        if action.startswith("letter_") and action[7:].isdecimal():
+            if self.reports != "business" or self.task or self.order or self.seal or self.pending:
+                return
+            c = self.court
+            row = self.post.letter_position(c, int(action[7:]))
+            if not row or row[2] >= 80:
+                return
+            channel, seq, offset = row
+            role = next(
+                (r for r, p in c.people.items() if r in ALL_ROLES and str(p["id"]) == channel), None
+            )
+            if role:
+                self.dispatch("room_" + role, "")
+                if self.room == role:
+                    self.turn = offset + len(self.post.pending(c, role))
+                    if seq is not None:
+                        self.post.read(c, seq)
             return
         if action == "hear_caller" and incoming.opening(
             self.court, self.room, self.db.history(self.court, self.room)
@@ -3607,6 +3741,7 @@ class NativeCouncil(Council):
                     self.decide_deal(True)
             return
         if action == "business":
+            self.mail_page = 0
             self.reports = False if self.reports == "business" else "business"
             return
         if action.startswith("aside_"):
@@ -3671,7 +3806,6 @@ class NativeCouncil(Council):
             if action == "room_meeting" and not self.court.available_guests():
                 return
             self.choose(action[5:])
-            self.post.read(self.court, self.room)
             if self.room == "great":
                 self.say("Great Council", "Большой совет")
                 return
@@ -3985,8 +4119,6 @@ class NativeCouncil(Council):
                 self.say(f"{name} joined the meeting.", f"Приглашение принято · {name}")
             else:
                 self.say(f"{name} left the meeting.", f"{name} больше не участвует во встрече.")
-        if kind == "COURT" and value.reason == "private" and not self.replaying:
-            self.post.read(value, self.room)
 
     def inference(self, c, room):
         self.partial = []

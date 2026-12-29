@@ -66,6 +66,14 @@ HINTS = {
         "Return to the meeting. Keep the game paused while you talk. The visit lasts one game day.",
         "Вернуться к личной встрече. Оставьте игру на паузе во время беседы. Встреча длится один игровой день.",
     ),
+    "archive": (
+        "Letters you have opened, newest first. Reading them again has no cost and sends no reply.",
+        "Прочитанные письма, начиная с последних. Повторное чтение бесплатно и не отправляет ответ.",
+    ),
+    "mail_open": (
+        "Read this letter. Other unread messages stay unread. Opening the inbox alone changes nothing.",
+        "Прочесть это письмо. Остальные останутся непрочитанными. Просмотр списка ничего не меняет.",
+    ),
     "business": (
         "The number counts unread replies and new requests. Track couriers, offers and votes here. Unsigned offers expire when the court report changes.",
         "Счётчик показывает непрочитанные ответы и новые обращения. Здесь также можно следить за гонцами, предложениями и голосованиями. Неподписанные предложения действуют до обновления сведений о дворе.",
@@ -129,6 +137,10 @@ HINTS = {
     "room_great": (
         "Discuss war, laws, succession and the burdens of the realm. Up to three powerful vassals here may advise. Only councillors vote. Speaking alone enacts nothing.",
         "Обсудите войну, законы, наследование и повинности. До трёх влиятельных вассалов на месте могут дать совет. Голосуют лишь советники. Сама беседа ничего не меняет в законах.",
+    ),
+    "attendance": (
+        "Only available councillors at your location hear this discussion. Hover over a name to see the office. Each councillor has one vote.",
+        "Вас слышат только свободные советники в том же месте. Наведите курсор на имя, чтобы увидеть должность. У каждого советника один голос.",
     ),
     "room_council": (
         "Everyone seated here hears your words. You can discuss strategy or put a proposal to a vote.",
