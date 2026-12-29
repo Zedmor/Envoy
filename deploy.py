@@ -42,6 +42,7 @@ def game_options(profile, lab):
     return options
 
 
+VERSION = "0.20.0"
 SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
 MAIL_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_mail')"
 
@@ -533,7 +534,7 @@ def configure(profile, source, lab, *, installed_path=None):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.19.0"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="{VERSION}"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
         installed = (installed_path or profile) / "mod" / mod_id

@@ -384,6 +384,18 @@ class Council(Chamber):
     def inference(self, c, room):
         return Preview(c, room, self.engine)
 
+    def waiting_for_reply(self, c, room):
+        people = c.members(room)
+        if room == "meeting" and len(people) > 1:
+            return self.tr("Your guests are considering your words…", "Собеседники обдумывают ваши слова…")
+        if room in ("council", "great", "sitting"):
+            return self.tr("The council is considering your words…", "Совет обдумывает ваши слова…")
+        if len(people) == 1:
+            person = c.people[people[0]]
+            name = person.get("first") or person["name"]
+            return self.tr(f"{name} is considering your words…", f"{name} обдумывает ваши слова…")
+        return self.tr("Awaiting a reply…", "Ждём ответа…")
+
     def send(self, petition=False, opening=False, *, requested=None):
         if self.task or not self.court or self.pending or self.order:
             self.say(
@@ -446,7 +458,7 @@ class Council(Chamber):
         if not petition:
             self.add(c.player, "you")
             self.add(message, "say")
-        self.say("Hearing the court… Keep CK3 paused.", "Совет отвечает… Оставьте игру на паузе.")
+        self.say("Keep CK3 paused while you wait.", "В ожидании ответа оставьте игру на паузе.")
         job = self.executor.submit(
             audience,
             c,

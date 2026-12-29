@@ -81,6 +81,28 @@ class Conversations(unittest.TestCase):
         self.a.receive("COURT", c)
         return c
 
+    def test_thinking_names_the_actual_guest_or_group_in_both_languages(self):
+        a, c = self.a, self.c
+        a.dispatch("room_meeting", "")
+        (role,) = c.members("meeting")
+        name = c.people[role].get("first") or c.people[role]["name"]
+        a.task = (None, c, "meeting", "Your advice?", False)
+        try:
+            gui = Panel(a).build()
+            self.assertIn(name + " is considering", gui.replace("#!", ""))
+            self.assertNotIn("council is considering", gui)
+            a.ru = True
+            gui = Panel(a).build()
+            self.assertIn(name + " обдумывает", gui.replace("#!", ""))
+            self.assertNotIn("Совет обдумывает", gui)
+            c.invited.add(c.people["marshal"]["id"])
+            self.assertIn("Собеседники обдумывают", Panel(a).build())
+            a.ru = False
+            self.assertIn("Your guests are considering", Panel(a).build())
+            self.assertIn("council", a.waiting_for_reply(c, "council"))
+        finally:
+            a.task = None
+
     def test_end_meeting_releases_guests_and_preserves_history(self):
         a = self.a
         c = self.answer("steward", "yes")

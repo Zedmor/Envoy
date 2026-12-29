@@ -183,9 +183,11 @@ envoy_snapshot = {
 # CK3 buffers the final 4096 bytes of debug.log on Windows while paused.
 # Cross the buffer boundary once per dispatch, never on idle polls.
 envoy_finish_dispatch = {
-    while = {
-        count = 26
-        debug_log = "Envoy dispatch complete ................................................................................................................"
+    hidden_effect = {
+        while = {
+            count = 26
+            debug_log = "Envoy dispatch complete ................................................................................................................"
+        }
     }
 }
 envoy_check_term = {

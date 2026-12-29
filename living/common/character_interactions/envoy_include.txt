@@ -34,7 +34,10 @@ envoy_include_interaction = {
         scope:recipient = { envoy_nearby_listener = { HOST = scope:actor } }
     }
     on_accept = {
-        scope:recipient = { save_scope_as = envoy_listener }
-        scope:actor = { envoy_ask_listener = yes }
+        custom_tooltip = envoy_include_desc
+        hidden_effect = {
+            scope:recipient = { save_scope_as = envoy_listener }
+            scope:actor = { envoy_ask_listener = yes }
+        }
     }
 }

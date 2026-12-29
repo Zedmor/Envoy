@@ -1,0 +1,34 @@
+# Envoy changelog
+
+[Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
+
+## 0.20.0 · 2026-12-29
+
+Tested with Windows Steam CK3 1.21.2. Update between sessions. Back up your separate Envoy saves before changing versions.
+
+### Letters
+
+- Send another letter while a courier is on the road. Envoy queues messages to the same person and delivers their replies in order.
+- Click a delivered letter in the CK3 banner, message feed or message history to go to the conversation. Dismissing a notice leaves the letter unread.
+- The Inbox separates unread letters from those you have already seen.
+
+### Conversations and audiences
+
+- Long conversations open at the latest words. Choose **Read history** for scrolling and **Latest** to return to the bottom.
+- See who is present in the Small and Great Councils in the portrait column on the right.
+- A private audience names the person considering your words. A group meeting refers to the guests.
+- Meeting requests explain who travels, when the conversation opens and what happens on refusal. Removed an internal repetition count that appeared in CK3’s effect preview.
+
+### Distribution
+
+- First [Steam Workshop package](docs/PUBLISHING.md). The launcher playset offers a limited defensive strategy change. The included source builds the full AI companion using your own CK3 installation. Follow the [setup guide](docs/INSTALL.md) to enable conversations.
+
+## 0.19.0
+
+- Open Envoy from **F4**. Find private meetings, letters and conspirators on the corresponding CK3 screens.
+- Convene a Great Council on matters of war and the realm. Check which councillors can attend in person.
+- Approve individual assignments or delegate routine duties. Track proposals and progress from **Assignments**.
+
+## 0.18.0
+
+- Ask your liege or vassals to repay earlier assistance with political support or relief. They can remind you of a debt too.

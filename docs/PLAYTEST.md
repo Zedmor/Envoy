@@ -1,5 +1,13 @@
 # Envoy in live campaigns
 
+## Five gold for Beaumont in 0.20.0
+
+In an isolated English 1066 campaign we asked what William’s sailing meant for France. At first, only the archbishop could attend. For a repeatable group test we brought three councillors to the king’s location by script and asked whether the treasury could pay for a watch. We also advanced the young king’s age for the adult audience test. No player save supplied the conversations.
+
+[The four answers](images/watch-en.jpg) led to a concrete offer. The chancellor wanted five gold and a tenth of Beaumont’s levies for three years. The spymaster questioned whether the duke’s army would even pass there. The archbishop wanted reports from two independent roads. We left the project unapproved and [asked the chancellor in private](images/audience-en.png) what delay would cost. This run verified the proposal and conversation screens. It did not charge the treasury.
+
+We exercised history, returned to the latest reply and switched away and back. All four names and the approval terms fit at 1440 × 810 with 90% UI scale. We also checked the [single speaker waiting message](images/answering-en.png), [local invitation](images/invitation-local-en.png) and [travel invitation](images/invitation-en.png) in CK3. The guest’s refusal score remained visible.
+
 [Player guide](PLAY.md) · [Test instructions](DEVELOPMENT.md) · [How a ruling works](ARCHITECTURE.md)
 
 ## Two favours between brothers in 0.18.0

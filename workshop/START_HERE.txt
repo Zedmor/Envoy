@@ -1,0 +1,30 @@
+Envoy for Crusader Kings III
+https://github.com/Zedmor/Envoy
+
+For conversations in CK3, read docs/INSTALL.md first.
+Online instructions and illustrated guide
+https://github.com/Zedmor/Envoy/blob/main/docs/INSTALL.md
+https://github.com/Zedmor/Envoy/blob/main/docs/PLAY.md
+
+The ordinary playset only changes how a few outmatched AI defenders choose
+objectives. You can leave this item out of your playset for the full game.
+
+After installing the prerequisites, close CK3. In Ubuntu in WSL, enter the
+source folder here. Adjust the library path if Steam is on another drive.
+
+cd "/mnt/c/Program Files (x86)/Steam/steamapps/workshop/content/1158310/3865658952/source"
+python3 doctor.py
+# Continue after every check passes
+python3 deploy.py --start
+
+You need Windows Python and Ubuntu in WSL. Sign in to your own provider
+through its official tools. Relevant game context, dialogue and memories
+go to that provider. Usage limits and charges may apply.
+Start a fresh, single-player non-Ironman campaign. Pause and open F4,
+then Envoy. Or right-click a character to request a meeting.
+
+Workshop updates replace this download. To update the separate profile,
+close CK3, back up your Envoy saves and repeat the setup checks and deployment.
+Unsubscribing removes the download. See docs/INSTALL.md to remove the profile.
+
+Free unofficial fan project. Crusader Kings III belongs to Paradox.

@@ -20,15 +20,18 @@ class Distribution(unittest.TestCase):
                     path = (page.parent / unquote(ref.path)).resolve() if ref.path else page
                     self.assertTrue(path.is_relative_to(ROOT))
                     self.assertTrue(path.exists(), path)
-                    if path.suffix == ".png":
+                    if path.suffix in (".png", ".jpg"):
                         images.add(path)
                         with path.open("rb") as f:
-                            self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
+                            magic = b"\xff\xd8\xff" if path.suffix == ".jpg" else b"\x89PNG\r\n\x1a\n"
+                            self.assertEqual(f.read(len(magic)), magic)
                     if ref.fragment:
                         headings = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
                         anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
                         self.assertIn(ref.fragment, anchors)
-        self.assertEqual(images, set((ROOT / "docs/images").glob("*.png")))
+        self.assertEqual(
+            images, {img for img in (ROOT / "docs/images").iterdir() if img.suffix in (".png", ".jpg")}
+        )
         self.assertTrue(images)
 
     def test_localisation_has_all_keys_in_both_languages(self):
@@ -87,6 +90,15 @@ class Distribution(unittest.TestCase):
         accepted, declined = acceptance.split("on_decline = {")
         self.assertIn("envoy_accept_meeting = yes", accepted.split("on_accept = {")[1])
         self.assertNotIn("envoy_accept_meeting", declined)
+        self.assertIn("hidden_effect = {", accepted.split("on_accept = {")[1])
+        for outcome in ("local_result", "visit_result", "host_result", "privacy", "decline_result"):
+            self.assertIn("custom_tooltip = envoy_meet_" + outcome, meeting)
+        flush = (
+            (common / "scripted_effects/envoy_snapshot.txt")
+            .read_text()
+            .split("envoy_finish_dispatch = {", 1)[1]
+        )
+        self.assertRegex(flush, r"^\s*hidden_effect = \{\s*while = \{\s*count = 26")
         travel = (common / "scripted_effects/envoy_meetings.txt").read_text(encoding="utf-8-sig")
         self.assertEqual(travel.count("start_travel_plan = {"), 2)
         self.assertEqual(travel.count("return_trip = yes"), 2)

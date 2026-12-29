@@ -15,8 +15,11 @@ envoy_audience_interaction = {
         scope:recipient = { is_alive = yes is_ai = yes }
     }
     on_accept = {
-        scope:recipient = { save_scope_as = envoy_addressee }
-        scope:actor = { envoy_open_letter = yes }
+        custom_tooltip = envoy_audience_interaction_desc
+        hidden_effect = {
+            scope:recipient = { save_scope_as = envoy_addressee }
+            scope:actor = { envoy_open_letter = yes }
+        }
     }
 }
 
@@ -97,13 +100,28 @@ envoy_meet_interaction = {
         }
     }
     on_accept = {
-        scope:actor = { save_scope_as = envoy_host }
-        scope:recipient = { save_scope_as = envoy_visitor }
-        scope:actor = { envoy_accept_meeting = yes }
+        if = {
+            limit = { scope:recipient = { is_at_same_location = scope:actor } }
+            custom_tooltip = envoy_meet_local_result
+        }
+        else_if = {
+            limit = { scope:envoy_visit_them = yes }
+            custom_tooltip = envoy_meet_visit_result
+        }
+        else = { custom_tooltip = envoy_meet_host_result }
+        custom_tooltip = envoy_meet_privacy
+        hidden_effect = {
+            scope:actor = { save_scope_as = envoy_host }
+            scope:recipient = { save_scope_as = envoy_visitor }
+            scope:actor = { envoy_accept_meeting = yes }
+        }
     }
     on_decline = {
-        scope:actor = { send_interface_toast = {
-            type = event_toast_effect_bad title = envoy_meet_declined left_icon = scope:recipient
-        } }
+        custom_tooltip = envoy_meet_decline_result
+        hidden_effect = {
+            scope:actor = { send_interface_toast = {
+                type = event_toast_effect_bad title = envoy_meet_declined left_icon = scope:recipient
+            } }
+        }
     }
 }

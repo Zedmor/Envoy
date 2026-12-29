@@ -151,8 +151,12 @@ HINTS = {
         "Прокрутите список советников, правителей и недавних собеседников. Выберите имя для личной переписки.",
     ),
     "messages": (
-        "Scroll up for earlier exchanges. Select an underlined name to inspect that person.",
-        "Прокрутите вверх к предыдущим беседам. Нажмите на подчёркнутое имя, чтобы открыть сведения о персонаже.",
+        "Choose Read history for earlier exchanges. Select an underlined name to inspect that person.",
+        "Нажмите «Вся беседа», чтобы вернуться к прежним словам. Нажмите на подчёркнутое имя, чтобы узнать о персонаже.",
+    ),
+    "scrollback": (
+        "Scroll through the exchange above. Choose Latest to return to the newest words.",
+        "Прокрутите беседу. Кнопка «К последним» вернёт вас к последним словам.",
     ),
     "earlier": ("Read the previous twelve exchanges.", "Открыть двенадцать более ранних бесед."),
     "later": ("Read the next twelve exchanges.", "Открыть двенадцать более поздних бесед."),

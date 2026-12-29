@@ -66,13 +66,30 @@ We verified the Claude path using simulated API streams with a real CK3 campaign
 
 ## Build the profile
 
-Open Ubuntu in WSL. Keep CK3 closed and Steam running.
+Open Ubuntu in WSL. Keep CK3 closed and Steam running. Choose **one** source below.
+
+### From Steam Workshop
+
+Subscribe to [Envoy on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) and wait for the download to finish. Leave it out of your regular playset for the full experience. Enabling the playset item alone changes defensive strategy for selected nearby rulers. The separate profile includes that change and adds the council.
+
+In Ubuntu, open the downloaded source. Replace the library path if you keep CK3 on another drive.
+
+```sh
+cd "/mnt/c/Program Files (x86)/Steam/steamapps/workshop/content/1158310/3865658952/source"
+python3 doctor.py
+```
+
+If Steam omits a file or the directory is missing, use the GitHub steps below. Both sources build the same profile. Workshop updates replace the download. Repeat the check and deployment between sessions to update your installed profile.
+
+### From GitHub
 
 ```sh
 git clone https://github.com/Zedmor/Envoy.git
 cd Envoy
 python3 doctor.py
 ```
+
+### Check the game and start
 
 The default Steam library is on C under Program Files (x86). For a different library, set `CK3_GAME` to its **game** subdirectory before running the checks and deployment. For example, a library on D might use
 
@@ -126,7 +143,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 
 ## Update, roll back or remove
 
-With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. For Claude Code use `python3 doctor.py --engine claude-code` in the check below. For API access use `python3 doctor.py --engine claude`. From the source checkout in WSL, run
+With CK3 and its controller closed, back up the **whole** `%LOCALAPPDATA%\CK3Envoy` folder. This keeps the matching code, profile, saves and local dialogue history together. For Claude Code use `python3 doctor.py --engine claude-code` in the check below. For API access use `python3 doctor.py --engine claude`. From a Git checkout in WSL, run
 
 ```sh
 git pull --ff-only

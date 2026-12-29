@@ -621,32 +621,12 @@ class Panel:
             {calls}
         }}""")
 
-    def scroll(self, name, x, y, w, h, cards, *, end_offset=0):
-        bar = "using = Scrollbar_Vertical"
-        if end_offset:
-            # The stock scrollbar starts at zero. Seed the actual overflow in
-            # GUI units once, without binding the value while the player scrolls.
-            bar = f"""scrollbar = {{
-                name = "vertical_scrollbar"
-                direction = vertical size = {{ 12 12 }} wheelstep = 60
-                min = 0 max = {end_offset} page = {h} value = {end_offset}
-                track = {{ button = {{
-                    size = {{ 12 12 }} texture = "gfx/interface/scrollbars/scrollbar_track_vertical.dds"
-                    spriteType = Corneredtiled spriteborder = {{ 0 3 }}
-                }} }}
-                slider = {{ button = {{
-                    texture = "gfx/interface/scrollbars/scrollbar_slider.dds"
-                    spriteType = Corneredtiled spriteborder = {{ 0 3 }}
-                    framesize = {{ 12 40 }} minimumsize = {{ -1 40 }}
-                }} }}
-                dec_button = {{ button = {{}} }}
-                inc_button = {{ button = {{}} }}
-            }}"""
+    def scroll(self, name, x, y, w, h, cards):
         self.add(f"""scrollarea = {{
             name = "{name}"
             position = {{ {x} {y} }} size = {{ {w} {h} }}
             scrollbarpolicy_horizontal = always_off
-            scrollbar_vertical = {{ {bar} }}
+            scrollbar_vertical = {{ using = Scrollbar_Vertical }}
             scrollwidget = {{
                 vbox = {{
                     spacing = 2
@@ -752,7 +732,7 @@ class Panel:
             for role, speech in a.partial:
                 rows.append(Speech(role, c.people[role]["name"], a.role(role), speech))
             if not a.partial:
-                rows.append(note(t("Waiting for the first speaker…", "Ждём ответа…"), "weak"))
+                rows.append(note(t("Awaiting a reply…", "Ждём ответа…"), "weak"))
             entries.append((c.date, rows, self.names))
         if not entries:
             self.welcome(*self.opening(), height, body)
@@ -760,6 +740,7 @@ class Panel:
         # The chronicle is already chronological, even for same-day entries.
         cards = []
         pending_height = 0
+        reply_height = 0
         for index, (day, items, names) in enumerate(entries):
             live = bool(a.task and index == len(entries) - 1)
             tag = t("Speaking…", "Идёт беседа") if live else day
@@ -769,12 +750,22 @@ class Panel:
             cards.extend(group)
             if index >= len(entries) - len(pending):
                 pending_height += sum(h + 2 for h, _ in group)
-        more = (count > 12 or start > 0) and not a.task
+            elif index == len(entries) - len(pending) - 1 and a.room in c.people and not a.task:
+                # Count the actual reply and reaction, including long, wrapped speeches.
+                last = next((i for i in reversed(range(len(items))) if isinstance(items[i], Speech)), None)
+                if last is not None:
+                    reply = self.exchange_cards(items[last:], names or self.names, day, width, body, None)
+                    reply_height = sum(h + 2 for h, _ in reply) - 2
+        total = sum(h + 2 for h, _ in cards) - 2
+        more = (count > 12 or start > 0 or total > height) and not a.task
         viewport = height - (36 if more else 0)
-        total = sum(h + 2 for h, _ in cards)
-        # The scroll view opens at the bottom. Leave a reply unread when
-        # outgoing letters would cover even its last lines and reaction.
-        if a.room in c.people and not (start or self.busy) and pending_height + 120 <= viewport:
+        pinned = total > viewport and not (a.browsing or a.task)
+        # Keep the unread marker if pending letters hide the last response.
+        if (
+            a.room in c.people
+            and not (start or self.busy or a.browsing)
+            and 0 < reply_height <= viewport - pending_height
+        ):
             seq = a.post.latest_unread(c, c.people[a.room]["id"])
             if seq is not None:
                 key = f"e{self.rev}_read_{seq}"
@@ -792,25 +783,45 @@ class Panel:
             # preview to the bottom, keeping as much preceding dialogue as fits.
             while len(cards) > 1 and total > viewport:
                 total -= cards.pop(0)[0] + 2
-        self.scroll(
-            "envoy_messages",
-            self.cx + 18,
-            114 + max(0, viewport - total),
-            self.cw - 30,
-            min(total, viewport),
-            [card for _, card in cards],
-            end_offset=max(0, total - viewport),
-        )
+        if pinned:
+            # CK3 resets the scroll thumb while measuring the children. Place
+            # the bottom edge of the last card explicitly, including on reopen.
+            y = viewport
+            visible_cards = []
+            for h, card in reversed(cards):
+                if h > y:
+                    # Never show an orphaned line or a cropped speaker name.
+                    break
+                y -= h
+                visible_cards.append(card.replace("widget = {", f"widget = {{ position = {{ 0 {y} }}", 1))
+                if y <= 0:
+                    break
+                y -= 2
+            self.add(f"""widget = {{
+                name = "envoy_messages_tail"
+                position = {{ {self.cx + 18} 114 }} size = {{ {self.cw - 30} {viewport} }}
+                scissor = yes
+                {"".join(reversed(visible_cards))}
+            }}""")
+        else:
+            self.scroll(
+                "envoy_messages",
+                self.cx + 18,
+                114 + max(0, viewport - total),
+                self.cw - 30,
+                min(total, viewport),
+                [card for _, card in cards],
+            )
         if more:
             y = self.h - 235
             self.button(
                 self.cx + 16,
                 y,
                 156,
-                t("Older letters", "Старые письма"),
-                "earlier" if start + 12 < count else None,
+                t("Read history", "Вся беседа") if pinned else t("Older", "Ранее"),
+                "scrollback" if pinned else "earlier" if start + 12 < count else None,
                 30,
-                hint="earlier",
+                hint="scrollback" if pinned else "earlier",
             )
             self.button(
                 self.cx + 180,
@@ -826,7 +837,7 @@ class Panel:
                 y,
                 149,
                 t("Latest", "К последним"),
-                "latest" if start else None,
+                "latest" if start or a.browsing else None,
                 30,
                 hint="latest",
             )
@@ -976,10 +987,11 @@ class Panel:
             if live_height:
                 wrapped = wrapped[-max(1, (live_height - 62) // pitch) :]
             # Avoid splitting a long live reply into a second heading.
-            block = len(wrapped) if live_height else 14
+            # One complete card must fit the smallest history viewport.
+            block = len(wrapped) if live_height else min(14, max(1, (self.h - 320 - 36 - 36) // pitch))
             while wrapped:
                 chunk, wrapped = wrapped[:block], wrapped[block:]
-                h = max(face_size + 20, 42 + pitch * len(chunk))
+                h = max(face_size + 20, 36 + pitch * len(chunk))
                 bits = []
                 if player:
                     bits.append(plate(0, 1, width, h - 2, "Light"))
@@ -3096,10 +3108,13 @@ class Panel:
             message = (
                 (t("Speaking… ", "Слово держит ") + c.people[a.partial[-1][0]]["name"])
                 if a.partial
-                else t("The court is considering your words…", "Совет обдумывает ваши слова…")
+                else a.waiting_for_reply(a.task[1], a.task[2])
             )
         if a.task and a.activity in TOPICS:
             message = t(*TOPICS[a.activity][1:])
+            if a.room == "meeting" and len(c.members("meeting")) == 1:
+                person = c.people[c.members("meeting")[0]]
+                message = (person.get("first") or person["name"]) + " · " + message
         width = self.cw - 26
         parts = lines(message, width, 16, resources=True)
         if status and len(parts) == 1 and not term and not self.busy:
@@ -3661,6 +3676,7 @@ class NativeCouncil(Council):
         self.actions = {}
         self.reports = False
         self.page = self.turn = self.ledger_page = self.mail_page = 0
+        self.browsing = False
         self.dirty = True
         self.last_status = ""
         self.sent_cmd = self.queued_cmd = None
@@ -3692,12 +3708,18 @@ class NativeCouncil(Council):
         self.dirty = True
 
     def dispatch(self, action, message):
+        if action == "scrollback":
+            self.browsing = True
+            return
         if action in ("prev", "next", "earlier", "later", "latest"):
             if action in ("prev", "next"):
                 self.page += 1 if action == "next" else -1
             else:
                 self.page = 0
-                self.turn = 0 if action == "latest" else self.turn + (12 if action == "earlier" else -12)
+                self.browsing = action != "latest"
+                self.turn = (
+                    0 if action == "latest" else max(0, self.turn + (12 if action == "earlier" else -12))
+                )
             return
         if action.startswith("read_") and action[5:].isdecimal():
             self.post.read(self.court, int(action[5:]))
@@ -3836,6 +3858,7 @@ class NativeCouncil(Council):
                 self.say("Automatic hearings off.", "Автоматические слушания отключены.")
             return
         self.page = self.turn = 0
+        self.browsing = False
         self.reports = False
         if action in ("profile", "dealings", "confidants"):
             self.sidebar = action
@@ -4061,6 +4084,8 @@ class NativeCouncil(Council):
                     self.actions = {}
                     self.reports = False
                     self.sidebar = "profile"
+                    self.turn = 0
+                    self.browsing = False
                     if self.room != "council":
                         self.dispatch("room_council", "")
                 self.reopen = secrets.token_hex(6)
@@ -4186,6 +4211,7 @@ class NativeCouncil(Council):
                 self.preview.cancel()
             self.reports = False
             self.turn = self.page = 0
+            self.browsing = False
         super().receive(kind, value)
         if (
             kind == "COURT"

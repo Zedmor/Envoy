@@ -12,7 +12,7 @@
 2. Play a landed ruler and pause the game. Press **F4**, select your own council tab and choose **Envoy** / **Посланник**. This opens the full council or resumes its debate. Finish any exchange or signature already in progress. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
 3. Choose **Small Council** / **Малый совет** or a name on the left. For a private conversation, right-click a living AI character’s portrait. Choose **Write privately** / **Написать лично** for a draft or **Request a meeting** / **Попросить о встрече** to invite them. You can also use **Find a character** / **Найти персонажа** to locate a portrait. Formal agreements have their own eligibility rules.
 4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Changing the audience keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
-5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. Read from top to bottom. New messages appear above the composer. Scroll up to read earlier exchanges, or scroll over the left column for more people. The history loads twelve exchanges at a time. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
+5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. The conversation opens at the newest words, just above the composer. For a long conversation, select **Read history** and scroll through earlier exchanges. Choose **Latest** to jump back to the end. Scroll over the left column for more people. The history loads twelve exchanges at a time. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
 6. **Reports & accounts** / **Отчёты и казна** opens the political and foreign reports. **Domain and accounts** / **Владения и казна** shows gold, income, troop counts and actual and baseline county control, with comparisons from your last active agreement where available.
 
 **Dictating a draft.** When the message field appears, it requests keyboard focus. If using a dictation utility, wait for the caret and keep the same conversation open until the text appears. Review the recipient before pressing Enter. Envoy itself only receives text.
@@ -59,7 +59,7 @@ As a landed ruler, right-click a living AI character. **Write privately** / **Н
 
 CK3 checks that both of you are available adults, within diplomatic range and at peace with one another. Opinion, friendship, rivalry, marriage, shyness and rank affect acceptance. Advance time for their answer.
 
-If you are already together, agreement opens the meeting locally. If you are apart, compare the two choices before sending.
+Compare the [invitation for someone nearby](images/invitation-local-en.png) with a [request that requires travel](images/invitation-en.png). The preview names the guest and explains what acceptance means. Declining starts no journey. If you are already together, agreement opens the meeting locally. If you are apart, compare the two choices before sending.
 
 | Choice | What happens if they accept |
 |---|---|
@@ -68,7 +68,7 @@ If you are already together, agreement opens the meeting locally. If you are apa
 
 Both journeys include a return home. The meeting can open only when both characters are together. If the other person moves away, becomes unavailable or goes to war with you before arrival, the visit can fail. Choosing **Write privately** remains an option when you cannot meet.
 
-Envoy pauses on arrival. Keep the game paused while you talk. The meeting lasts one game day.
+Envoy pauses on arrival. Keep the game paused while you talk. The meeting lasts one game day. [See a private reply in progress](images/answering-en.png). A single guest is named while considering your words. Check the names at the right before inviting someone else.
 
 **End meeting** / **Завершить встречу** dismisses all guests immediately. Unsigned offers lapse. The conversation history, agreements and any return journey remain. When a speaker is replying or CK3 is confirming an action, wait for it to finish. The **×** only hides the chat. To resume while the guests are still present, open **F4 → Envoy** and select **Resume meeting** on the left.
 

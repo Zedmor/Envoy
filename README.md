@@ -6,9 +6,23 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.19.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.20.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
-[Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
+[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Install](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
+
+![Four councillors argue over the cost of watching the Norman marches. The chancellor’s offer is ready for the king.](docs/images/watch-en.jpg)
+
+*France, 1066, in a staged test campaign. Thibault wants five gold for a watch at Beaumont. Robert thinks carters on the road to Paris will hear news first. The terms under the conversation show what the county gains and how many levies it will lose.*
+
+### Follow the five gold
+
+1. **Ask for a second opinion.** [Open a private letter](docs/images/correspondence-en.png) or [meet Thibault in person](docs/images/audience-en.png). Ask why he chose Beaumont. He can explain himself without the spymaster listening.
+2. **Decide what to authorise.** Return to the council. Check the three-year levy penalty before approving. You can set the proposal aside or seek a vote. Open [Assignments](docs/images/assignments-en.png) to see who already has a duty and where you can delegate.
+3. **Widen the debate.** For a question affecting the realm, [open the Great Council](docs/images/assembly-en.png). The portraits show who can hear you. A lord away from court can still get a letter.
+
+The Workshop download includes the source. **AI conversations require [one-time companion setup](docs/INSTALL.md#from-steam-workshop).** Enabling the normal playset alone changes defensive strategy for selected nearby rulers.
+
+### A council in Russian
 
 ![A Russian council in CK3. Adrian recommends saving for a duchy. Elena challenges him to invest in the county instead.](docs/images/chamber-ru.png)
 
@@ -105,6 +119,6 @@ For a first installation, follow the [setup and troubleshooting guide](docs/INST
 
 See [future gameplay ideas](IDEAS.md) and the [automated checks](.github/workflows/tests.yml).
 
-The [illustrated case study](docs/PLAYTEST.md) shows a real test campaign, including accelerated seasonal checks. [Development notes](docs/DEVELOPMENT.md) explain which tests run without a game or model. [Distribution notes](docs/PUBLISHING.md) explain the source release and Workshop considerations.
+The [illustrated case study](docs/PLAYTEST.md) shows a real test campaign, including accelerated seasonal checks. [Development notes](docs/DEVELOPMENT.md) explain which tests run without a game or model. [Distribution notes](docs/PUBLISHING.md) explain the contents of the Steam and GitHub releases.
 
 Envoy is an independent fan project. Crusader Kings III and its game content belong to their respective owners. Paradox Interactive, OpenAI and Anthropic do not sponsor or endorse this project. The installer builds the required overrides locally. No game installation, DLC, subscription or API credit is included.
