@@ -251,8 +251,16 @@ class Delegation(unittest.TestCase):
                 )
                 self.assertLessEqual(x + w, panel.cx + panel.cw)
                 self.assertLessEqual(y + h, panel.h - 206)
-                tail = re.search(r'name = "envoy_messages_tail"[^}]+\} size = \{ \d+ (\d+) \}', text)
-                self.assertLessEqual(114 + int(tail[1]) + 36, y)
+                # With CK3's font widths the whole letter can fit the wide panel.
+                viewport = re.search(
+                    r'name = "envoy_messages(_tail)?"\s+position = \{ \d+ (\d+) \} size = \{ \d+ (\d+) \}',
+                    text,
+                )
+                self.assertIsNotNone(viewport)
+                extra = 36 if viewport[1] else 0
+                self.assertLessEqual(int(viewport[2]) + int(viewport[3]) + extra, y)
+        a.dimensions = (1220, 710)
+        self.assertIn("envoy_messages_tail", Panel(a).build())
         a.dispatch("scrollback", "")
         self.assertNotIn("envoy_assignment_card", Panel(a).build())
         a.dispatch("latest", "")
