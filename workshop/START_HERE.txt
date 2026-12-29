@@ -10,6 +10,10 @@ https://github.com/Zedmor/Envoy/blob/main/docs/INSTALL.md#from-steam-workshop
 3. Open Envoy Launcher on your desktop. Choose your AI provider and play
    a new single-player, non-Ironman campaign as a landed ruler.
    Pause, press F4 and open Envoy. Right-click portraits for letters or meetings.
+   Try the optional CK3 advice lesson or search the Encyclopedia for Envoy.
+
+To ask a local AI agent to install Envoy on this PC, give it this link
+https://raw.githubusercontent.com/Zedmor/Envoy/main/INSTALL_FOR_AGENTS.md
 
 Steam downloads everything from Envoy. The regular Paradox playset alone
 changes defensive priorities for some AI rulers. The installer builds

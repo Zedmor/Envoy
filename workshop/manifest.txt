@@ -31,6 +31,8 @@ event_windows.py
 living/common/character_interactions/envoy_audience.txt
 living/common/character_interactions/envoy_include.txt
 living/common/character_memory_types/envoy.txt
+living/common/game_concepts/envoy.txt
+living/common/important_actions/envoy.txt
 living/common/messages/envoy_mail.txt
 living/common/modifiers/envoy_programs.txt
 living/common/on_action/envoy_court.txt
@@ -59,6 +61,7 @@ living/common/scripted_triggers/envoy_meetings.txt
 living/common/scripted_triggers/envoy_obligations.txt
 living/common/scripted_triggers/envoy_sittings.txt
 living/common/scripted_triggers/envoy_terms.txt
+living/common/tutorial_lessons/envoy.txt
 living/events/envoy_audience.txt
 living/events/envoy_post.txt
 living/gui/envoy.gui

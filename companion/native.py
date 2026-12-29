@@ -91,6 +91,7 @@ def label(
     prefix=None,
     flavor=False,
     passive=False,
+    tooltip_key=None,
 ):
     plain = literal(s)
     rich = decorate(plain, names, resources, prefix)
@@ -103,6 +104,8 @@ def label(
         if tip or full != shown
         else ("" if "#" in rich else "alwaystransparent = yes")
     )
+    if tooltip_key:
+        helptext = f'tooltip = "{tooltip_key}"'
     if passive:
         helptext = "alwaystransparent = yes"
     return f"""text_single = {{
@@ -560,6 +563,7 @@ class Panel:
                 42,
                 "center",
                 flavor=True,
+                tooltip_key="game_concept_envoy_guide_desc",
             )
         )
         self.add(
@@ -2822,6 +2826,7 @@ class Panel:
             )
         self.add(f"""widget = {{
             name = "envoy_composer"
+            widgetid = "envoy_composer"
             position = {{ {self.cx + 10} {self.h - 132} }} size = {{ {self.cw - 20} 44 }}
             state = {{
                 name = "envoy_bind"

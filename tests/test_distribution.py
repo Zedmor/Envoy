@@ -62,6 +62,60 @@ class Distribution(unittest.TestCase):
                         self.assertGreaterEqual(depth, 0)
                     self.assertEqual(depth, 0)
 
+    def test_advice_is_optional_and_has_no_campaign_effect(self):
+        common = ROOT / "living/common"
+        alert = (common / "important_actions/envoy.txt").read_text()
+        lesson = (common / "tutorial_lessons/envoy.txt").read_text()
+        for condition in (
+            "type = tutorial",
+            "has_multiple_players = no",
+            "is_landed = yes",
+            "is_gamestate_tutorial_active = no",
+            "should_show_tutorial_alert = { LESSON = reactive_advice_envoy }",
+            "effect = { start_tutorial_lesson = reactive_advice_envoy }",
+        ):
+            self.assertIn(condition, alert)
+        self.assertIn("chain = reactive_advice", lesson)
+        self.assertIn("start_automatically = no", lesson)
+        self.assertNotRegex(lesson, r"effect\s*=|pause_game\s*=|enabled\s*=")
+        steps = dict(
+            re.findall(r"^    (envoy_lesson_\w+) = \{(.*?)^    \}", lesson, re.MULTILINE | re.DOTALL)
+        )
+        self.assertGreaterEqual(len(steps), 3)
+        for name, step in steps.items():
+            self.assertIn(f'text = "{name}_desc"', step)
+            self.assertIn('button_id = "read_later"', step)
+            self.assertIn("target = lesson_abort", step)
+            self.assertIn("target = lesson_finish", step)
+            for target in re.findall(r"target = (\w+)", step):
+                self.assertIn(target, {*steps, "lesson_finish", "lesson_abort"})
+        # A reader can follow Next to completion without opening any panel or sending a prompt.
+        pending = set(steps)
+        name = next(iter(steps))
+        while name != "lesson_finish":
+            pending.remove(name)
+            (name,) = re.findall(r'button_id = "next"[^}]*target = (\w+)', steps[name])
+        self.assertFalse(pending)
+
+    def test_encyclopedia_and_lesson_text(self):
+        common = ROOT / "living/common"
+        concepts = (common / "game_concepts/envoy.txt").read_text()
+        keys = set(re.findall(r"^(envoy_\w+) = ", concepts, re.MULTILINE))
+        lesson = (common / "tutorial_lessons/envoy.txt").read_text()
+        steps = set(re.findall(r"^    (envoy_lesson_\w+) = ", lesson, re.MULTILINE))
+        for page in (ROOT / "living/localization").glob("*/*.yml"):
+            text = page.read_text(encoding="utf-8-sig")
+            loc = dict(re.findall(r'^ (\w+): "(.+)"$', text, re.MULTILINE))
+            for key in {*steps, *("game_concept_" + key for key in keys), "action_reactive_advice_envoy"}:
+                self.assertIn(key, loc)
+                self.assertIn(key + "_desc", loc)
+            self.assertIn("action_reactive_advice_envoy_click", loc)
+            self.assertIn("reactive_advice_envoy", loc)
+            self.assertIn("[envoy_guide|E]", loc["envoy_request_desc"])
+            self.assertEqual(set(re.findall(r"\[(envoy_\w+)\|E\]", text)), keys)
+            for ref in re.findall(r"\$(envoy_\w+)\$", text):
+                self.assertIn(ref, loc)
+
     def test_coalition_eligibility_is_resolved_before_forgiveness(self):
         text = (ROOT / "living/common/scripted_effects/envoy_politics.txt").read_text(encoding="utf-8-sig")
         decay = text.index("change_variable = { name = envoy_grudge add = -1 }")

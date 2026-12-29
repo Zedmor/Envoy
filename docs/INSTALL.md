@@ -17,7 +17,7 @@ The tested setup uses the Steam edition of **Crusader Kings III 1.21.2** on Wind
    `C:\Program Files (x86)\Steam\steamapps\workshop\content\1158310\3865658952`
 
 4. Open **Install Envoy.py** with Windows Python. Keep the **source** folder beside it. Confirm the destination. If asked for the game location, select **Crusader Kings III → game**. If the file opens in an editor, open Terminal in the item folder and run `python "Install Envoy.py"`.
-5. Open **Envoy Launcher** from your desktop, choose Codex or Claude, and start a fresh single-player, non-Ironman campaign as a landed ruler. Pause and open **F4 → Envoy**. For a private letter, right-click another character.
+5. Open **Envoy Launcher** from your desktop, choose Codex or Claude, and start a fresh single-player, non-Ironman campaign as a landed ruler. Try the [optional in-game lesson](PLAY.md#learn-inside-ck3) or pause and open **F4 → Envoy**. For a private letter, right-click another character.
 
 The installer creates **%LOCALAPPDATA%\CK3Envoy**. If the desktop shortcut is unavailable, open **Envoy Launcher.cmd** there. Setup makes no AI request. To check the downloaded files without installing or launching, run `python "Install Envoy.py" --check` from that folder in the Steam download. The test builds and removes a temporary profile. Check provider access separately.
 

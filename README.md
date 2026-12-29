@@ -6,7 +6,7 @@ Open **F4 → Envoy** for a group discussion or right-click a portrait for a mee
 
 [Watch Before Dawn · 72 seconds](https://www.youtube.com/watch?v=LT9lss6ovSg) · [Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952) · [Set up Codex or Claude](docs/INSTALL.md#from-steam-workshop) · [Player guide](docs/PLAY.md) · [Changelog](CHANGELOG.md)
 
-**Free single-player playtest 0.20.1** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**Free single-player playtest 0.20.2** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 **AI chat requires your own Codex or Claude account.** Subscribe, open **Install Envoy.py** from the Steam download with Windows Python 3.11+, then start **Envoy Launcher** from your desktop. [Find the installer and choose your provider](docs/INSTALL.md#from-steam-workshop). The ordinary Playset alone gives some AI rulers new defensive priorities.
 
@@ -17,6 +17,8 @@ Install Envoy for Crusader Kings III on this PC following https://raw.githubuser
 ```
 
 ## What changes in your campaign
+
+**First time playing?** Open [Your first council with Envoy](docs/PLAY.md#learn-inside-ck3) in CK3’s advice system. You can read the lesson without sending a message. Hover over **Envoy** on the F4 council screen to find the guide again.
 
 | Your decision | What happens in CK3 |
 | --- | --- |

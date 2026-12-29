@@ -6,6 +6,12 @@
 
 [Speaking](#speak-to-your-court) · [Incoming requests](#when-someone-approaches-you) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 
+## Learn inside CK3
+
+Look for **Advice: Your first council with Envoy** / **Подсказка: первый совет с «Посланником»** when playing a landed ruler in single-player. Open the advice when you want a tour. It follows you from **F4** to the Envoy button and the message field. Choose **Next** to read along without opening the council. **Enter** in the message field sends a real message. Reading the lesson itself uses no AI allowance.
+
+The lesson explains how to give a budget, review a proposed order and seek private support before a vote. You can skip it or close it to read later. CK3 controls the availability of tutorial advice. If you have disabled it or finished the lesson, hover over **Envoy** on your council tab and follow **Envoy guide** / **Посланник: руководство**. Inside a conversation, hover over the **Envoy** heading. You can also search the Encyclopedia for **Envoy** or **Посланник**. The guide links to assignments, correspondence and war votes.
+
 ## Speak to your court
 
 1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for your [chosen dialogue engine](INSTALL.md#choose-your-engine). Leave your normal Steam campaigns in their original profile.

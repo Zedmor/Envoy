@@ -2,9 +2,11 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
-## Unreleased
+## 0.20.2 · 2026-12-29
 
-- Give [one installation link](INSTALL_FOR_AGENTS.md) to an AI agent on your Windows PC. It can locate the Steam download, check your chosen provider and verify the Envoy Launcher shortcut. You handle private sign-ins.
+- Learn Envoy with [an optional CK3 advice lesson](docs/PLAY.md#learn-inside-ck3) in English and Russian. Follow the highlights or read at your own pace without sending a message, spending gold or making a decision.
+- Hover over **Envoy** in F4 or search the Encyclopedia for **Envoy** to review assignments, letters, meetings and war votes.
+- Give [one installation link](https://github.com/Zedmor/Envoy/blob/main/INSTALL_FOR_AGENTS.md) to an AI agent on your Windows PC. It can locate the Steam download, check your chosen provider and verify the Envoy Launcher shortcut. You handle private sign-ins.
 
 ## 0.20.1 · 2026-12-29
 

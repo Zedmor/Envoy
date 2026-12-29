@@ -1,0 +1,59 @@
+# Next always works, including when the player is only reading or has no councillors.
+# The first two steps also follow the player as they open the actual windows.
+reactive_advice_envoy = {
+    chain = reactive_advice
+    start_automatically = no
+    shown_in_encyclopedia = yes
+
+    envoy_lesson_council = {
+        text = "envoy_lesson_council_desc"
+        animation = left
+        highlight_widget = "tab_council"
+        trigger_transition = {
+            trigger = { is_widgetid_open = council_window }
+            target = envoy_lesson_open
+        }
+        gui_transition = { button_id = "read_later" button_text = "tutorial_lesson_button_read_later" target = lesson_abort }
+        gui_transition = { button_id = "skip" button_text = "tutorial_lesson_button_skip" target = lesson_finish }
+        gui_transition = { button_id = "next" button_text = "tutorial_lesson_button_next" target = envoy_lesson_open }
+    }
+
+    envoy_lesson_open = {
+        text = "envoy_lesson_open_desc"
+        animation = left
+        highlight_widget = "envoy_open"
+        trigger_transition = {
+            trigger = { is_widgetid_open = envoy_composer }
+            target = envoy_lesson_question
+        }
+        gui_transition = { button_id = "read_later" button_text = "tutorial_lesson_button_read_later" target = lesson_abort }
+        gui_transition = { button_id = "skip" button_text = "tutorial_lesson_button_skip" target = lesson_finish }
+        gui_transition = { button_id = "next" button_text = "tutorial_lesson_button_next" target = envoy_lesson_question }
+    }
+
+    envoy_lesson_question = {
+        text = "envoy_lesson_question_desc"
+        animation = top_center
+        highlight_widget = "envoy_composer"
+        gui_transition = { button_id = "read_later" button_text = "tutorial_lesson_button_read_later" target = lesson_abort }
+        gui_transition = { button_id = "skip" button_text = "tutorial_lesson_button_skip" target = lesson_finish }
+        gui_transition = { button_id = "next" button_text = "tutorial_lesson_button_next" target = envoy_lesson_orders }
+    }
+
+    envoy_lesson_orders = {
+        text = "envoy_lesson_orders_desc"
+        animation = top_center
+        gui_transition = { button_id = "read_later" button_text = "tutorial_lesson_button_read_later" target = lesson_abort }
+        gui_transition = { button_id = "back" button_text = "tutorial_lesson_button_back" target = envoy_lesson_question }
+        gui_transition = { button_id = "skip" button_text = "tutorial_lesson_button_skip" target = lesson_finish }
+        gui_transition = { button_id = "next" button_text = "tutorial_lesson_button_next" target = envoy_lesson_privacy }
+    }
+
+    envoy_lesson_privacy = {
+        text = "envoy_lesson_privacy_desc"
+        animation = top_center
+        gui_transition = { button_id = "read_later" button_text = "tutorial_lesson_button_read_later" target = lesson_abort }
+        gui_transition = { button_id = "back" button_text = "tutorial_lesson_button_back" target = envoy_lesson_orders }
+        gui_transition = { button_id = "next" button_text = "tutorial_lesson_button_complete" target = lesson_finish }
+    }
+}

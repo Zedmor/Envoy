@@ -110,6 +110,18 @@ class NativeTests(unittest.TestCase):
         )
         self.assertFalse(russian_settings(self.profile))
 
+    def test_lesson_highlights_live_composer_in_both_languages(self):
+        a = self.controller()
+        lesson = (ROOT / "living/common/tutorial_lessons/envoy.txt").read_text()
+        self.assertIn("is_widgetid_open = envoy_composer", lesson)
+        self.assertIn('highlight_widget = "envoy_composer"', lesson)
+        for language in ("en", "ru"):
+            a.receive("LOCALE", [language])
+            gui = Panel(a).build()
+            self.assertIn('tooltip = "game_concept_envoy_guide_desc"', gui)
+            self.assertEqual(gui.count('name = "envoy_composer"'), 1)
+            self.assertEqual(gui.count('widgetid = "envoy_composer"'), 1)
+
     def test_portrait_opens_focused_draft_and_f4_resumes_the_council(self):
         a = self.controller()
         a.reports = "business"

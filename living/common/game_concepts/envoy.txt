@@ -1,0 +1,5 @@
+# Persistent help, including when reactive advice is disabled or already complete.
+envoy_guide = { shown_in_encyclopedia = yes }
+envoy_assignments = { parent = envoy_guide }
+envoy_correspondence = { parent = envoy_guide }
+envoy_war_vote = { parent = envoy_guide }
