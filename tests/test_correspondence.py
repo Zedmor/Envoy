@@ -822,6 +822,80 @@ class Conversations(unittest.TestCase):
         self.answer_mail(seq, body)
         return seq
 
+    def test_feed_or_toast_selects_exact_exchange_without_opening_council(self):
+        a, c = self.a, self.c
+        old = self.deliver_reply("The first harvest.")
+        new = self.deliver_reply("The next harvest.")
+        a.dispatch("room_chancellor", "")
+        path = self.profile / "logs/debug.log"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(f"ENVOY|MAILBOX|1234|101|1000|Прочесть письмо №{2 * old}\n", encoding="utf-8")
+        (click,) = list(Feed(self.profile).poll())
+        self.assertEqual(click[0], "MAILBOX")
+        a.receive(*click)
+        self.assertTrue(a.reopen)
+        self.assertEqual(a.room, "steward")
+        gui = Panel(a).build()
+        self.assertIn("The first harvest.", gui)
+        self.assertNotIn("The next harvest.", gui)
+        self.assertNotIn("envoy_read_receipt", gui)
+        self.assertIn("envoy_reopened", gui)
+        a.receive(*click)
+        self.assertEqual([row[0] for row in a.post.unread(c)], [new])
+        a.receive("MAILBOX", ["1234", "101", "1000", f"Read letter №{new * 2}"])
+        self.assertFalse(a.post.unread(c))
+        self.assertIn("The next harvest.", Panel(a).build())
+        self.assertEqual(self.model.call_count, 2)
+
+    def test_message_history_can_open_an_older_letter_without_expanding_ai_memory(self):
+        a, c = self.a, self.c
+        first = self.deliver_reply("Earlier harvest.")
+        for i in range(91):
+            a.db.record(c, "steward", {"ruler": f"Recent exchange {i}.", "voices": []})
+        self.assertEqual(len(a.db.history(c, "steward")), 80)
+        self.assertNotIn("Earlier harvest.", str(a.db.history(c, "steward", True)))
+        a.receive("MAILBOX", ["1234", "101", "1000", f"Read letter №{first * 2}"])
+        self.assertEqual(a.turn, 91)
+        gui = Panel(a).build()
+        self.assertIn("Earlier harvest.", gui)
+        self.assertNotIn("Recent exchange", gui)
+        a.dispatch("latest", "")
+        self.assertIn("Recent exchange 90.", Panel(a).build())
+
+    def test_mail_links_cannot_change_campaign_redirect_or_read_unrelated_mail(self):
+        a, c = self.a, self.c
+        seq = self.deliver_reply("For your eyes only.")
+        a.dispatch("room_chancellor", "")
+        fields = ["1234", "101", "1000", f"Read letter №{seq * 2}"]
+        for i, bad in enumerate(("50", "202", "1001", "Missing seal")):
+            action = fields.copy()
+            action[i] = bad
+            a.receive("MAILBOX", action)
+            self.assertIsNone(a.mail_link)
+            self.assertEqual(a.room, "chancellor")
+            self.assertEqual(len(a.post.unread(c)), 1)
+        a.replaying = True
+        a.receive("MAILBOX", fields)
+        a.replaying = False
+        self.assertEqual(a.room, "chancellor")
+        c.people["steward"]["id"] = 999
+        a.receive("MAILBOX", fields)
+        text = Panel(a).build()
+        self.assertIn("envoy_notice_from", text)
+        self.assertIn("envoy_follow_letter", text)
+        self.assertIn("envoy_correspond", text)
+        self.assertEqual(len(a.post.unread(c)), 1)
+        fresh = copy.deepcopy(c)
+        fresh.reason = "private"
+        fresh.ticket += 1
+        fresh.people["guest"] = dict(c.people["steward"], id=1000)
+        fresh.routes["guest"] = 3
+        a.receive("COURT", fresh)
+        self.assertEqual(a.room, "guest")
+        self.assertFalse(a.post.unread(fresh))
+        self.assertTrue(a.db.history(fresh, "guest"))
+        self.assertFalse(a.db.history(fresh, "steward"))
+
     def test_mailbox_reads_the_selected_reply_only_and_reopens_the_right_turn(self):
         a, c = self.a, self.c
         old = self.deliver_reply("First harvest.")

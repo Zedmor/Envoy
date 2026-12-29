@@ -735,8 +735,11 @@ class Panel:
         body = 18 if self.w >= 1440 else 17
         # Wrap only the visible page, especially while streaming a long debate.
         pending = a.post.pending(c, a.room)
-        history = a.db.history(c, a.room) + pending
-        count = len(history)
+        # Deep links may point beyond the most recent 80 turns. Fetch the
+        # relevant slice without increasing the amount of history sent to AI.
+        skip = 0 if a.task else max(0, a.turn - len(pending))
+        history = a.db.history(c, a.room, offset=skip) + pending
+        count = len(history) + skip
         start = 0 if a.task else min(max(0, a.turn), max(0, count - 1))
         a.turn = start
         end = count - start
@@ -1196,7 +1199,7 @@ class Panel:
         def letter_card(letter):
             role = by_id.get(letter.person)
             row = a.post.letter_position(c, letter.turn) if role else None
-            can_open = row and row[2] < 80
+            can_open = bool(row)
             if can_open:
                 preview = " ".join(letter.text.split())
                 detail = fitted(preview, w - 202, 15, 15)[0]
@@ -3192,6 +3195,47 @@ class Panel:
             self.engine_label(self.cx + 14, self.h - 40, 218)
             self.add(label(self.cx + 241, self.h - 44, width - 227, a.status.text, style, 15, 26, "right"))
 
+    def follow_letter(self):
+        """Ask CK3 to load a missing correspondent or open a ready original once."""
+        a, c = self.a, self.c
+        link = a.mail_link
+        if not link or not a.reopen or self.busy or a.seal or a.ballot or a.motion or a.tabled:
+            return
+        root = "GetPlayer.MakeScope"
+        sender = f"{root}.Var('envoy_notice_from').Char"
+        scope = f"GuiScope.SetRoot({root})"
+        checks = [
+            "Not(GameHasMultiplePlayers)",
+            f"EqualTo_uint32(GetPlayer.GetID,'(uint32){c.player_id}')",
+            f"EqualTo_CFixedPoint({root}.Var('envoy_campaign').GetValue,'(CFixedPoint){c.campaign}')",
+            f"EqualTo_uint32({sender}.GetID,'(uint32){link.person}')",
+        ]
+        if link.turn:
+            gui = "envoy_correspond"
+            scope += f".AddScope('envoy_addressee',{sender}.MakeScope)"
+        else:
+            gui = "envoy_receive_contact"
+            checks.extend(
+                [
+                    f"{root}.Var('envoy_letter_ready').IsSet",
+                    f"Not({root}.Var('envoy_contact_local').IsSet)",
+                    f"EqualTo_uint32({root}.Var('envoy_caller').Char.GetID,'(uint32){link.person}')",
+                    f"EqualTo_CFixedPoint({root}.Var('envoy_contact_number').GetValue,'(CFixedPoint){link.serial}')",
+                    f"EqualTo_CFixedPoint({root}.Var('envoy_ink').GetValue,'(CFixedPoint){link.ink}')",
+                ]
+            )
+        valid = f"GetScriptedGui('{gui}').IsValid({scope}.End)"
+        for check in checks:
+            valid = f"And({check},{valid})"
+        self.add(f"""widget = {{ state = {{
+            name = "envoy_follow_letter"
+            trigger_when = "[And(Not(GetVariableSystem.HasValue('envoy_followed','{a.reopen}')),{valid})]"
+            on_start = "[GetVariableSystem.Set('envoy_followed','{a.reopen}')]"
+            on_start = "[GetScriptedGui('{gui}').Execute({scope}.End)]"
+            duration = 0.05
+            alpha = 1
+        }} }}""")
+
     def build(self):
         opened = "GetVariableSystem.Exists('envoy_panel')"
         # F4 must wait for the correct audience before displaying or focusing
@@ -3232,6 +3276,7 @@ class Panel:
         else:
             visible = f"And({visible},Not(IsGameViewOpen('character')))"
         self.visible = visible
+        self.follow_letter()
         if self.a.sent_cmd:
             # CK3 evaluates the effect after on_start. Keep the body until its
             # one-use key comes back, and never erase a newer draft.
@@ -3620,6 +3665,7 @@ class NativeCouncil(Council):
         self.last_status = ""
         self.sent_cmd = self.queued_cmd = None
         self.reopen = None
+        self.mail_link = None
         self.sidebar = "profile"
 
     def writer(self):
@@ -3664,7 +3710,7 @@ class NativeCouncil(Council):
                 return
             c = self.court
             row = self.post.letter_position(c, int(action[7:]))
-            if not row or row[2] >= 80:
+            if not row:
                 return
             channel, seq, offset = row
             role = next(
@@ -3903,7 +3949,39 @@ class NativeCouncil(Council):
         elif action == "enact":
             self.enact()
 
+    def open_notice(self, fields):
+        c = self.court
+        if not c or self.replaying or fields[:2] != [str(c.campaign), str(c.player_id)]:
+            return
+        if self.task or self.order or self.confirming or self.pending or self.seal or self.hearing:
+            self.say("Finish the current exchange first.", "Сначала завершите текущий разговор.")
+            return
+        self.actions = {}
+        self.mail_link = None
+        self.reopen = secrets.token_hex(6)
+        self.reports = "business"
+        self.mail_page = 0
+        self.render()
+        link = self.post.notice(c, fields)
+        if not link:
+            self.say("Check your correspondence.", "Проверьте входящие письма.")
+            return
+        if link.turn:
+            self.dispatch(f"letter_{link.turn}", "")
+            if not self.reports:
+                return
+        # A new snapshot would cancel an existing vote. Keep the inbox
+        # available until the vote ends, without accepting an invitation.
+        if not (self.ballot or self.motion or self.tabled):
+            self.mail_link = link
+
     def receive(self, kind, value):
+        if kind == "MAILBOX":
+            self.open_notice(value)
+            return
+        link = self.mail_link
+        if kind in ("COURT", "RESET"):
+            self.mail_link = None
         if kind == "COURT" and value.reason == "orders":
             write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
         if kind == "COURT" and value.reason == "seat_lapsed":
@@ -3995,6 +4073,7 @@ class NativeCouncil(Council):
                 return
             if self.court and str(self.court.ticket) == ticket and cmd in self.actions:
                 action = self.actions[cmd]
+                self.mail_link = None
                 self.actions = {}
                 self.dirty = True
                 if action == "speak" and (message.strip() or self.attached):
@@ -4108,6 +4187,15 @@ class NativeCouncil(Council):
             self.reports = False
             self.turn = self.page = 0
         super().receive(kind, value)
+        if (
+            kind == "COURT"
+            and link
+            and link.turn
+            and value.reason == "private"
+            and value.people.get("guest", {}).get("id") == link.person
+        ):
+            self.reports = "business"
+            self.dispatch(f"letter_{link.turn}", "")
         if kind == "COURT" and value.reason == "orders":
             self.reports = "orders"
             self.render()

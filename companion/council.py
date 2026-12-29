@@ -945,7 +945,7 @@ class Chronicle:
                 "UPDATE turns SET entry=? WHERE seq=?", (json.dumps(entry, ensure_ascii=False), sequence)
             )
 
-    def history(self, c, room, prompt=False, *, motion=None):
+    def history(self, c, room, prompt=False, *, motion=None, offset=0):
         channel = self.channel(c, room)
         # In private someone may recall council sessions they attended. In public
         # exclude private correspondence and sessions unknown to new members.
@@ -956,8 +956,8 @@ class Chronicle:
         )
         rows = self.db.execute(
             """SELECT channel,day,present,entry FROM turns WHERE campaign=?
-            AND player=? AND channel IN (?,?) ORDER BY seq DESC LIMIT 80""",
-            (c.campaign, c.player_id, *channels),
+            AND player=? AND channel IN (?,?) ORDER BY seq DESC LIMIT 80 OFFSET ?""",
+            (c.campaign, c.player_id, *channels, 0 if prompt else offset),
         )
         who = {c.people[r]["id"] for r in c.witnesses(room, motion)}
         history = []

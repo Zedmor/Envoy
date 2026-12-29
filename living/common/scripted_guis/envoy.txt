@@ -115,6 +115,24 @@ envoy_correspond = {
     effect = { envoy_open_letter = yes }
 }
 
+# Keep this read-only with respect to the court. The companion first checks
+# the seal, campaign, ruler and sender before it opens any conversation.
+envoy_follow_mail = {
+    scope = character
+    saved_scopes = { envoy_addressee }
+    effect = {
+        if = {
+            limit = {
+                is_ai = no is_landed = yes exists = scope:envoy_addressee
+                has_variable = envoy_campaign var:envoy_mail_owner ?= this
+            }
+            set_variable = { name = envoy_notice_from value = scope:envoy_addressee days = 1 }
+            debug_log = "ENVOY|MAILBOX|[THIS.Var('envoy_campaign').GetValue|0]|[THIS.Char.GetID]|[THIS.Var('envoy_notice_from').Char.GetID]|[GetVariableSystem.Get('envoy_letter_key')]"
+            envoy_finish_dispatch = yes
+        }
+    }
+}
+
 envoy_speak = {
     scope = character
     effect = {

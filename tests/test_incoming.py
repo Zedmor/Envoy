@@ -112,6 +112,45 @@ class IncomingTests(unittest.TestCase):
             self.assertFalse(a.post.ready or a.court.incoming)
             self.assertNotIn("envoy_announce_letter = yes", a.post.path.read_text())
 
+    def test_click_opens_only_the_matching_prepared_letter_once(self):
+        draft = self.draft()
+        a = self.a
+        click = ["1234", "101", "1005", "Read letter №5"]
+        with patch("stream.Preview.__call__", return_value=self.answer("spouse")) as model:
+            a.receive("COMPOSE", draft)
+            a.post.writing[0].result(timeout=3)
+            a.post.poll()
+            self.assertIsNone(a.post.notice(a.court, click))
+            a.receive("NOTIFIED", ["1234", "101", "2", "555", "1005"])
+            a.receive("MAILBOX", click[:-1] + ["Read letter №3"])
+            self.assertIsNone(a.mail_link)
+            a.motion = "steward"
+            a.receive("MAILBOX", click)
+            self.assertIsNone(a.mail_link)
+            self.assertEqual(a.motion, "steward")
+            a.motion = None
+            a.receive("MAILBOX", click)
+            text = Panel(a).build()
+            self.assertIn("envoy_follow_letter", text)
+            self.assertIn("envoy_contact_number", text)
+            self.assertIn("envoy_ink", text)
+            self.assertIn("(CFixedPoint)555", text)
+            self.assertNotIn("Who will keep order?", text)
+            report = deepcopy(self.c)
+            report.ticket += 1
+            report.reason = "private"
+            report.people["guest"] = report.people["spouse"]
+            report.add("INITIATED", ["yes"])
+            a.receive("COURT", report)
+            self.assertIsNone(a.mail_link)
+            self.assertEqual(a.room, "spouse")
+            self.assertIn("Who will keep order?", Panel(a).build())
+            a.dispatch("room_council", "")
+            a.receive("MAILBOX", click)
+            self.assertEqual(a.room, "spouse")
+            self.assertEqual(len(a.db.history(report, "spouse")), 1)
+            model.assert_called_once()
+
     def test_inbox_is_passive_until_accepted(self):
         c, a = self.c, self.a
         c.reason = "sync"

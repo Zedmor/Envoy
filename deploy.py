@@ -43,6 +43,76 @@ def game_options(profile, lab):
 
 
 SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
+MAIL_FLAG = "PlayerMessageItem.GetType.HasFlag('envoy_mail')"
+
+
+def mail_hit_area(surface):
+    """An invisible button over a letter, beneath the stock dismiss/settings controls."""
+    scope = (
+        "GuiScope.SetRoot(GetPlayer.MakeScope)"
+        ".AddScope('envoy_addressee',PlayerMessageItem.GetLeftCharacter.MakeScope).End"
+    )
+    extra = {
+        "toast": """onmousehierarchyenter = "[ToastMessageHandler.StartDelayingMessage]"
+            onmousehierarchyleave = "[ToastMessageHandler.StopDelayingMessage]"
+            onclick = "[ToastMessageHandler.DismissMessage]"
+            onrightclick = "[ToastMessageHandler.DismissMessage]" """,
+        "header": 'maximumsize = { 384 32 } onrightclick = "[FeedMessageItem.MarkToDelete]"',
+        "body": 'onrightclick = "[FeedMessageItem.MarkToDelete]"',
+        "history": 'maximumsize = { 501 214 } onclick = "[MessageSettingsWindow.CloseWithConfirmation]"',
+    }[surface]
+    return f"""button = {{
+        name = "envoy_mail_{surface}"
+        visible = "[And({MAIL_FLAG},And({SINGLE},PlayerMessageItem.GetLeftCharacter.IsValid))]"
+        size = {{ 100% 100% }}
+        button_ignore = none
+        tooltip = "envoy_open_correspondence"
+        onclick = "[GetVariableSystem.Set('envoy_letter_key',PlayerMessageItem.GetDescription)]"
+        onclick = "[GetScriptedGui('envoy_follow_mail').Execute({scope})]"
+        onclick = "[CloseGameView('character')]"
+        onclick = "[CloseGameView('character_finder')]"
+        {extra}
+    }}
+    """
+
+
+def add_mail_click(text, anchor, surface):
+    """Append to one widget without copying a game layout into the repository."""
+    hits = list(re.finditer(anchor, text))
+    if len(hits) != 1 or "envoy_mail_" + surface in text:
+        raise ValueError(f"Unsupported CK3 mail layout for {surface}")
+    start = hits[0].end()
+    depth = 1
+    for token in re.finditer(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}]', text[start:]):
+        depth += {"{": 1, "}": -1}.get(token.group(), 0)
+        if not depth:
+            end = start + token.start()
+            return text[:end] + mail_hit_area(surface) + text[end:]
+    raise ValueError(f"Unclosed CK3 mail layout for {surface}")
+
+
+def notifications_window(text):
+    default = "Not( PlayerMessageItem.GetType.HasFlags )"
+    dismiss = r'\bflowcontainer\s*=\s*\{\s*name\s*=\s*"button_dismiss_all_toasts"'
+    anchors = list(re.finditer(dismiss, text))
+    if text.count(default) != 1 or len(anchors) != 1 or "envoy_mail_toast" in text:
+        raise ValueError("Unsupported CK3 toast layout")
+    # Keep the original toast animations, portraits and close controls.
+    pos = anchors[0].start()
+    text = text[:pos] + mail_hit_area("toast") + text[pos:]
+    text = text.replace(default, f"Or({default},{MAIL_FLAG})")
+    text = add_mail_click(
+        text,
+        r'\bbutton\s*=\s*\{\s*name\s*=\s*"header"(?=[^{}]*\{[^{}]*\}[^{}]*FeedMessageItem\.Expand)',
+        "header",
+    )
+    return add_mail_click(text, r'\bwidget\s*=\s*\{\s*name\s*=\s*"message_feed_text_area"', "body")
+
+
+def message_history(text):
+    return add_mail_click(
+        text, r"\btype\s+widget_message_settings_log_history_item\s*=\s*widget\s*\{", "history"
+    )
 
 
 def council_window(text):
@@ -481,6 +551,8 @@ def configure(profile, source, lab, *, installed_path=None):
             if obsolete_sheet(sheet):
                 sheet.unlink()
             for name, build in (
+                ("hud_notification_templates", notifications_window),
+                ("window_message_settings", message_history),
                 ("window_council", council_window),
                 ("window_factions", factions_window),
                 ("window_intrigue", intrigue_window),

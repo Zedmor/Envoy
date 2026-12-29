@@ -36,6 +36,18 @@ class InstallTests(unittest.TestCase):
             '"language"={value="l_russian"}\n"display_mode"={value="fullscreen"}\n"volume.vca:/Music"={value=0.500000 }\n'
         )
         files = {
+            "gui/hud_notification_templates.gui": """
+                visible = "[Not( PlayerMessageItem.GetType.HasFlags )]"
+                flowcontainer = { name = "button_dismiss_all_toasts" }
+                button = { name = "header" size = { 0 32 } onclick = "[FeedMessageItem.Expand]" }
+                widget = { name = "message_feed_text_area" text_single = { text = "}" } }
+                button = { name = "header" onclick = "[Other.Click]" }
+            """,
+            "gui/window_message_settings.gui": """
+                type widget_message_settings_log_history_item = widget {
+                    text_multi = { text = "[PlayerMessageItem.GetDescription]" }
+                }
+            """,
             "gui/window_council.gui": """
                 window = { name = "council_window"
                     header_pattern = {
@@ -212,6 +224,30 @@ class InstallTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 deploy.intrigue_window(bad)
 
+    def test_letters_are_clickable_in_the_feed_banner_and_log_only(self):
+        hud = (self.game / "gui/hud_notification_templates.gui").read_text()
+        log = (self.game / "gui/window_message_settings.gui").read_text()
+        linked = deploy.notifications_window(hud)
+        self.assertEqual(linked.count("envoy_follow_mail"), 3)
+        self.assertEqual(linked.count("FeedMessageItem.Expand"), 1)
+        self.assertEqual(linked.count("PlayerMessageItem.GetType.HasFlag('envoy_mail')"), 4)
+        self.assertIn("ToastMessageHandler.DismissMessage", linked)
+        self.assertIn("FeedMessageItem.MarkToDelete", linked)
+        self.assertIn('name = "header" onclick = "[Other.Click]" }', linked)
+        self.assertIn("PlayerMessageItem.GetLeftCharacter.MakeScope", linked)
+        history = deploy.message_history(log)
+        self.assertIn("MessageSettingsWindow.CloseWithConfirmation", history)
+        self.assertEqual(history.count("envoy_follow_mail"), 1)
+        for build, text in [(deploy.message_history, history), (deploy.notifications_window, linked)]:
+            with self.assertRaises(ValueError):
+                build(text)
+        types = (ROOT / "living/common/messages/envoy_mail.txt").read_text()
+        self.assertIn("display = feed", types)
+        self.assertIn("display = toast", types)
+        self.assertNotIn("message_filter_type =", types)
+        self.assertEqual(types.count("combine_into_one = no"), 2)
+        self.assertEqual(types.count("flag = envoy_mail"), 2)
+
     def test_council_buttons_belong_to_their_own_tabs(self):
         text = (self.game / "gui/window_council.gui").read_text()
         gui = deploy.council_window(text)
@@ -279,6 +315,8 @@ class InstallTests(unittest.TestCase):
             "gui/window_intrigue.gui",
             "gui/window_council.gui",
             "gui/window_factions.gui",
+            "gui/hud_notification_templates.gui",
+            "gui/window_message_settings.gui",
             "gui/shared/event_windows.gui",
         ]:
             with self.subTest(template=key):

@@ -530,6 +530,7 @@ class Feed:
                         self.error = ""
                     elif kind in (
                         "MAIL",
+                        "MAILBOX",
                         "NOTIFIED",
                         "ROUTE",
                         "STAKE",

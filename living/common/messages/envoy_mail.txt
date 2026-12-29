@@ -1,0 +1,23 @@
+# The stock event_outcome filter forces even a feed message into a toast.
+# Use separate destinations so dismissing a banner leaves a native feed item.
+envoy_mail_feed = {
+    display = feed
+    flag = envoy_mail
+    combine_into_one = no
+    style = neutral
+    icon = diplomacy
+    title = event_message_title
+    desc = event_message_text
+    tooltip = envoy_open_correspondence
+}
+
+envoy_mail_banner = {
+    display = toast
+    flag = envoy_mail
+    combine_into_one = no
+    style = neutral
+    icon = diplomacy
+    title = event_message_title
+    desc = event_message_text
+    tooltip = envoy_open_correspondence
+}

@@ -1,6 +1,7 @@
 """Letters carried on CK3's clock. No prose, model IDs or wall time enter game script."""
 
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict, dataclass
@@ -109,7 +110,7 @@ def script(c, role, slot, seq, phase, change=None, outcome="open", *, relay=None
             }}
             else_if = {{ limit = {{ NOT = {{ has_variable = {timer} }} }}
                 set_variable = {{ name = {receipt} value = {seq} }}
-                send_interface_message = {{ type = event_generic_neutral_text title = envoy_mail_arrival desc = envoy_letter_inbox left_icon = var:{peer} }}
+                envoy_notify_mail = {{ WRITER = var:{peer} NUMBER = {seq} OPENING = 0 HEADING = envoy_mail_arrival }}
                 {log("delivered", person)}
             }}
         }} {missing}"""
@@ -129,6 +130,14 @@ class Letter:
     text: str
     unread: bool
     courier: int | None
+
+
+@dataclass(frozen=True)
+class Notice:
+    person: int
+    turn: int = 0
+    serial: int = 0
+    ink: int = 0
 
 
 class Post:
@@ -423,6 +432,44 @@ class Post:
                WHERE t.campaign=? AND t.player=? AND t.seq=?""",
             (c.campaign, c.player_id, turn),
         ).fetchone()
+
+    def notice(self, c, fields):
+        """Resolve a CK3 feed item without trusting its title or a current office."""
+        if len(fields) != 4 or fields[:2] != [str(c.campaign), str(c.player_id)]:
+            return None
+        sender, label = fields[2:]
+        # CK3 formats numbers using the current locale, including grouping spaces.
+        match = re.search(r"№\s*([0-9][0-9,.\s]{0,21})$", label)
+        if not match or not re.fullmatch(r"[1-9][0-9]{0,9}", sender):
+            return None
+        ref, opening = divmod(int(re.sub(r"[^0-9]", "", match[1])), 2)
+        if not 0 < ref < 2**53:
+            return None
+        person = int(sender)
+        row = self.sql.execute(
+            """SELECT t.seq FROM turns t JOIN mailbox m ON m.turn=t.seq
+                WHERE t.campaign=? AND t.player=? AND t.channel=? AND
+                  ((?=0 AND m.courier=?) OR
+                   (?=1 AND m.courier IS NULL AND json_extract(t.entry,'$.initiated')=?))
+                ORDER BY t.seq DESC LIMIT 1""",
+            (c.campaign, c.player_id, sender, opening, ref, opening, ref),
+        ).fetchone()
+        if row:
+            return Notice(person, turn=row[0])
+        note = c.incoming
+        if (
+            opening
+            and note.get("kind") == "letter"
+            and note.get("serial") == ref
+            and note.get("person") == person
+            and note.get("ink")
+            and not note.get("accepted")
+            and self.sql.execute(
+                "SELECT 1 FROM arrivals WHERE id=?", ("|".join(self.letter_key(c)),)
+            ).fetchone()
+        ):
+            return Notice(person, serial=ref, ink=note["ink"])
+        return None
 
     def latest_unread(self, c, person):
         row = self.sql.execute(

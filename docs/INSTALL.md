@@ -139,6 +139,10 @@ Deployment preserves existing play settings and saves, replaces generated overri
 
 For a separate muted lab profile, see [local game tests](DEVELOPMENT.md#run-the-real-game). See [privacy and boundaries](ARCHITECTURE.md#privacy-and-boundaries) before sharing any diagnostic information.
 
+## Letter notifications
+
+Envoy generates local copies of `gui/hud_notification_templates.gui` and `gui/window_message_settings.gui` from your installed game. Another mod that replaces either template can remove the click targets. Test with the dedicated Envoy profile first. Letters delivered before this update keep the original CK3 message type. Use the inbox to read them.
+
 ## Update on the next launch
 
 For an existing installation run `python3 deploy.py --stage` in WSL. This builds a temporary profile and places the changed files under `next-launch`. Continue playing. After quitting normally, use your usual **Play Envoy** shortcut. The launcher checks the profile lock, checks the installed file hashes, applies the pending files and starts the game. Save files, live chat, story settings and audio preferences stay outside the update. If the launcher detects a file conflict, close CK3 and review the local changes before reinstalling.

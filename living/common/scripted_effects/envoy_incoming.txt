@@ -143,6 +143,24 @@ envoy_prepare_letter = {
     debug_log = "ENVOY|END"
 }
 
+# Give both surfaces the same stable seal. Even numbers identify replies,
+# odd numbers identify a character's opening letter. Never include private text.
+envoy_notify_mail = {
+    $WRITER$ = { save_scope_as = envoy_mail_writer }
+    save_scope_value_as = {
+        name = envoy_dispatch_ref
+        value = { value = $NUMBER$ multiply = 2 add = $OPENING$ }
+    }
+    send_interface_message = {
+        type = envoy_mail_feed title = $HEADING$ desc = envoy_letter_inbox
+        left_icon = scope:envoy_mail_writer
+    }
+    send_interface_toast = {
+        type = envoy_mail_banner title = $HEADING$ desc = envoy_letter_inbox
+        left_icon = scope:envoy_mail_writer
+    }
+}
+
 envoy_announce_letter = {
     if = {
         limit = {
@@ -152,9 +170,9 @@ envoy_announce_letter = {
         }
         set_variable = { name = envoy_letter_ready days = 30 }
         if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
-        send_interface_message = {
-            type = event_generic_neutral_text title = envoy_letter_waits desc = envoy_letter_inbox
-            left_icon = var:envoy_caller
+        envoy_notify_mail = {
+            WRITER = var:envoy_caller NUMBER = var:envoy_contact_number
+            OPENING = 1 HEADING = envoy_letter_waits
         }
         debug_log = "ENVOY|NOTIFIED|[THIS.Var('envoy_campaign').GetValue|0]|[THIS.Char.GetID]|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_ink').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]"
     }
