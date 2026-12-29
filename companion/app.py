@@ -8,6 +8,7 @@ import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import delegation
 import incoming
 from bargains import COUNTERS, FORMS, choices, instruction
 from bridge import (
@@ -194,6 +195,7 @@ class Council(Chamber):
             self.offer = None
         if not item or item.role != maker or item != choices(self.court, room).get(key):
             return
+        delegation.save(self.db.db, c, item, key)
         self.deals[room] = item
         if room not in ("council", "meeting"):
             self.private_offers[room] = item.code
@@ -213,6 +215,8 @@ class Council(Chamber):
             self.confirming = time.monotonic()
             self.say("Checking the agreement in CK3…", "Игра проверяет условия…")
         else:
+            if item.code in delegation.DUTIES or item.code in delegation.WORKS:
+                delegation.forget(self.db.db, self.court, item.role)
             self.say("Set aside. Nothing enacted.", "Предложение отложено. Ничего не изменилось.")
         self.offer = None
         self.deals.pop(self.room, None)
@@ -229,6 +233,7 @@ class Council(Chamber):
             or self.ballot
             or self.tabled
             or self.offer[0] != self.room
+            or (self.offer[1] in COUNCIL and self.offer[1] not in self.court.members("council"))
             or self.offer[1] not in self.court.terms
             or (self.room in self.deals and self.deals[self.room].code != self.court.terms[self.offer[1]])
             or self.offer[1] not in self.court.members(self.room)
@@ -322,8 +327,8 @@ class Council(Chamber):
 
     def key(self):
         c = self.court
-        if c and self.room == "council" and self.motion == "war" and c.war_guests():
-            return c.campaign, c.player_id, f"war_{c.ticket}"
+        if c and self.room == "council" and c.major(self.motion) and c.great_guests():
+            return c.campaign, c.player_id, f"{self.motion}_{c.ticket}"
         return (c.campaign, c.player_id, self.db.channel(c, self.room)) if c else None
 
     def prepare(self):
@@ -392,6 +397,12 @@ class Council(Chamber):
             )
             return
         c, room = copy.deepcopy(self.court), self.room
+        if room in ("council", "great") and not c.members(room):
+            self.say(
+                "No councillor is present. Write privately or wait for their return.",
+                "Никого нет. Напишите советнику или дождитесь его возвращения.",
+            )
+            return
         if room == "sitting" and "ruling" in c.sitting:
             return
         if petition and self.soliciting:
@@ -511,6 +522,8 @@ class Council(Chamber):
                     result.get("votes"),
                     meeting=room == "meeting",
                     sitting=room == "sitting",
+                    great=room == "great" or (room == "council" and c.major(result.get("sponsor"))),
+                    require_council=room == "council",
                 )
                 self.approach = "speak"
                 self.input.delete("1.0", "end")
@@ -597,13 +610,24 @@ class Council(Chamber):
                 and incoming.opening(c, self.room, self.db.history(c, self.room))
             ):
                 self.approach = "speak"
-                self.hearing = c.ticket
+                if c.incoming.get("ink") and getattr(self, "post", None):
+                    self.post.open_letter(c, self.room)
+                else:
+                    self.hearing = c.ticket
             if c.reason in ("summoned", "ruled") and c.members("sitting"):
                 self.room = "sitting"
                 self.approach = "speak"
                 if c.reason == "summoned" and not self.replaying and not self.db.history(c, "sitting"):
                     self.hearing = c.ticket
-            if c.reason == "war" and c.enemy:
+            if c.reason == "orders":
+                self.room = "council"
+            if c.reason == "assembly":
+                self.room = "great"
+                self.reports = False
+                self.approach = "speak"
+                if c.agenda and c.members("great") and not self.replaying:
+                    self.hearing = c.ticket
+            if c.reason == "war" and c.enemy and c.members("council"):
                 self.reports = False
                 self.approach = "speak"
                 self.room = "council"
@@ -637,8 +661,8 @@ class Council(Chamber):
                 self.say("CK3 confirmed the decision.", "Игра подтвердила решение.")
             elif c.reason == "war" and not c.members("council"):
                 self.say(
-                    "Appoint a councillor before declaring war.",
-                    "Назначьте советника перед объявлением войны.",
+                    "A councillor must be present to discuss war.",
+                    "Для обсуждения войны нужен хотя бы один советник на месте.",
                 )
             else:
                 self.say("Court updated from CK3.", "Сведения о дворе обновлены.")
@@ -702,6 +726,10 @@ class Council(Chamber):
                     "Вернитесь в окно войны в CK3. Последнее слово за вами.",
                 )
         elif kind == "SIGNED" and self.seal and str(self.seal[2]) == value[2]:
+            if self.signing and (
+                self.signing.code in delegation.DUTIES or self.signing.code in delegation.WORKS
+            ):
+                delegation.forget(self.db.db, self.court, self.signing.role)
             self.db.record(
                 self.court,
                 self.seal[0],

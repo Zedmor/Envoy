@@ -1,0 +1,151 @@
+# These orders belong to the human ruler. Never transfer a signet to a replacement.
+envoy_review_orders = {
+    if = {
+        limit = { is_ai = no has_variable = envoy_command }
+        if = {
+            limit = {
+                OR = {
+                    NOT = { exists = cp:councillor_marshal }
+                    NOT = { var:envoy_command ?= cp:councillor_marshal }
+                    tgp_has_access_to_ministry_trigger = yes
+                    AND = {
+                        exists = cp:councillor_marshal
+                        has_variable = envoy_expected
+                        OR = {
+                            AND = { var:envoy_expected = 1 cp:councillor_marshal = { NOT = { is_performing_council_task = task_organize_levies } } }
+                            AND = { var:envoy_expected = 2 cp:councillor_marshal = { NOT = { is_performing_council_task = task_train_commanders } } }
+                            AND = {
+                                var:envoy_expected = 3
+                                var:envoy_last_patrol ?= {
+                                    holder ?= prev
+                                    OR = { county_control < county_control_baseline has_county_corruption_trigger = yes }
+                                    NOT = { is_target_of_council_task = task_increase_control }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            remove_variable = envoy_command
+            send_interface_message = { type = event_generic_neutral_text title = envoy_command_ended desc = envoy_order_log }
+        }
+        else_if = {
+            limit = {
+                is_imprisoned = no
+                cp:councillor_marshal = { is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no }
+                OR = {
+                    NOT = { has_variable = envoy_next_review }
+                    AND = { is_at_war = yes NOT = { has_variable = envoy_field_command } }
+                    AND = { is_at_war = no has_variable = envoy_field_command }
+                }
+            }
+            set_variable = { name = envoy_next_review days = 30 }
+            save_scope_as = envoy_commander
+            if = {
+                limit = { is_at_war = yes }
+                set_variable = { name = envoy_field_command }
+                set_variable = { name = envoy_expected value = 1 }
+                cp:councillor_marshal = {
+                    if = {
+                        limit = { NOT = { is_performing_council_task = task_organize_levies } }
+                        set_council_task = { task_type = task_organize_levies }
+                    }
+                }
+            }
+            else = {
+                if = { limit = { has_variable = envoy_field_command } remove_variable = envoy_field_command }
+                if = {
+                    limit = {
+                        any_held_title = {
+                            tier = tier_county
+                            OR = { county_control < county_control_baseline has_county_corruption_trigger = yes }
+                        }
+                    }
+                    # Keep an effective patrol in place until its target is restored.
+                    if = {
+                        limit = {
+                            NOT = { any_held_title = {
+                                tier = tier_county
+                                is_target_of_council_task = task_increase_control
+                                OR = { county_control < county_control_baseline has_county_corruption_trigger = yes }
+                            } }
+                        }
+                        ordered_held_title = {
+                            limit = {
+                                tier = tier_county
+                                OR = { county_control < county_control_baseline has_county_corruption_trigger = yes }
+                            }
+                            order_by = { value = 100 subtract = county_control }
+                            max = 1 check_range_bounds = no
+                            save_scope_as = envoy_patrol
+                            scope:envoy_commander = {
+                                set_variable = { name = envoy_expected value = 3 }
+                                set_variable = { name = envoy_last_patrol value = scope:envoy_patrol }
+                            }
+                            scope:envoy_commander.cp:councillor_marshal = {
+                                set_council_task = { task_type = task_increase_control target = scope:envoy_patrol.title_province }
+                            }
+                        }
+                    }
+                }
+                else = {
+                    set_variable = { name = envoy_expected value = 2 }
+                    cp:councillor_marshal = {
+                        if = {
+                            limit = { NOT = { is_performing_council_task = task_train_commanders } }
+                            set_council_task = { task_type = task_train_commanders }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if = {
+        limit = { is_ai = no has_variable = envoy_work_state var:envoy_work_state <= 2 }
+        save_scope_as = envoy_signer
+        if = {
+            limit = {
+                OR = {
+                    NOT = { var:envoy_site.holder ?= this }
+                    AND = {
+                        var:envoy_work_state = 1
+                        OR = {
+                            NOT = { exists = cp:councillor_steward }
+                            NOT = { var:envoy_builder ?= cp:councillor_steward }
+                            tgp_has_access_to_ministry_trigger = yes
+                        }
+                    }
+                }
+            }
+            envoy_work_failed = yes
+        }
+        else = { envoy_inspect_site = yes }
+    }
+}
+
+envoy_work_failed = {
+    set_variable = { name = envoy_work_state value = 4 }
+    send_interface_message = { type = event_generic_neutral_text title = envoy_work_stopped desc = envoy_order_log }
+}
+
+envoy_work_finished = {
+    set_variable = { name = envoy_work_state value = 3 }
+    send_interface_message = { type = event_generic_neutral_text title = envoy_work_complete desc = envoy_order_log }
+}
+
+envoy_work_started = {
+    set_variable = { name = envoy_work_state value = 2 }
+    send_interface_message = { type = event_generic_neutral_text title = envoy_work_begun desc = envoy_order_log }
+}
+
+envoy_read_orders = {
+    if = {
+        limit = { exists = var:envoy_command var:envoy_command = cp:councillor_marshal }
+        debug_log = "ENVOY|COMMAND|[THIS.Var('envoy_command').Char.GetID]"
+    }
+    if = {
+        limit = { has_variable = envoy_work_state exists = var:envoy_site exists = var:envoy_builder }
+        debug_log = "ENVOY|WORK|[THIS.Var('envoy_work_state').GetValue|0]|[THIS.Var('envoy_builder').Char.GetID]|[THIS.Var('envoy_builder').Char.GetNameNoTooltip]|[THIS.Var('envoy_site').Title.GetKey]|[THIS.Var('envoy_site').Title.GetNameNoTierNoTooltip]"
+        envoy_read_project = yes
+    }
+}

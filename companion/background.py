@@ -9,10 +9,35 @@ import time
 from ctypes import wintypes as wt
 from pathlib import Path
 
-from launch import ENGINES, companion_environment
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "support"))
+lab = "-nosound" in sys.argv[1:]
+native_play = not lab or os.getenv("ENVOY_LAB_COUNCIL") == "1"
+profile = HERE / ("lab" if lab else "play")
+if native_play:
+    # Only one game can safely write this profile's log and command queue.
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.restype = wt.HANDLE
+    mutex = kernel.CreateMutexW(None, False, "Local\\CK3EnvoyPlay" if not lab else "Local\\CK3EnvoyLab")
+    if ct.get_last_error() == 183:
+        raise SystemExit(0)
+    if not mutex:
+        raise ct.WinError(ct.get_last_error())
+    if not lab:
+        from staging import activate, running
+
+        try:
+            if running(profile, kernel):
+                raise SystemExit(0)
+            activate(HERE)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            user_message = f"Envoy could not apply the update. CK3 has not started.\n{exc}\nRun the installer with CK3 closed."
+            ct.windll.user32.MessageBoxW(None, user_message, "Envoy", 0x10)
+            raise SystemExit(1)
+
+# Resolve providers only after applying any queued companion changes.
+from launch import ENGINES, companion_environment
+
 parser = argparse.ArgumentParser(allow_abbrev=False, add_help=False)
 parser.add_argument("--engine", choices=ENGINES, default="codex")
 parser.add_argument("--launcher", action="store_true")
@@ -20,21 +45,12 @@ parser.add_argument("--stories", action="store_true")
 parser.add_argument("exe")
 args, options = parser.parse_known_args()
 exe = args.exe
-lab = "-nosound" in options
 wide = lab and os.getenv("ENVOY_TEST_WIDE") == "1"
 mute_marker = HERE / "lab-muted-ck3"
 adjust_audio = "-nographics" not in options and (lab or mute_marker.exists())
 if adjust_audio:
     from pycaw.pycaw import AudioUtilities
-native_play = not lab or os.getenv("ENVOY_LAB_COUNCIL") == "1"
-profile = HERE / ("lab" if lab else "play")
 if native_play:
-    # Only one game can safely write this profile's log and command queue.
-    mutex = ct.windll.kernel32.CreateMutexW(
-        None, False, "Local\\CK3EnvoyPlay" if not lab else "Local\\CK3EnvoyLab"
-    )
-    if ct.windll.kernel32.GetLastError() == 183:
-        raise SystemExit(0)
     from app import russian_settings
     from bridge import write_run
     from native import EMPTY, NO_HEARING, hearing_target, target

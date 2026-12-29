@@ -20,7 +20,7 @@ def majority(votes):
 def war_interests(c):
     """Separate the ruler's bargaining position from the liege's legal restrictions."""
     seats = {c.people[r]["id"]: r for r in c.members("council")}
-    guests = {c.people[r]["id"]: r for r in c.war_guests()}
+    guests = {c.people[r]["id"]: r for r in c.great_guests()}
     advice = {
         1: "The crown is weak. Seek individual bargains and identify what local lords stand to lose.",
         2: "Consult the great lords about burdens beyond their accustomed obligations.",

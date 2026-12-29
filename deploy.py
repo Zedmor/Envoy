@@ -6,8 +6,10 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
+from companion import staging
 from companion.bargains import read_effect
 from event_windows import install_events
 
@@ -40,27 +42,171 @@ def game_options(profile, lab):
     return options
 
 
-def character_window(text):
-    """Let the player write to the character on the sheet, including distant courtiers."""
-    marker = 'name = "character_window"'
-    if text.count(marker) != 1 or "envoy_write_letter" in text:
-        raise ValueError("Unsupported character window. Check the installed CK3 version.")
-    scope = "GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'envoy_addressee', CharacterWindow.GetCharacter.MakeScope ).End"
-    gui = "GetScriptedGui('envoy_correspond')"
-    button = f"""
-    button_standard = {{
-        name = "envoy_write_letter"
-        parentanchor = top|right
-        position = {{ 228 105 }}
-        size = {{ 220 35 }}
-        text = "envoy_write"
-        tooltip = "envoy_audience_interaction_desc"
-        visible = "[And(Not(GameHasMultiplePlayers), And(GetPlayer.IsLandedRuler, And(CharacterWindow.GetCharacter.IsAlive, Not(CharacterWindow.GetCharacter.IsPlayer))))]"
-        enabled = "[{gui}.IsValid( {scope} )]"
-        onclick = "[{gui}.Execute( {scope} )]"
+SINGLE = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
+
+
+def council_window(text):
+    """Keep the two audiences on their own F4 tabs, away from diarchy."""
+    header = "header_pattern = {"
+    title = 'text = "COUNCIL_WINDOW_TITLE"'
+    card = "type widget_councillor_item = widget {"
+    portrait = 'name = "councillor_portrait"'
+    controls = 'block "replace_councillor"'
+    anchors = (
+        'name = "council_window"',
+        header,
+        title,
+        'onclick = "[CouncilWindow.Close]"',
+        card,
+        portrait,
+        controls,
+    )
+    if "envoy_call" in text or any(text.count(a) != 1 for a in anchors):
+        raise ValueError("Unsupported council window. Check the installed CK3 version.")
+    if (
+        list(map(text.index, anchors)) != sorted(map(text.index, anchors))
+        or text[text.index(header) : text.index(title)].count('blockoverride "header_text"') != 1
+    ):
+        raise ValueError("Unexpected council header")
+    scope = "GuiScope.SetRoot(GetPlayer.MakeScope).End"
+    show = f"And({SINGLE},Not(GetVariableSystem.Exists('diarchy_tab')))"
+    attend = "GetScriptedGui('envoy_attend_sitting')"
+    buttons = f"""button_standard = {{
+        name = "envoy_open"
+        parentanchor = left|vcenter
+        position = {{ 12 0 }} size = {{ 164 36 }}
+        visible = "[And({show},CouncilWindow.IsPlayerCouncilShown)]"
+        enabled = "[Not(GetVariableSystem.Exists('envoy_consulting'))]"
+        text = "envoy_request"
+        tooltip = "envoy_request_desc"
+        onclick = "[CloseGameView('character')]"
+        onclick = "[GetScriptedGui('envoy_call').Execute({scope})]"
+        onclick = "[CouncilWindow.Close]"
     }}
-"""
-    return text.replace(marker, marker + button)
+    button_standard = {{
+        name = "envoy_join_liege"
+        parentanchor = left|vcenter
+        position = {{ 12 0 }} size = {{ 164 36 }}
+        visible = "[And(And({show},CouncilWindow.IsLiegeCouncilShown),{attend}.IsValid({scope}))]"
+        enabled = "[Not(GetVariableSystem.Exists('envoy_consulting'))]"
+        text = "envoy_summons_button"
+        tooltip = "envoy_summons_attend"
+        onclick = "[{attend}.Execute({scope})]"
+        onclick = "[CouncilWindow.Close]"
+    }}
+    """
+    member = "GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_member',ActiveCouncilTask.GetCouncillor.MakeScope).End"
+    present = f"GetScriptedGui('envoy_can_sit').IsValid({member})"
+    near = f"GetScriptedGui('envoy_is_nearby').IsValid({member})"
+    badge = f"""text_single = {{
+        name = "envoy_absent_seat"
+        position = {{ 9 49 }} size = {{ 111 24 }}
+        visible = "[And(And({show},CouncilWindow.IsPlayerCouncilShown),And(ActiveCouncilTask.GetCouncillor.IsValid,Not({present})))]"
+        text = "[SelectLocalization({near},'envoy_seat_busy','envoy_seat_away')]"
+        tooltip = "envoy_seat_hint"
+        align = center fontsize = 15 autoresize = no
+        background = {{ using = Background_Area_Dark }}
+    }}"""
+    # Append above the portrait layer after the tasks, outside their layout.
+    following = "type flowcontainer_council_position_tasks = flowcontainer {"
+    if (
+        text.count(following) != 1
+        or 'datacontext = "[ActiveCouncilTask.GetCouncillor]"'
+        not in text[text.index(portrait) : text.index(controls)]
+    ):
+        raise ValueError("Unsupported council card.")
+    end = text.rfind("}", text.index(controls), text.index(following))
+    if end < 0:
+        raise ValueError("Missing council card boundary.")
+    return (text[:end] + badge + "\n" + text[end:]).replace(header, header + "\n" + buttons)
+
+
+def contact_buttons(role, character, present, placement, side=38):
+    """Use the pictured character for both the draft and CK3's invitation dialog."""
+    recipient = (
+        f"GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_addressee', {character}.MakeScope).End"
+    )
+    write = "GetScriptedGui('envoy_correspond')"
+    meet = "envoy_meet_interaction"
+    available = f"And({present},And(Character.IsAlive,Not(Character.IsPlayer)))"
+    tip = "envoy_agent_letter_tip" if role == "agent" else "envoy_faction_letter_tip"
+    return f"""widget = {{
+        datacontext = "[{character}]"
+        name = "envoy_{role}_contacts"
+        {placement}
+        size = {{ {side * 2 + 6} {side} }}
+        visible = "[And({SINGLE},{available})]"
+        button_round = {{
+            name = "envoy_{role}_write"
+            size = {{ {side} {side} }}
+            tooltip = "{tip}"
+            enabled = "[And({present}, {write}.IsValid({recipient}))]"
+            onclick = "[{write}.Execute({recipient})]"
+            icon = {{
+                parentanchor = center size = {{ {side - 10} {side - 10} }} alwaystransparent = yes
+                texture = "gfx/interface/icons/character_interactions/scroll_scales.dds"
+            }}
+        }}
+        button_round = {{
+            name = "envoy_{role}_meet"
+            parentanchor = right
+            size = {{ {side} {side} }}
+            tooltip = "[Character.GetPlayerInteractionTooltip('{meet}')]"
+            enabled = "[And({present}, Character.IsPlayerInteractionValid('{meet}'))]"
+            onclick = "[Character.OpenPlayerInteraction('{meet}')]"
+            icon = {{
+                parentanchor = center size = {{ {side - 10} {side - 10} }} alwaystransparent = yes
+                texture = "gfx/interface/icons/character_interactions/council.dds"
+            }}
+        }}
+    }}"""
+
+
+def factions_window(text):
+    """Add private contacts to the pictured claimant or leader and expanded members."""
+    heading = 'text = "[Faction.GetSpecialCharacterTitle]"'
+    grid = 'name = "character_member_grid"'
+    member = 'datacontext = "[FactionCharacterMember.GetMember]"'
+    county = 'name = "title_member_grid"'
+    anchors = (
+        'datacontext = "[FactionItem.GetFaction]"',
+        'datacontext = "[Faction.GetSpecialCharacterOrLeader]"',
+        heading,
+        'name = "faction_members"',
+        grid,
+        member,
+        county,
+    )
+    if "envoy_faction_" in text or any(text.count(a) != 1 for a in anchors):
+        raise ValueError("Unsupported factions window. Check the installed CK3 version.")
+    row = "addrow = 90"
+    cells = text[text.index(grid) : text.index(county)]
+    if (
+        list(map(text.index, anchors)) != sorted(map(text.index, anchors))
+        or cells.count(row) != 1
+        or "FactionItem.GetCharacterMembers" not in cells
+        or "addcolumn = 80" not in cells
+    ):
+        raise ValueError("Unexpected faction member grid")
+    match = re.match(r"\s*}\s*(?=expand = \{\})", text[text.index(heading) + len(heading) :])
+    if not match:
+        raise ValueError("Unexpected faction portrait layout")
+    lead = contact_buttons(
+        "faction_lead",
+        "Faction.GetSpecialCharacterOrLeader",
+        "Faction.HasSpecialCharacterOrLeader",
+        "margin_top = 8 margin_bottom = 6",
+    )
+    actions = contact_buttons(
+        "faction_member",
+        "FactionCharacterMember.GetMember",
+        "FactionItem.HasCharacterMembers",
+        "position = { 3 88 }",
+        34,
+    )
+    cells = cells.replace(row, "addrow = 128").replace(member, member + "\n" + actions)
+    before = text[: text.index(grid)].replace(heading + match[0], heading + match[0] + lead + "\n")
+    return before + cells + text[text.index(county) :]
 
 
 def intrigue_window(text):
@@ -81,7 +227,6 @@ def intrigue_window(text):
     ):
         raise ValueError("Missing scheme or agent context")
 
-    single = "And(Not(GameHasMultiplePlayers), GetPlayer.IsLandedRuler)"
     plot = (
         "GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_plot', SchemeItem.GetScheme.MakeScope).End"
     )
@@ -92,52 +237,88 @@ def intrigue_window(text):
         margin_bottom = 5
         text = "envoy_agents_talk"
         tooltip = "envoy_agents_talk_tip"
-        visible = "[{single}]"
+        visible = "[{SINGLE}]"
         enabled = "[And(SchemeItem.HasAgents, {gather}.IsValid({plot}))]"
         onclick = "[GetVariableSystem.Set('own_scheme_expand','yes')]"
         onclick = "[{gather}.Execute({plot})]"
     }}
     """
-    recipient = "GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_addressee', SchemeAgentSlotItem.GetCharacter.MakeScope).End"
-    write = "GetScriptedGui('envoy_correspond')"
-    meet = "envoy_meet_interaction"
+    buttons = contact_buttons(
+        "agent",
+        "SchemeAgentSlotItem.GetCharacter",
+        "SchemeAgentSlotItem.IsFilled",
+        "parentanchor = bottom|hcenter position = { 0 -3 }",
+    )
     controls = f"""widget = {{
-    size = {{ 96 194 }}
-    widget_scheme_agent_slot_item = {{}}
-
-    widget = {{
-        datacontext = "[SchemeAgentSlotItem.GetCharacter]"
-        name = "envoy_agent_contacts"
-        parentanchor = bottom|hcenter
-        position = {{ 0 -3 }}
-        size = {{ 86 38 }}
-        visible = "[And({single}, SchemeAgentSlotItem.IsFilled)]"
-        button_round = {{
-            name = "envoy_agent_write"
-            size = {{ 38 38 }}
-            tooltip = "envoy_agent_letter_tip"
-            enabled = "[And(SchemeAgentSlotItem.IsFilled, {write}.IsValid({recipient}))]"
-            onclick = "[{write}.Execute({recipient})]"
-            icon = {{
-                parentanchor = center size = {{ 28 28 }} alwaystransparent = yes
-                texture = "gfx/interface/icons/character_interactions/scroll_scales.dds"
-            }}
-        }}
-        button_round = {{
-            name = "envoy_agent_meet"
-            parentanchor = right
-            size = {{ 38 38 }}
-            tooltip = "[Character.GetPlayerInteractionTooltip('{meet}')]"
-            enabled = "[And(SchemeAgentSlotItem.IsFilled, Character.IsPlayerInteractionValid('{meet}'))]"
-            onclick = "[Character.OpenPlayerInteraction('{meet}')]"
-            icon = {{
-                parentanchor = center size = {{ 28 28 }} alwaystransparent = yes
-                texture = "gfx/interface/icons/character_interactions/council.dds"
-            }}
-        }}
-    }}
+        size = {{ 96 194 }}
+        widget_scheme_agent_slot_item = {{}}
+        {buttons}
     }}"""
     return (text[:start] + group + text[start:]).replace(grid, "addrow = 196").replace(cell, controls)
+
+
+# Inputs are local CK3 widget anchors, the original action, the matter, and the
+# current on-screen label. The game retains every native cost and consent check.
+ASSEMBLIES = {
+    "window_change_law": (
+        'name ="close_button"',
+        "LawChangeWindow.GetSelectedLaw.Enact",
+        "law",
+        "LawChangeWindow.GetSelectedLaw.GetLaw.GetNameNoTooltip",
+    ),
+    "window_succession_designate_heir": (
+        'name = "close_window_button"',
+        "DesignateHeirWindow.Designate",
+        "heir",
+        "",
+    ),
+    "interaction_grant_titles": (
+        'name = "send_offer_button"',
+        "GrantTitlesInteractionWindow.Send",
+        "grant",
+        "GrantTitlesInteractionWindow.GetGrantTitleDescription",
+    ),
+    "interaction_revoke_title": (
+        'name = "send_offer_button"',
+        "RevokeTitlesInteractionWindow.Send",
+        "revoke",
+        "RevokeTitlesInteractionWindow.GetRevokeTitleDescription",
+    ),
+    "window_decisions_detail": (
+        "# default step",
+        "DecisionDetailView.Confirm",
+        "decision",
+        "DecisionDetailView.GetTitle",
+    ),
+}
+
+
+def assembly_window(text, name):
+    marker, action, kind, value = ASSEMBLIES[name]
+    if text.count(marker) != 1 or text.count(f"[{action}]") != 1 or 'name = "envoy_assembly"' in text:
+        raise ValueError(f"Unsupported council consultation in {name}")
+    start = text.index(marker)
+    if kind != "decision":
+        start = text.rindex("button_", 0, start)
+    topic = value or "Localize('envoy_succession_question')"
+    ask = f"""button_standard = {{
+        name = "envoy_assembly"
+        size = {{ 190 38 }}
+        visible = "[GetPlayer.IsLandedRuler]"
+        text = "envoy_great"
+        tooltip = "envoy_great_tip"
+        onclick = "[GetVariableSystem.Set('envoy_agenda', {topic})]"
+        onclick = "[GetScriptedGui('envoy_assembly').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+    }}
+    """
+    if kind in ("grant", "revoke"):
+        end = text.index("}", text.index(f"[{action}]", start)) + 1
+        original = text[start:end]
+        if "size = { 400 42 }" not in original or original.count("{") != original.count("}"):
+            raise ValueError("Unexpected title action")
+        original = original.replace("400 42", "250 42")
+        return text[:start] + "hbox = { spacing = 8 " + ask + original + " }" + text[end:]
+    return text[:start] + ask + text[start:]
 
 
 def war_window(text):
@@ -263,7 +444,11 @@ def measure_font(home):
     (home / "advances.json").write_text(json.dumps(widths), encoding="utf-8")
 
 
-def configure(profile, source, lab):
+def obsolete_sheet(path):
+    return path.is_file() and 'name = "envoy_write_letter"' in path.read_text(encoding="utf-8-sig")
+
+
+def configure(profile, source, lab, *, installed_path=None):
     profile.mkdir(parents=True, exist_ok=True)
     (profile / "run").mkdir(exist_ok=True)
     wide = lab and os.getenv("ENVOY_TEST_WIDE") == "1"
@@ -278,10 +463,11 @@ def configure(profile, source, lab):
                 dest = mod / path.relative_to(ROOT / mod_id)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")
-        desc = f'name="{name}"\nversion="0.18.0"\nsupported_version="1.21.*"\n'
+        desc = f'name="{name}"\nversion="0.19.0"\nsupported_version="1.21.*"\n'
         (mod / "descriptor.mod").write_text(desc)
         entry = f"mod/{mod_id}.mod"
-        (profile / entry).write_text(desc + f'path="{windows_path(mod)}"\n')
+        installed = (installed_path or profile) / "mod" / mod_id
+        (profile / entry).write_text(desc + f'path="{windows_path(installed)}"\n')
         enabled.append(entry)
         if mod_id == "smarter":
             deploy_strategy(mod)
@@ -291,18 +477,25 @@ def configure(profile, source, lab):
             (mod / "common/scripted_effects/envoy_options.txt").write_text(
                 read_effect(), encoding="utf-8-sig"
             )
-            sheet = "gui/window_character.gui"
-            (mod / sheet).write_text(
-                character_window((GAME / sheet).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
-            )
-            intrigue = "gui/window_intrigue.gui"
-            (mod / intrigue).write_text(
-                intrigue_window((GAME / intrigue).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
-            )
-            war = "gui/interaction_declare_war.gui"
-            (mod / war).write_text(
-                war_window((GAME / war).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
-            )
+            sheet = mod / "gui/window_character.gui"
+            if obsolete_sheet(sheet):
+                sheet.unlink()
+            for name, build in (
+                ("window_council", council_window),
+                ("window_factions", factions_window),
+                ("window_intrigue", intrigue_window),
+                ("interaction_declare_war", war_window),
+            ):
+                path = f"gui/{name}.gui"
+                (mod / path).write_text(
+                    build((GAME / path).read_text(encoding="utf-8-sig")), encoding="utf-8-sig"
+                )
+            for name in ASSEMBLIES:
+                path = f"gui/{name}.gui"
+                (mod / path).write_text(
+                    assembly_window((GAME / path).read_text(encoding="utf-8-sig"), name),
+                    encoding="utf-8-sig",
+                )
             traits = (GAME / "common/traits/00_traits.txt").read_text(encoding="utf-8-sig")
             checks = []
             for key, body in re.findall(r"^(\w+)\s*=\s*\{(.*?)^\}", traits, re.MULTILINE | re.DOTALL):
@@ -349,6 +542,48 @@ def configure(profile, source, lab):
     reply.write_text('debug_log = "ENVOY|IDLE"\n', encoding="utf-8-sig")
 
 
+def stage(home):
+    """Build privately and publish one update for the next regular play launch."""
+    if not (home / "play/mod/living/descriptor.mod").is_file() or not (home / "background.py").is_file():
+        raise ValueError("Install Envoy before staging an update.")
+    pending = home / staging.PENDING
+    if pending.exists():
+        raise ValueError("An update is already staged. Start Envoy or reinstall between sessions.")
+    changes = {}
+    with tempfile.TemporaryDirectory(dir=home) as temp:
+        build = Path(temp)
+        configure(build / "play", build, False, installed_path=home / "play")
+        bundle = build / "bundle"
+        bundle.mkdir()
+        sources = {
+            p.relative_to(build).as_posix(): p for p in (build / "play/mod").rglob("*") if p.is_file()
+        }
+        sources.update({p.name: p for p in (ROOT / "companion").glob("*.py")})
+        for name, source in sources.items():
+            if name in staging.RUNTIME or name in staging.BOOTSTRAP:
+                continue
+            current = staging.read(staging.target(home, name))
+            data = source.read_bytes()
+            if current != data:
+                dest = bundle / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+                changes[name] = (staging.digest(current), staging.digest(data))
+        sheet = home / staging.SHEET
+        if obsolete_sheet(sheet):
+            changes[staging.SHEET] = (staging.digest(sheet.read_bytes()), None)
+        (bundle / "changes.json").write_text(json.dumps(changes, indent=2))
+        # The current process already loaded the launcher. Its child only imports
+        # the companion, which remains untouched until the next play mutex holder.
+        for name in staging.BOOTSTRAP:
+            data = sources[name].read_bytes()
+            if staging.read(home / name) != data:
+                staging.replace(home / name, data)
+        if changes:
+            bundle.rename(pending)
+    return changes
+
+
 def write_launchers(home, pythonw, exe, command):
     launchers = {
         "Council only": ["native.py"],
@@ -367,8 +602,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab", action="store_true", help="Use the separate smoke-test profile")
     parser.add_argument("--start", action="store_true", help="Launch CK3 after deployment")
+    parser.add_argument("--stage", action="store_true", help="Apply an update at the next play launch")
     parser.add_argument("--engine", choices=LAUNCHERS, default="codex", help="Engine for --start only")
     args = parser.parse_args()
+    if args.stage and (args.lab or args.start):
+        parser.error("--stage is for a future play session. Omit --lab and --start.")
     if args.engine != "codex" and not args.start:
         parser.error("--engine requires --start. All play launchers are installed by default.")
     user = local_path(
@@ -377,6 +615,9 @@ if __name__ == "__main__":
         ).strip()
     )
     home = user / "AppData/Local/CK3Envoy"
+    if args.stage:
+        print(f"Staged {len(stage(home))} changes for the next play launch.")
+        raise SystemExit(0)
     profile = home / ("lab" if args.lab else "play")
     configure(profile, user / "Documents/Paradox Interactive/Crusader Kings III", args.lab)
     measure_font(home)
@@ -387,6 +628,9 @@ if __name__ == "__main__":
     if not args.lab:
         pythonw = windows_path(Path(shutil.which("pythonw.exe"))).replace("/", "\\")
         write_launchers(home, pythonw, exe, command)
+        pending = home / staging.PENDING
+        if (pending / "changes.json").is_file():
+            shutil.rmtree(pending)
     argv = subprocess.list2cmdline(command)
     print(profile, argv)
     if args.start:

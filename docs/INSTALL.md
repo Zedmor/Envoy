@@ -104,8 +104,8 @@ The launcher applies this choice to the isolated profile before each start. A di
 ## Start your first audience
 
 1. Start a new game with a landed ruler who has at least one councillor. Pause after the map loads.
-2. Click **Call council** or **Малый совет** near the top. Open the reports to check your realm. Viewing reports is free.
-3. In **Full council**, try **Rents and taxes**. This makes a real request to the selected provider and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
+2. Press **F4**, select your own council and click **Envoy** / **Посланник**. Open the reports to check your realm. Viewing reports is free.
+3. In **Small Council**, try **Rents and taxes**. This makes a real request to the selected provider and your question can affect opinion. Look for the first lines to appear, followed by a completed transcript. Allow a few seconds for the game to record reactions.
 4. For subsequent launches, open `%LOCALAPPDATA%\CK3Envoy` in Explorer and double-click **Play Envoy.cmd** for Astra, **Play Envoy - Claude Code.cmd** for your local CLI, or **Play Envoy - Claude.cmd** for the Anthropic API. To create a desktop shortcut, right-click the file and choose **Show more options → Send to → Desktop (create shortcut)**.
 
 The play launcher keeps your profile's own resolution and volume. The shortcut launches CK3 directly. You can leave Steam’s launch options unchanged. If the default Documents folder is redirected and the initial settings were unavailable, select them in CK3 once. Use CK3 settings to change language. English and Russian are supported.
@@ -114,7 +114,7 @@ The play launcher keeps your profile's own resolution and volume. The shortcut l
 
 | Symptom | What to check |
 | --- | --- |
-| Normal game opens without **Call council** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
+| Your F4 council lacks **Envoy** | Launch **Play Envoy.cmd**. Under `play`, check that `dlc_load.json` includes both `smarter.mod` and `living.mod`. |
 | Scheme buttons missing | In a single-player campaign as a landed ruler, open your own scheme and expand the agent list. Only occupied slots have private controls. Another mod replacing `gui/window_intrigue.gui` may conflict. |
 | Button visible but the panel stays empty | Wait for the campaign map and pause. Check `play\logs\debug.log` for a new `ENVOY` court snapshot. CK3 writes the court log with debug mode off. Check `play\native-error.log` if present. Check that the launcher includes `-filewatcher` and that the controller can read the log. Close duplicate processes for the same profile. |
 | Text never arrives or a login error appears | Run `python3 doctor.py` for Codex. Add `--engine claude-code` for Claude Code or `--engine claude` for the API. Check sign-in, model access and usage limits. After an interruption, reopen the hearing or use retry. Never paste credentials into the conversation. |
@@ -138,3 +138,7 @@ If you installed an earlier launcher with debug mode enabled, this update replac
 Deployment preserves existing play settings and saves, replaces generated overrides, and clears pending orders. Run it between sessions. For rollback, move the current Envoy directory aside and restore the complete backup. To remove the mod, keep the backup, remove the Envoy shortcut and move the isolated folder out of use. Launch ordinary CK3 from Steam. Avoid loading a modded campaign without its matching mods.
 
 For a separate muted lab profile, see [local game tests](DEVELOPMENT.md#run-the-real-game). See [privacy and boundaries](ARCHITECTURE.md#privacy-and-boundaries) before sharing any diagnostic information.
+
+## Update on the next launch
+
+For an existing installation run `python3 deploy.py --stage` in WSL. This builds a temporary profile and places the changed files under `next-launch`. Continue playing. After quitting normally, use your usual **Play Envoy** shortcut. The launcher checks the profile lock, checks the installed file hashes, applies the pending files and starts the game. Save files, live chat, story settings and audio preferences stay outside the update. If the launcher detects a file conflict, close CK3 and review the local changes before reinstalling.

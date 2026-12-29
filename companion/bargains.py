@@ -113,7 +113,7 @@ def office(role):
     return "cp:councillor_" + ("court_chaplain" if role == "chaplain" else role)
 
 
-def site(code):
+def site(code, *, planning=False):
     district = WORKS[code][0] + "_district"
     slot = (
         f"NOT = {{ province_has_district = {district} }}"
@@ -121,7 +121,8 @@ def site(code):
         else f"""any_built_regular_district = {{ district_type = district_type:{district} free_building_slots > 0 }}
             NOT = {{ has_building_or_higher = {code} }}"""
     )
-    return f"has_holding = yes has_ongoing_holding_construction = no {slot} can_start_building_construction_for_owner = {code}"
+    structural = f"has_holding = yes has_ongoing_holding_construction = no {slot}"
+    return structural if planning else structural + f" can_start_building_construction_for_owner = {code}"
 
 
 def county(code):
@@ -176,13 +177,20 @@ def read_effect():
                 body = f'debug_log = "{row}"'
             lines.append(f"else = {{ {body} }}")
         if role == "steward":
-            lines.append("if = { limit = { gold >= 30 } every_directly_owned_province = {")
+            lines.append(
+                "if = { limit = { OR = { NOT = { has_variable = envoy_work_state } var:envoy_work_state ?= 3 var:envoy_work_state ?= 4 } } every_directly_owned_province = {"
+            )
             for code in WORKS:
                 lines.append(f"""if = {{ limit = {{ scope:envoy_signer = {{ gold >= {price(code)} }} {site(code)} }}
                     barony = {{ debug_log = "ENVOY|BID|steward|{code}|[THIS.Title.GetKey]|[THIS.Title.GetNameNoTierNoTooltip]" }} }}""")
+                # The affordability test hides valid sites when in debt. A plan
+                # reserves no funds. Re-test all rules before starting work.
+                if not code.startswith("pb_"):
+                    lines.append(f"""else_if = {{ limit = {{ scope:envoy_signer = {{ gold < {price(code)} }} {site(code, planning=True)} }}
+                        barony = {{ debug_log = "ENVOY|SITE|{code}|[THIS.Title.GetKey]|[THIS.Title.GetNameNoTierNoTooltip]" }} }}""")
             lines.append("} }")
         lines.append("} }")
-    return "\n".join([*lines, "}", intrigue.read_contacts(), ""])
+    return "\n".join([*lines, "}", intrigue.read_contacts(), work_checks(), ""])
 
 
 @dataclass(frozen=True)
@@ -193,6 +201,7 @@ class Choice:
     title: str = ""
     place: str = ""
     previous: str = ""
+    deferred: bool = False
 
     def question(self, ru=False):
         # Ask in the player's voice. The attachment also carries the exact, untranslated key.
@@ -316,7 +325,11 @@ class Choice:
             )
         if self.code in WORKS:
             return (
-                ("Строить · " if ru else "Build · ")
+                (
+                    ("При накоплении средств · " if ru else "When affordable · ")
+                    if self.deferred
+                    else ("Строить · " if ru else "Build · ")
+                )
                 + WORKS[self.code][1 + ru]
                 + " · "
                 + self.place
@@ -332,7 +345,7 @@ def choices(c, room):
     from bridge import ALL_ROLES, EVENTS
 
     result = {}
-    if room == "sitting":
+    if room in ("sitting", "great"):
         return {}
     restricted = room == "meeting" and c.plot
     for role in c.members(room):
@@ -345,7 +358,8 @@ def choices(c, room):
         previous = c.duties.get(role, "")
         if previous not in DUTIES or DUTIES[previous][0] != role:
             previous = ""
-        for row in c.bids:
+        plans = c.sites if role == "steward" and c.gold < 30 and not restricted else []
+        for row in [*c.bids, *plans]:
             if len(row) not in (2, 4) or row[0] != role:
                 continue
             code = row[1]
@@ -359,7 +373,8 @@ def choices(c, room):
             if code in WORKS:
                 if (
                     role != "steward"
-                    or c.gold < price(code)
+                    or (c.gold < price(code) and row not in plans)
+                    or c.work.get("state") in (1, 2)
                     or not re.fullmatch(r"b_[a-zA-Z0-9_]{1,84}", title)
                 ):
                     continue
@@ -392,7 +407,9 @@ def choices(c, room):
             key = ":".join(filter(None, (role, code, title)))
             if code in obligations.CLAIMS:
                 key += ":" + place
-            result[key] = Choice(role, code, cid, title, place, previous if code in DUTIES else "")
+            result[key] = Choice(
+                role, code, cid, title, place, previous if code in DUTIES else "", row in plans
+            )
 
     def group(pair):
         item = pair[1]
@@ -413,13 +430,25 @@ def order(item):
     code = item.code
     if code in WORKS:
         province = f"title:{item.title}.title_province"
+        grant = f"""set_variable = {{ name = envoy_builder value = scope:envoy_partner }}
+            set_variable = {{ name = envoy_site value = title:{item.title} }}
+            set_variable = {{ name = envoy_project value = flag:{code} }}"""
+        free = "OR = { NOT = { has_variable = envoy_work_state } var:envoy_work_state ?= 3 var:envoy_work_state ?= 4 }"
+        if item.deferred:
+            return (
+                f"{free} title:{item.title}.holder ?= scope:envoy_signer {province} = {{ {site(code, planning=True)} }}",
+                grant + " set_variable = { name = envoy_work_state value = 1 }",
+                f"var:envoy_work_state = 1 var:envoy_project = flag:{code}",
+            )
         return (
-            f"""gold >= {price(code)} title:{item.title}.holder ?= scope:envoy_signer
+            f"""{free} gold >= {price(code)} title:{item.title}.holder ?= scope:envoy_signer
                 {province} = {{ {site(code)} }}""",
             f"""save_scope_value_as = {{ name = envoy_funds value = gold }}
                 {province} = {{ start_building_construction_for_holder = {code} }}
                 if = {{ limit = {{ {province} = {{ has_ongoing_holding_construction = yes }} gold = scope:envoy_funds }}
-                    remove_short_term_gold = {price(code)} }}""",
+                    remove_short_term_gold = {price(code)} }}
+                if = {{ limit = {{ {province} = {{ has_ongoing_holding_construction = yes }} }}
+                    {grant} set_variable = {{ name = envoy_work_state value = 2 }} }}""",
             f"{province} = {{ has_ongoing_holding_construction = yes }}",
         )
     cp = office(item.role)
@@ -433,6 +462,61 @@ def order(item):
         arg = f"target = title:{item.title}.title_province"
         test += f" title:{item.title} = {{ is_target_of_council_task = task_{code} }}"
     return checks, f"{cp} = {{ set_council_task = {{ task_type = task_{code} {arg} }} }}", test
+
+
+def work_checks():
+    """Compile one allowlisted, one-shot state machine into the installed mod."""
+    read, check = [], []
+    for code, (district, *_) in WORKS.items():
+        current = f"var:envoy_project = flag:{code}"
+        done = (
+            f"province_has_district = {district}_district"
+            if code.startswith("pb_")
+            else f"has_building_or_higher = {code}"
+        )
+        read.append(f'if = {{ limit = {{ {current} }} debug_log = "ENVOY|PROJECT|{code}" }}')
+        check.append(f"""if = {{
+            limit = {{ {current} }}
+            if = {{
+                limit = {{ var:envoy_site.title_province = {{ {done} }} }}
+                envoy_work_finished = yes
+            }}
+            else_if = {{
+                limit = {{ var:envoy_work_state = 2 }}
+                if = {{
+                    limit = {{ var:envoy_site.title_province = {{ has_ongoing_holding_construction = no }} }}
+                    envoy_work_failed = yes
+                }}
+            }}
+            else_if = {{
+                limit = {{ gold >= {price(code)} is_imprisoned = no
+                    var:envoy_builder = {{ is_alive = yes is_ai = yes is_adult = yes is_imprisoned = no NOT = {{ is_at_war_with = scope:envoy_signer }} }}
+                    var:envoy_site.title_province = {{ has_ongoing_holding_construction = no }}
+                }}
+                if = {{
+                    limit = {{ var:envoy_site.title_province = {{ {site(code)} }} }}
+                    # Consume the order before attempting the charge. A failed
+                    # postcondition must never retry a potentially paid order.
+                    set_variable = {{ name = envoy_work_state value = 4 }}
+                    save_scope_value_as = {{ name = envoy_funds value = gold }}
+                    var:envoy_site.title_province = {{ start_building_construction_for_holder = {code} }}
+                    if = {{
+                        limit = {{ var:envoy_site.title_province = {{ has_ongoing_holding_construction = yes }} }}
+                        if = {{ limit = {{ gold = scope:envoy_funds }} remove_short_term_gold = {price(code)} }}
+                        envoy_work_started = yes
+                    }}
+                    else = {{ envoy_work_failed = yes }}
+                }}
+                else = {{ envoy_work_failed = yes }}
+            }}
+        }}""")
+    return (
+        "envoy_read_project = {\n"
+        + "\n".join(read)
+        + "\n}\nenvoy_inspect_site = {\n"
+        + "\n".join(check)
+        + "\n}"
+    )
 
 
 def instruction(c, room, item):

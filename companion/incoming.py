@@ -74,7 +74,10 @@ def sender(c, room):
     if not note.get("accepted") or note.get("topic") not in TOPICS:
         return None
     visit = note["kind"] == "meeting"
-    if c.reason != ("meeting" if visit else "private") or (room == "meeting") != visit:
+    if (
+        c.reason not in (("meeting",) if visit else ("private", "composing"))
+        or (room == "meeting") != visit
+    ):
         return None
     members = c.members(room)
     if len(members) != 1 or c.people[members[0]]["id"] != note["person"]:

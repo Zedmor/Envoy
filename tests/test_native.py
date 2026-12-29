@@ -81,16 +81,19 @@ class NativeTests(unittest.TestCase):
 
     def test_hud_and_language(self):
         gui = (ROOT / "living/gui/envoy.gui").read_text()
-        self.assertEqual(gui.count("button_standard ="), 3)
+        self.assertEqual(gui.count("button_standard ="), 2)
         self.assertIn("GetScriptedGui('envoy_receive_contact').IsValid", gui)
         self.assertIn("GetScriptedGui('envoy_pass_contact').Execute", gui)
-        summons = gui.split('name = "envoy_summons"', 1)[1].split('name = "envoy_open"', 1)[0]
+        summons = gui.split('name = "envoy_summons"', 1)[1]
         self.assertIn("GetScriptedGui('envoy_attend_sitting').IsValid", summons)
         self.assertIn("GetScriptedGui('envoy_attend_sitting').Execute", summons)
         self.assertIn("GetScriptedGui('envoy_send_regrets').Execute", summons)
         self.assertIn("Not(GameHasMultiplePlayers)", summons)
         self.assertIn("Not(GetVariableSystem.Exists('envoy_panel'))", summons)
-        self.assertIn("GetScriptedGui('envoy_call')", gui)
+        self.assertNotIn("GetScriptedGui('envoy_call')", gui)
+        self.assertNotIn('name = "envoy_open"', gui)
+        for service in ("envoy_release", "envoy_stop_on_arrival", "envoy_post.txt", "envoy_research.txt"):
+            self.assertIn(service, gui)
         self.assertNotIn("envoy_hear_petition", gui)
         a = self.controller()
         self.assertTrue(russian_settings(self.profile))
@@ -99,13 +102,45 @@ class NativeTests(unittest.TestCase):
         self.assertFalse(set(a.actions.values()) & {"hear", "lang", "refresh", "petition"})
         a.receive("LOCALE", ["ru"])
         self.assertTrue(a.ru)
-        self.assertIn("Общий совет", Panel(a).build())
+        self.assertIn("Малый совет", Panel(a).build())
         a.receive("LOCALE", ["en"])
         self.assertFalse(a.ru)
         (self.profile / "pdx_settings.txt").write_text(
             '"other"={value="l_russian"} "language"={value="l_english"}'
         )
         self.assertFalse(russian_settings(self.profile))
+
+    def test_portrait_opens_focused_draft_and_f4_resumes_the_council(self):
+        a = self.controller()
+        a.reports = "business"
+        c = example()
+        c.reason = "private"
+        c.ticket += 1
+        c.people["guest"] = c.people["spouse"].copy()
+        a.receive("COURT", c)
+        self.assertFalse(a.reports)
+        self.assertEqual(a.room, "spouse")
+        owner = a.writer()
+        panel = Panel(a)
+        gui = panel.build()
+        self.assertIn("CloseGameView('character')", gui)
+        self.assertIn("focus_on_visible = yes", gui)
+        self.assertIn("HasValue('envoy_writer','" + owner + "')", gui)
+        self.assertNotIn("envoy_submit", gui.split("ontextedited = ")[1].splitlines()[0])
+        a.actions = panel.actions
+        a.receive("OPEN", [str(c.ticket)])
+        self.assertEqual(a.room, "council")
+        self.assertNotEqual(a.writer(), owner)
+        self.assertFalse(a.actions)
+        gui = Panel(a).build()
+        self.assertIn("Set('envoy_reopened','" + a.reopen + "')", gui)
+        self.assertNotIn(owner, gui)
+        a.dispatch("room_spouse", "")
+        self.assertEqual(a.writer(), owner)
+        a.pending = (13, {"spouse"}, 0)
+        a.receive("OPEN", [str(c.ticket)])
+        self.assertEqual(a.room, "spouse")
+        self.assertNotIn("focus_on_visible", Panel(a).build())
 
     def test_reopen_and_sync_protect_active_debate(self):
         a = self.controller()
@@ -233,7 +268,7 @@ class NativeTests(unittest.TestCase):
 
     def test_layout_matrix(self):
         panels = dict(samples(self.profile))
-        self.assertEqual(len(panels), 42)
+        self.assertEqual(len(panels), 46)
         for name, gui in panels.items():
             with self.subTest(case=name):
                 self.assertEqual(gui.count("{"), gui.count("}"))
@@ -277,7 +312,9 @@ class NativeTests(unittest.TestCase):
         ]
 
         def display(height):
-            return "".join(panel.exchange_cards(turns, panel.names, "Speaking…", 610, 17, height))
+            return "".join(
+                card for _, card in panel.exchange_cards(turns, panel.names, "Speaking…", 610, 17, height)
+            )
 
         live = display(390)
         self.assertNotIn("Earlier reply.", live)
@@ -315,6 +352,37 @@ class NativeTests(unittest.TestCase):
         a.dispatch("room_council", "")
         self.assertIn("Support 3 of 6 · Need 4", Panel(a).build())
 
+    def test_bottom_alignment_and_chronological_stream(self):
+        a = self.controller()
+        c = a.court
+        a.db.record(c, "council", {"ruler": "Earlier words."})
+        for width, height in ((1220, 710), (1700, 952)):
+            a.dimensions = width, height
+            a.task = (None, c, "council", "A question.", False)
+            a.partial = [("steward", "First speaker."), ("marshal", "Second speaker.")]
+            panel = Panel(a)
+            panel.record()
+            text = "".join(panel.parts)
+            expected = ["Earlier words.", "A question.", "First speaker.", "Second speaker."]
+            self.assertEqual(sorted(expected, key=text.index), expected)
+            y, h = map(
+                int,
+                re.search(
+                    r'name = "envoy_messages"\s+position = \{ \d+ (\d+) \} size = \{ \d+ (\d+) \}', text
+                ).groups(),
+            )
+            self.assertGreater(y, 114)
+            self.assertEqual(y + h, height - 206)
+            a.partial.append(("marshal", "news " * 480 + "Last line."))
+            panel = Panel(a)
+            panel.record()
+            text = "".join(panel.parts)
+            self.assertIn("Last line.", text)
+            self.assertNotIn("Earlier words.", text)
+            self.assertNotIn("max =", text)
+            a.task = None
+            self.assertIn("Earlier words.", Panel(a).build())
+
     def test_scroll_history_speakers_and_drafts_follow_the_person(self):
         a = self.controller()
         c = a.court
@@ -329,13 +397,14 @@ class NativeTests(unittest.TestCase):
         self.assertIn("Exchange 14.", gui)
         self.assertIn("envoy_likeness_marshal_1001", gui.split('name = "envoy_messages"')[1])
         self.assertNotIn("Exchange 2.", gui)
-        self.assertLess(gui.index("Exchange 14."), gui.index("Exchange 13."))
+        self.assertEqual(re.findall(r"Exchange (\d+)\.", gui), [str(i) for i in range(3, 15)])
+        self.assertRegex(gui, r"min = 0 max = ([1-9]\d*) page = \d+ value = \1\b")
         self.assertIn("envoy_draft_1234_101_council", gui)
         self.assertIn("onreturnpressed", gui)
         self.assertNotIn("SavePreset(", gui)
         self.assertNotIn("envoy_receipt", gui)
         a.dispatch("earlier", "")
-        self.assertIn("Exchange 2.", Panel(a).build())
+        self.assertEqual(re.findall(r"Exchange (\d+)\.", Panel(a).build()), ["0", "1", "2"])
         a.dispatch("latest", "")
         a.dispatch("room_marshal", "")
         self.assertIn("envoy_draft_1234_101_1001", Panel(a).build())

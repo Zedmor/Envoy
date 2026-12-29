@@ -100,4 +100,17 @@ if = {
         }
         debug_log = "ENVOYTEST|NEW_MEETING"
     }
+    envoy_adjourn_meeting = yes
+    envoy_adjourn_meeting = yes
+    if = {
+        limit = {
+            NOR = {
+                has_variable = envoy_meeting_guest
+                has_variable = envoy_meeting_plot
+                has_variable_list = envoy_refusals
+                has_variable_list = envoy_listeners
+            }
+        }
+        debug_log = "ENVOYTEST|ADJOURNED"
+    }
 }

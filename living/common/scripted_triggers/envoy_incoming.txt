@@ -35,6 +35,7 @@ envoy_contact_live = {
 }
 
 envoy_contact_ready = {
+    OR = { has_variable = envoy_contact_local has_variable = envoy_letter_ready }
     has_variable = envoy_waiting
     envoy_contact_live = yes
     NOR = {

@@ -7,6 +7,7 @@ import tkinter as tk
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -15,6 +16,7 @@ sys.path.insert(0, str(ROOT / "companion"))
 import incoming
 import sittings
 from council import audience, exchange
+from courier import Post
 from native import NativeCouncil, Panel
 
 from lab.example_court import example
@@ -50,6 +52,61 @@ class IncomingTests(unittest.TestCase):
             "reactions": {role: 0},
         }
 
+    def draft(self):
+        c = self.c
+        c.incoming = {}
+        self.a.receive("COURT", c)
+        self.a.poll()
+        draft = deepcopy(c)
+        draft.reason = "composing"
+        draft.ticket = 555
+        draft.people["guest"] = draft.people["spouse"]
+        draft.add("CONTACTING", ["2", "1005", "8", "letter", "Matilda"])
+        draft.add("INK", ["555"])
+        return draft
+
+    def test_unsolicited_mail_ready_before_notification(self):
+        a = self.a
+        draft = self.draft()
+        with patch("stream.Preview.__call__", return_value=self.answer("spouse")) as model:
+            a.receive("COMPOSE", draft)
+            a.receive("COMPOSE", draft)
+            self.assertFalse(a.court.incoming)
+            self.assertNotIn("envoy_announce_letter = yes", a.post.path.read_text())
+            a.post.writing[0].result(timeout=3)
+            a.post.poll()
+            self.assertIn("envoy_announce_letter = yes", a.post.path.read_text())
+            self.assertFalse(a.court.incoming)
+            a.receive("NOTIFIED", ["1234", "101", "2", "123", "1005"])
+            self.assertFalse(a.court.incoming)
+            a.receive("NOTIFIED", ["1234", "101", "2", "555", "1005"])
+            self.assertIn("Inbox · 1", Panel(a).build())
+            self.assertNotIn("Who will keep order?", Panel(a).build())
+            a.post.close()
+            a.post = Post(a)
+            a.post.poll()
+            report = deepcopy(self.c)
+            report.ticket += 1
+            report.reason = "private"
+            report.people["guest"] = report.people["spouse"]
+            report.add("INITIATED", ["yes"])
+            a.receive("COURT", report)
+            a.receive("COURT", report)
+            self.assertFalse(a.hearing or a.task)
+            self.assertIn("Who will keep order?", Panel(a).build())
+            self.assertEqual(len(a.db.history(report, "spouse")), 1)
+            model.assert_called_once()
+
+    def test_failed_writer_stays_silent(self):
+        draft = self.draft()
+        a = self.a
+        with patch("stream.Preview.__call__", side_effect=RuntimeError("offline")):
+            a.receive("COMPOSE", draft)
+            a.post.worker.submit(lambda: None).result(timeout=3)
+            a.post.poll()
+            self.assertFalse(a.post.ready or a.court.incoming)
+            self.assertNotIn("envoy_announce_letter = yes", a.post.path.read_text())
+
     def test_inbox_is_passive_until_accepted(self):
         c, a = self.c, self.a
         c.reason = "sync"
@@ -59,6 +116,7 @@ class IncomingTests(unittest.TestCase):
         a.reports = "business"
         panel = Panel(a).build()
         self.assertIn("Unrest in the counties", panel)
+        self.assertIn("Inbox · 1", panel)
         self.assertIn("envoy_receive_contact", panel)
         self.assertIn("envoy_pass_contact", panel)
         self.assertIn("envoy_contact_number", panel)
@@ -66,6 +124,7 @@ class IncomingTests(unittest.TestCase):
         self.assertFalse(a.db.history(c, "chancellor"))
         self.accept()
         self.assertEqual((a.room, a.hearing), ("meeting", c.ticket))
+        self.assertNotIn("Inbox ·", Panel(a).build())
         self.assertFalse(a.reports)
 
     def test_local_opener_preserves_private_channel_and_consent(self):

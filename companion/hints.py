@@ -67,8 +67,8 @@ HINTS = {
         "Вернуться к личной встрече. Оставьте игру на паузе во время беседы. Встреча длится один игровой день.",
     ),
     "business": (
-        "Return to offers, outstanding votes, active schemes or recent conversations. Unsealed offers expire on a fresh court report.",
-        "Вернитесь к предложениям, голосованиям, схемам и беседам. Незаключённые сделки действуют до обновления сведений о дворе.",
+        "The number counts unread replies and new requests. Track couriers, offers and votes here. Unsigned offers expire when the court report changes.",
+        "Счётчик показывает непрочитанные ответы и новые обращения. Здесь также можно следить за гонцами, предложениями и голосованиями. Неподписанные предложения действуют до обновления сведений о дворе.",
     ),
     "aside": (
         "Remove these terms from the inbox. No payment or opinion change. You can negotiate again.",
@@ -98,9 +98,17 @@ HINTS = {
         "Return to the map. Your draft stays in this conversation until you quit CK3.",
         "Вернуться к карте. Черновик сохранится в этой беседе до выхода из игры.",
     ),
+    "hide_meeting": (
+        "Hide the conversation. You can return while the guests are still here.",
+        "Скрыть беседу. Пока гости здесь, к встрече можно вернуться.",
+    ),
+    "end_meeting": (
+        "Dismiss everyone and close the chat. Unsigned offers lapse. Memories, signed agreements and travel plans remain. The game stays paused if already paused.",
+        "Отпустить всех и закрыть беседу. Неподписанные предложения утратят силу. Воспоминания, заключённые договоры и планы путешествий сохранятся. Пауза не снимается.",
+    ),
     "find": (
-        "Open the character finder. Inspect a living character and choose Send a private message.",
-        "Найдите живого персонажа, откройте его портрет и нажмите «Личное письмо».",
+        "Find a living character, right-click their portrait and choose Write privately or Request a meeting.",
+        "Нажмите правой кнопкой на портрет живого персонажа и выберите «Написать лично» или «Попросить о встрече».",
     ),
     "recent": (
         "Reopen this correspondence. Only this person hears your words.",
@@ -114,6 +122,14 @@ HINTS = {
         "Up to three powerful direct vassals are invited to speak first. Guests hear your argument and may change their opinion of you. Only seated councillors vote, once each. CK3 checks the legality of war.",
         "До трёх влиятельных прямых вассалов получают приглашение и говорят первыми. Ваши доводы могут изменить их мнение о вас. Голосуют лишь советники, по одному разу. Законность войны проверяет CK3.",
     ),
+    "orders": (
+        "Review proposed jobs and active orders. Approval covers one task at the stated cost. Delegating gives the named marshal ongoing control of routine duties until revoked or replaced. You retain command of armies.",
+        "Здесь видны предложения и поручения. Одобрение касается одного задания по указанной цене. Маршал сам выбирает обычные задания до отзыва полномочий или замены. Вы командуете армиями.",
+    ),
+    "room_great": (
+        "Discuss war, laws, succession and the burdens of the realm. Up to three powerful vassals here may advise. Only councillors vote. Speaking alone enacts nothing.",
+        "Обсудите войну, законы, наследование и повинности. До трёх влиятельных вассалов на месте могут дать совет. Голосуют лишь советники. Сама беседа ничего не меняет в законах.",
+    ),
     "room_council": (
         "Everyone seated here hears your words. You can discuss strategy or put a proposal to a vote.",
         "Вас услышат все члены совета. Обсудите планы или внесите предложение на голосование.",
@@ -123,8 +139,8 @@ HINTS = {
         "Прокрутите список советников, правителей и недавних собеседников. Выберите имя для личной переписки.",
     ),
     "messages": (
-        "Scroll down for earlier exchanges. Select an underlined name to inspect that person.",
-        "Прокрутите вниз к предыдущим беседам. Нажмите на подчёркнутое имя, чтобы открыть сведения о персонаже.",
+        "Scroll up for earlier exchanges. Select an underlined name to inspect that person.",
+        "Прокрутите вверх к предыдущим беседам. Нажмите на подчёркнутое имя, чтобы открыть сведения о персонаже.",
     ),
     "earlier": ("Read the previous twelve exchanges.", "Открыть двенадцать более ранних бесед."),
     "later": ("Read the next twelve exchanges.", "Открыть двенадцать более поздних бесед."),

@@ -13,6 +13,7 @@ from politics import MEMORY, majority, proposition, response
 COUNCIL = ("steward", "marshal", "chancellor", "spymaster", "chaplain", "spouse")
 RULERS = ("liege", "vassal", "peer", "neighbor")
 GUESTS = ("visitor", *(f"pin{i}" for i in range(1, 13)))
+GREAT_MATTERS = frozenset({"war", "succession", "oath", "survey", "muster", "reeves"})
 WAR_GUESTS = ("magnate1", "magnate2", "magnate3")
 ROLES = COUNCIL + RULERS + ("guest",)
 ALL_ROLES = ROLES + GUESTS
@@ -79,6 +80,9 @@ class Court:
     terms: dict = field(default_factory=dict)
     bids: list = field(default_factory=list)
     duties: dict = field(default_factory=dict)
+    sites: list = field(default_factory=list)
+    work: dict = field(default_factory=dict)
+    command: int = 0
     conflicts: set = field(default_factory=set)
     identity: dict = field(default_factory=lambda: {"traits": [], "sex": "male"})
     business: str = ""
@@ -99,6 +103,7 @@ class Court:
     absent: dict = field(default_factory=dict)
     routes: dict = field(default_factory=dict)
     crown: dict = field(default_factory=dict)
+    agenda: str = ""
     magnates: dict = field(default_factory=dict)
     sitting: dict = field(default_factory=dict)
     incoming: dict = field(default_factory=dict)
@@ -131,7 +136,14 @@ class Court:
             roles = self.members("council")
         else:
             roles = [r for r in self.terms if self.terms[r] == self.business]
-        return next((r for r in roles if self.people[r]["id"] == self.petitioner_id), None)
+        return next(
+            (
+                r
+                for r in roles
+                if self.people[r]["id"] == self.petitioner_id and not self.people[r].get("away")
+            ),
+            None,
+        )
 
     def accounts(self):
         return {
@@ -142,7 +154,16 @@ class Court:
             "counties": self.counties,
         }
 
+    def seats(self):
+        seen = set()
+        for role in COUNCIL:
+            if role in self.people and self.people[role]["id"] not in seen:
+                seen.add(self.people[role]["id"])
+                yield role
+
     def members(self, room):
+        if room == "great":
+            return self.great_guests() + self.members("council")
         if room == "sitting":
             return sittings.members(self)
         if room in WAR_GUESTS:
@@ -156,20 +177,22 @@ class Court:
             ][:8]
         if room != "council":
             return [room] if room in self.people else []
-        seen = set()
-        members = []
-        for role in COUNCIL:
-            if role in self.people and self.people[role]["id"] not in seen:
-                seen.add(self.people[role]["id"])
-                members.append(role)
-        return members
+        return [r for r in self.seats() if not self.people[r].get("away")]
 
     def war_guests(self):
         """Only newly summoned, unseated vassals have an advisory voice."""
         if self.reason != "war" or not self.enemy:
             return []
-        seen = {self.player_id, self.enemy["id"]}
-        seen.update(self.people[r]["id"] for r in self.members("council"))
+        return self.great_guests()
+
+    def major(self, motion):
+        return self.terms.get(motion, motion) in GREAT_MATTERS
+
+    def great_guests(self):
+        seen = {self.player_id}
+        if self.enemy:
+            seen.add(self.enemy["id"])
+        seen.update(self.people[r]["id"] for r in self.seats())
         guests = []
         for role in WAR_GUESTS:
             cid = self.people.get(role, {}).get("id")
@@ -187,7 +210,7 @@ class Court:
         return lords
 
     def witnesses(self, room, motion):
-        guests = self.war_guests() if room == "council" and motion == "war" else []
+        guests = self.great_guests() if room == "council" and self.major(motion) else []
         return guests + self.members(room)
 
     def add(self, kind, values):
@@ -208,6 +231,8 @@ class Court:
                     "kind": medium,
                     "name": name,
                 }
+        elif kind == "INK" and len(values) == 1 and self.incoming.get("kind") == "letter":
+            self.incoming["ink"] = token(values[0])
         elif kind == "INITIATED" and values == ["yes"] and self.incoming:
             self.incoming["accepted"] = True
         elif kind == "SITTING" and len(values) == 1:
@@ -225,6 +250,8 @@ class Court:
                 and all(v in "0123456" and len(v) == 1 for v in values[1:3])
             ):
                 self.sitting["ruling"] = tuple(map(int, values))
+        elif kind == "AGENDA" and self.reason == "assembly" and len(values) == 1:
+            self.agenda = values[0][:160]
         elif kind == "MAGNATE" and len(values) == 2 and len(self.magnates) < 3:
             self.magnates[token(values[0])] = values[1]
         elif kind == "TRAVELLER" and values in (["player"], ["visitor"]) and "visitor" in self.here:
@@ -275,6 +302,8 @@ class Court:
                     "war": role in self.conflicts,
                 }
                 self.people[role]["sex"] = "male"
+        elif kind == "AWAY" and len(values) == 2 and values[0] in COUNCIL and values[0] in self.people:
+            self.people[values[0]]["away"] = values[1] if values[1] in ("away", "travel") else "busy"
         elif kind == "TIE":
             source, target, opinion = values
             if source in COUNCIL and target in COUNCIL and target in self.people:
@@ -357,6 +386,30 @@ class Court:
             self.war = True
         elif kind == "BID" and len(values) in (2, 4) and values[0] in self.people:
             self.bids.append(values)
+        elif kind == "SITE" and len(values) == 3 and "steward" in self.people:
+            from bargains import WORKS
+
+            if values[0] in WORKS and not values[0].startswith("pb_"):
+                self.sites.append(["steward", *values])
+        elif kind == "WORK" and len(values) == 5 and values[0] in ("1", "2", "3", "4"):
+            self.work = {
+                "state": int(values[0]),
+                "person": token(values[1]),
+                "name": values[2],
+                "title": values[3],
+                "place": values[4],
+            }
+        elif kind == "PROJECT" and len(values) == 1 and self.work:
+            from bargains import WORKS
+
+            if values[0] in WORKS:
+                self.work["code"] = values[0]
+        elif (
+            kind == "COMMAND"
+            and len(values) == 1
+            and token(values[0]) == self.people.get("marshal", {}).get("id")
+        ):
+            self.command = int(values[0])
         elif kind == "DUTY" and len(values) == 2 and values[0] in COUNCIL:
             self.duties[values[0]] = values[1]
         elif kind == "TERM" and tuple(values) in EVENTS and values[0] in self.people:
@@ -472,11 +525,13 @@ class Feed:
                             number(cost),
                         )
                     elif kind == "END" and self.draft:
-                        yield "COURT", self.draft
+                        yield "COMPOSE" if self.draft.reason == "composing" else "COURT", self.draft
                         self.draft = None
                         self.error = ""
                     elif kind in (
                         "MAIL",
+                        "NOTIFIED",
+                        "ROUTE",
                         "STAKE",
                         "RULING",
                         "SIGNED",
@@ -648,14 +703,18 @@ def send_reactions(
     require_council=False,
     meeting=False,
     sitting=False,
+    great=False,
 ):
     # Only enum literals and bounded numbers enter script. A repeat poll or
     # double click cannot apply a signed letter twice, even before log flush.
     seq = token(str(sequence))
     updates = []
     guests = set(changes).intersection(WAR_GUESTS)
-    if guests and (meeting or not votes or set(changes) != set(court.witnesses("council", "war"))):
-        raise ValueError("The war council changed.")
+    if great or guests:
+        if meeting or sitting or not (votes or great) or set(changes) != set(court.members("great")):
+            raise ValueError("The Great Council changed.")
+        if votes and set(votes) != set(court.members("council")):
+            raise ValueError("Only seated councillors may vote.")
     for role, delta in changes.items():
         if (
             role not in court.people
@@ -696,7 +755,7 @@ if = {{
     limit = {{
         {guard(court)}
         {attendance_check}
-        {"envoy_same_council = yes" if votes or require_council else ""}
+        {"envoy_same_council = yes" if votes or great or require_council else ""}
         trigger_if = {{ limit = {{ has_variable = envoy_last_letter }} var:envoy_last_letter < {seq} }}
     }}
     save_scope_as = envoy_writer

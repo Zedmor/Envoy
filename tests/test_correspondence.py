@@ -81,6 +81,34 @@ class Conversations(unittest.TestCase):
         self.a.receive("COURT", c)
         return c
 
+    def test_end_meeting_releases_guests_and_preserves_history(self):
+        a = self.a
+        c = self.answer("steward", "yes")
+        a.db.record(c, "meeting", {"ruler": "What have we decided?"})
+        gui = Panel(a).build()
+        self.assertIn('raw_text = "End meeting"', gui)
+        button = gui.split('name = "envoy_end_meeting"', 1)[1].split("\n        }", 1)[0]
+        self.assertIn(f"(CFixedPoint){c.ticket}", button)
+        self.assertIn(f"(uint32){c.people['visitor']['id']}", button)
+        self.assertIn("GetScriptedGui('envoy_end_meeting').Execute", button)
+        self.assertIn("Clear('envoy_panel')", button)
+        self.assertNotIn("OnPause", button)
+        a.pending = (21, {"steward"}, 0)
+        self.assertNotIn("GetScriptedGui('envoy_end_meeting').Execute", Panel(a).build())
+        a.pending = None
+        a.dispatch("room_council", "")
+        self.assertNotIn("envoy_end_meeting", Panel(a).build())
+        a.dispatch("room_meeting", "")
+        end = example()
+        end.reason = "adjourned"
+        end.ticket = c.ticket + 1
+        a.receive("COURT", end)
+        self.assertEqual(a.room, "council")
+        self.assertFalse(a.court.available_guests())
+        self.assertIn("What have we decided?", str(a.db.history(c, "meeting")))
+        self.assertNotIn("What have we decided?", Panel(a).build())
+        self.model.assert_not_called()
+
     def test_refusal_prevents_attendance_and_does_not_disclose_a_private_exchange(self):
         a = self.a
         a.input.insert("1.0", "A private draft")
@@ -427,7 +455,8 @@ class Conversations(unittest.TestCase):
             send_reactions(self.profile, c, 1, {"magnate1": 1}, votes=votes)
         with self.assertRaises(ValueError):
             audience(c, "magnate1", "A private word", [], {})
-        self.assertEqual(c.witnesses("council", "oath"), seats)
+        self.assertEqual(c.witnesses("council", "oath"), c.members("great"))
+        self.assertEqual(c.witnesses("council", "redress"), seats)
         self.assertEqual(c.witnesses("steward", "war"), ["steward"])
         c.add("MAGNATE", ["9999", "Fourth"])
         self.assertNotIn(9999, c.magnates)
@@ -566,12 +595,18 @@ class Conversations(unittest.TestCase):
         a, c = self.a, self.c
         seq = self.post()
         self.assertEqual(a.post.status(c, "steward")[4], "posting")
+        self.assertNotIn("Inbox ·", Panel(a).build())
         self.assertIn("Please discuss", str(a.post.pending(c, "steward")))
         a.dispatch("speak", "duplicate")
         self.assertEqual(len(a.post.active(c)), 1)
         self.ack(seq, "reading")
         self.assertFalse(a.post.jobs)
+        a.receive("ROUTE", ["1234", "101", str(seq), "out", "4000"])
         self.ack(seq, "out")
+        self.assertIn("progressbar_standard", Panel(a).build())
+        a.reports = "business"
+        self.assertIn("GetCurrentDate.GetDateAsTotalDays,'(int32)4000'", Panel(a).build())
+        a.reports = False
         a.post.close()
         a.post = Post(a)
         a.post.poll()
@@ -583,6 +618,9 @@ class Conversations(unittest.TestCase):
         a.post.worker.submit(lambda: None).result(timeout=3)
         a.post.poll()
         self.assertEqual(a.post.status(c, "steward")[4], "back")
+        a.receive("ROUTE", ["1234", "101", str(seq), "back", "4009"])
+        self.assertIn("GetCurrentDate.GetDateAsTotalDays,'(int32)4009'", Panel(a).build())
+        self.assertNotIn("Inbox ·", Panel(a).build())
         self.assertIn("add_opinion", a.post.path.read_text())
         self.assertIn("days = 3", a.post.path.read_text())
         self.assertNotIn("Please discuss", a.post.path.read_text())
@@ -597,6 +635,18 @@ class Conversations(unittest.TestCase):
         self.assertEqual(a.db.history(c, "steward")[0]["_receipts"], {"steward": 1})
         self.assertEqual(a.private_offers, {"steward": "survey"})
         self.assertEqual(a.offer, ("steward", "steward"))
+        panel = Panel(a)
+        gui = panel.build()
+        self.assertIn("Inbox · 1", gui)
+        self.assertNotIn("Inbox · 2", gui)
+        self.assertIn("envoy_read_receipt", gui)
+        self.assertEqual(len(a.post.unread(c)), 1)
+        a.actions = panel.actions
+        ack = next(k for k, v in panel.actions.items() if v == f"read_{seq}")
+        a.receive("NATIVE", [str(c.ticket), ack, ""])
+        self.assertFalse(a.post.unread(c))
+        self.assertNotIn("Inbox ·", Panel(a).build())
+        self.assertTrue(a.private_offers)
         a.dispatch("room_steward", "")
         self.assertEqual(a.post.unread(c), [])
         a.dispatch("submit", "")

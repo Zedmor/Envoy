@@ -62,6 +62,20 @@ envoy_clear_meeting = {
     if = { limit = { has_variable_list = envoy_refusals } clear_variable_list = envoy_refusals }
 }
 
+# The travel plan, scheme and signed agreements outlive this audience.
+envoy_adjourn_meeting = {
+    if = {
+        limit = {
+            is_ai = no is_landed = yes
+            exists = var:envoy_meeting_guest
+            var:envoy_visitor ?= var:envoy_meeting_guest
+        }
+        envoy_clear_meeting = yes
+        if = { limit = { has_variable = envoy_visiting } remove_variable = envoy_visiting }
+        envoy_snapshot = { REASON = adjourned }
+    }
+}
+
 envoy_begin_meeting = {
     envoy_clear_meeting = yes
     set_variable = { name = envoy_meeting_guest value = scope:envoy_visitor days = 1 }

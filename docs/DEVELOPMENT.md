@@ -54,7 +54,7 @@ python -m unittest discover -s tests -p 'test_sessions.py' -v
 python lab/visuals.py /tmp/envoy-layouts
 ```
 
-The visual generator produces 42 inert panels in two languages. On a machine with a deployed profile, pass `--metrics PATH_TO_ADVANCES_JSON` to use the measured local font widths. Tests check dimensions, wrapping, command removal and the rendered text structure. Review the live interface at different UI scales as well. These files are layout fixtures and have no working buttons.
+The visual generator produces 46 inert panels in two languages. On a machine with a deployed profile, pass `--metrics PATH_TO_ADVANCES_JSON` to use the measured local font widths. Tests check dimensions, wrapping, command removal and the rendered text structure. Review the live interface at different UI scales as well. These files are layout fixtures and have no working buttons.
 
 ## Run the real game
 

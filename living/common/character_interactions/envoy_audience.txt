@@ -6,6 +6,8 @@ envoy_audience_interaction = {
     category = interaction_category_diplomacy
     icon = scroll_scales
     desc = envoy_audience_interaction_desc
+    # This opens an unsent draft. Only the composer can dispatch a courier.
+    needs_confirmation = { always = no }
     auto_accept = yes
     use_diplomatic_range = no
     is_shown = {

@@ -77,7 +77,30 @@ envoy_can_pact = {
     }
 }
 
+envoy_attends = {
+    is_ai = yes
+    is_at_same_location = $HOST$
+    is_available_adult = yes
+}
+
+envoy_attendance_unchanged = {
+    trigger_if = {
+        limit = { exists = var:envoy_$ROLE$ }
+        trigger_if = {
+            limit = { has_variable = envoy_away_$ROLE$ }
+            var:envoy_$ROLE$ = { NOT = { envoy_attends = { HOST = prev } } }
+        }
+        trigger_else = { var:envoy_$ROLE$ = { envoy_attends = { HOST = prev } } }
+    }
+}
+
 envoy_same_council = {
+    envoy_attendance_unchanged = { ROLE = steward }
+    envoy_attendance_unchanged = { ROLE = marshal }
+    envoy_attendance_unchanged = { ROLE = chancellor }
+    envoy_attendance_unchanged = { ROLE = spymaster }
+    envoy_attendance_unchanged = { ROLE = chaplain }
+    envoy_attendance_unchanged = { ROLE = spouse }
     trigger_if = {
         limit = { exists = cp:councillor_marshal cp:councillor_marshal = { is_ai = yes is_alive = yes is_adult = yes is_imprisoned = no } }
         has_variable = envoy_marshal

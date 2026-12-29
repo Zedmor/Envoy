@@ -5,7 +5,7 @@ envoy_call = {
         if = {
             limit = { is_landed = yes is_ai = no }
             if = {
-                limit = { NOT = { has_variable = envoy_ticket } }
+                limit = { OR = { NOT = { has_variable = envoy_ticket } NOT = { envoy_same_council = yes } } }
                 envoy_snapshot = { REASON = audience }
             }
             else = {
@@ -58,6 +58,18 @@ envoy_settled = {
             limit = { is_landed = yes is_ai = no }
             envoy_snapshot = { REASON = settled }
             envoy_deliver_petition = yes
+        }
+    }
+}
+
+envoy_assembly = {
+    scope = character
+    is_valid = { is_ai = no is_landed = yes }
+    effect = {
+        if = {
+            limit = { is_ai = no is_landed = yes }
+            save_scope_as = envoy_gathering
+            envoy_snapshot = { REASON = assembly }
         }
     }
 }
@@ -184,6 +196,16 @@ envoy_excuse_guest = {
     effect = { envoy_release_listener = yes }
 }
 
+envoy_end_meeting = {
+    scope = character
+    is_valid = {
+        is_ai = no is_landed = yes
+        exists = var:envoy_meeting_guest
+        var:envoy_visitor ?= var:envoy_meeting_guest
+    }
+    effect = { envoy_adjourn_meeting = yes }
+}
+
 envoy_gather_agents = {
     scope = character
     saved_scopes = { envoy_plot }
@@ -221,4 +243,16 @@ envoy_pass_contact = {
     scope = character
     is_valid = { envoy_contact_ready = yes }
     effect = { envoy_decline_contact = yes }
+}
+
+envoy_can_sit = {
+    scope = character
+    saved_scopes = { envoy_member }
+    is_valid = { scope:envoy_member = { envoy_attends = { HOST = root } } }
+}
+
+envoy_is_nearby = {
+    scope = character
+    saved_scopes = { envoy_member }
+    is_valid = { scope:envoy_member = { is_at_same_location = root } }
 }

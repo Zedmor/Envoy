@@ -69,13 +69,23 @@ In each report, `HERE` marks someone at the location. Only the original guest an
 
 The controller gives one-to-one meetings the correspondent's existing history. A group uses the exact sorted set of attendees, campaign and ruler. Changing the guest list changes the draft key as well. A private memory search may retrieve a group exchange if the character is in its saved witness list. A group search stays within its own conversation.
 
-### War council guests
+### Assignments and authority
 
-The declaration window supplies the defender. After binding the standing seats, [the snapshot](../living/common/scripted_effects/envoy_snapshot.txt) invokes `envoy_summon_magnates`. CK3 ranks available, unseated powerful direct vassals by military strength and supplies up to three temporary character references. The next snapshot clears them. [Attendance](../living/common/scripted_triggers/envoy_meetings.txt) is checked again before applying reactions to a spoken argument.
+The [assignment controller](../companion/delegation.py) records unsigned proposals in the local chronicle. An agent may use `court_assignment` to check its current work or select a candidate from its own catalogue. A matching, validated reply creates a reviewable draft. An optional local `assignment-draft.json` can pin choices from an older turn for review. Import checks the saved recipient and campaign. Only a player action can submit an instruction.
+
+The [game effects](../living/common/scripted_effects/envoy_delegation.txt) store permission on the player character, bind the actual councillor and check for replacement. The HUD checks orders at most once per game day outside snapshots. Snapshots also check orders, including the quarterly update. The marshal uses a fixed wartime and peacetime policy. [Generated checks](../companion/bargains.py) distinguish an eligible slot for planning from permission to build. Waiting, building, complete and stopped are separate states. A charge attempt consumes its pending permission before the game effect runs. The model never provides executable script.
+
+### Great Council guests
+
+The declaration window supplies the defender. The law, heir, grant, revocation and decision windows can pass an advisory question. After binding the standing seats, [the snapshot](../living/common/scripted_effects/envoy_snapshot.txt) invokes `envoy_summon_magnates`. CK3 ranks available, co-located, unseated powerful direct vassals by military strength and supplies up to three temporary character references. The next snapshot clears them. [Attendance](../living/common/scripted_triggers/envoy_meetings.txt) is checked again before applying reactions to a spoken argument.
 
 `Court.members("council")` defines the electorate. `Court.witnesses("council", "war")` also includes the guests. The bridge deduplicates by character ID, stores witnessed turns and limits shared history to sessions everyone present attended. A separate draft key includes the war ticket. The guest briefing omits household accounts, intelligence, private plans and bargaining records. Local and liege Crown Authority inform arguments. CK3 still decides legality.
 
 One streamed request returns guest speeches in `counsel`, seated votes in `ballots` and opinions for all listeners in `reactions`. The public vote schema constrains any pledged votes. Only seats count toward a majority, a mandate and the consequences of overruling the council. Guest consent authorises no expenditure or military service.
+
+### Mail and read receipts
+
+For an unsolicited letter the game creates a unique writing token and emits a separate sender snapshot. The mail worker prepares a validated opening, then stores it locally by campaign, ruler, serial, token and sender. The game waits for both a prepared text and an arrived messenger before notifying. An already open conversation acknowledges a delivered reply only when the latest page is visible. Travel progress uses CK3 dates recorded when each timer starts.
 
 [Courier delivery](../companion/courier.py) stores pending text and answers in a local SQLite queue. CK3 owns the recipient reference and travel timers. A letter carries a sequence number scoped to the current campaign and sender. The game binds the addressee on dispatch. Later stages use that saved character even if the office changes hands. A failed identity check cannot pass a proposal to the successor.
 
@@ -127,7 +137,7 @@ The model supplies a position for each eligible AI voter. [The ballot code](../c
 
 ## Correspondence and privacy
 
-The installer adds a letter action to the installed character sheet. The scripted GUI checks that the sender is a landed player and the recipient is a living AI character. CK3 remembers up to three recent addressees. The council, other ruler contacts and current guest all resolve to stable character IDs, so a change of office cannot hand a private conversation to the new officeholder.
+The portrait interaction opens the private composer directly. The installer removes the previous Envoy character-sheet override when it identifies that specific edit. The scripted GUI checks that the sender is a landed player and the recipient is a living AI character. CK3 remembers up to three recent addressees. The council, other ruler contacts and current guest all resolve to stable character IDs, so a change of office cannot hand a private conversation to the new officeholder.
 
 The chamber borrows the **unsaved text buffer** behind `GetPresetSaveName`. The native edit box binds it to one draft per campaign, ruler and recipient. An inquiry also includes the subject's ID. Closing the chamber restores the previous string. The bridge never selects or saves a game-rule preset. Send and Enter use the same one-use command. The game frames the body in a `WORDS` record. A validated turn acknowledges the matching draft, leaving a newer edit or a failed request available to retry.
 

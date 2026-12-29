@@ -2,7 +2,7 @@ widget = {
     name = "envoy_council"
     parentanchor = top|hcenter
     position = { 0 60 }
-    size = { 150 36 }
+    size = { 0 0 }
     allow_outside = yes
     visible = "[GetPlayer.IsValid]"
     # The traveller can leave on the next tick. Pause at most once per visit,
@@ -91,13 +91,13 @@ widget = {
     }
     widget = {
         name = "envoy_incoming"
-        visible = "[And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetScriptedGui('envoy_receive_contact').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+        visible = "[And(And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetPlayer.MakeScope.Var('envoy_contact_local').IsSet),GetScriptedGui('envoy_receive_contact').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
         size = { 240 37 }
-        position = { -245 0 }
+        position = { -244 0 }
         button_standard = {
             name = "envoy_respond"
             size = { 201 36 }
-            text = "[SelectLocalization(GetPlayer.MakeScope.Var('envoy_contact_local').IsSet, 'envoy_waiting_visit', 'envoy_waiting_letter')]"
+            text = "envoy_waiting_visit"
             tooltip = "envoy_contact_hint"
             onclick = "[GetScriptedGui('envoy_receive_contact').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         }
@@ -113,7 +113,7 @@ widget = {
         name = "envoy_summons"
         visible = "[And(And(Not(GameHasMultiplePlayers),Not(GetVariableSystem.Exists('envoy_panel'))),GetScriptedGui('envoy_attend_sitting').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
         size = { 232 37 }
-        position = { 156 0 }
+        position = { 4 0 }
         button_standard = {
             name = "envoy_take_seat"
             size = { 191 36 }
@@ -128,15 +128,5 @@ widget = {
             tooltip = "envoy_summons_decline"
             onclick = "[GetScriptedGui('envoy_send_regrets').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
         }
-    }
-    button_standard = {
-        name = "envoy_open"
-        visible = "[And(Not(GetVariableSystem.Exists('envoy_consulting')),Or(Not(GetVariableSystem.Exists('envoy_panel')), IsGameViewOpen('character')))]"
-        size = { 150 34 }
-        text = "envoy_request"
-        tooltip = "envoy_request_desc"
-        onclick = "[CloseGameView('character')]"
-        onclick = "[GetVariableSystem.Set('envoy_panel','yes')]"
-        onclick = "[GetScriptedGui('envoy_call').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
     }
 }

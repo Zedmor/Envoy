@@ -40,7 +40,7 @@ envoy_post.2 = {
     }
 }
 
-# The letter is on its way. No popup and no dialogue request during transit.
+# Delivery is silent until the background writer has finished.
 envoy_post.3 = {
     type = character_event
     hidden = yes

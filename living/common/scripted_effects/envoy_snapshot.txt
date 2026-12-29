@@ -1,6 +1,7 @@
 # Only copy selected public facts into the log. Actions use live references
 # saved by CK3, never a name or an ID supplied by the language model.
 envoy_snapshot = {
+    envoy_review_orders = yes
     envoy_record_service = yes
     save_scope_as = envoy_player
     if = { limit = { exists = liege } set_variable = { name = envoy_patron value = liege } }
@@ -74,12 +75,19 @@ envoy_snapshot = {
     cp:councillor_spymaster ?= { envoy_person = { ROLE = spymaster } }
     cp:councillor_court_chaplain ?= { envoy_person = { ROLE = chaplain } }
     primary_spouse ?= { envoy_person = { ROLE = spouse } }
+    envoy_check_member = { ROLE = steward }
+    envoy_check_member = { ROLE = marshal }
+    envoy_check_member = { ROLE = chancellor }
+    envoy_check_member = { ROLE = spymaster }
+    envoy_check_member = { ROLE = chaplain }
+    envoy_check_member = { ROLE = spouse }
     if = { limit = { has_variable = envoy_magnate1 } remove_variable = envoy_magnate1 }
     if = { limit = { has_variable = envoy_magnate2 } remove_variable = envoy_magnate2 }
     if = { limit = { has_variable = envoy_magnate3 } remove_variable = envoy_magnate3 }
+    envoy_summon_magnates = yes
     if = {
-        limit = { exists = scope:envoy_enemy has_variable = envoy_opponent var:envoy_opponent = scope:envoy_enemy }
-        envoy_summon_magnates = yes
+        limit = { exists = scope:envoy_gathering }
+        debug_log = "ENVOY|AGENDA|[GetVariableSystem.Get('envoy_agenda')]"
     }
     var:envoy_steward ?= { envoy_assess_council = { ROLE = steward } }
     var:envoy_marshal ?= { envoy_assess_council = { ROLE = marshal } }
@@ -142,6 +150,7 @@ envoy_snapshot = {
     save_scope_as = envoy_signer
     if = {
         limit = { has_variable = envoy_ticket }
+        envoy_read_orders = yes
         envoy_orders = yes
         envoy_check_term = { ROLE = steward TERM = survey }
         envoy_check_term = { ROLE = marshal TERM = muster }
@@ -201,6 +210,11 @@ envoy_participant = {
     scope:envoy_player = {
         set_variable = { name = envoy_$ROLE$ value = scope:envoy_speaker days = 100 }
     }
+    envoy_describe_person = { ROLE = $ROLE$ }
+}
+
+# Mail can read a caller without rebinding any of the live audience's roles.
+envoy_describe_person = {
     if = {
         limit = { is_landed = yes }
         if = { limit = { is_at_war = yes } debug_log = "ENVOY|CONFLICT| $ROLE$ " }
@@ -311,4 +325,25 @@ envoy_skills = {
         remove_variable = envoy_tmp_diplomacy
         remove_variable = envoy_tmp_intrigue
         remove_variable = envoy_tmp_learning
+}
+
+# Preserve the office and its mail route even if the seat is empty today.
+envoy_check_member = {
+    if = { limit = { has_variable = envoy_away_$ROLE$ } remove_variable = envoy_away_$ROLE$ }
+    if = {
+        limit = {
+            exists = var:envoy_$ROLE$
+            var:envoy_$ROLE$ = { NOT = { envoy_attends = { HOST = prev } } }
+        }
+        set_variable = { name = envoy_away_$ROLE$ days = 100 }
+        if = {
+            limit = { var:envoy_$ROLE$ = { is_travelling = yes } }
+            debug_log = "ENVOY|AWAY| $ROLE$ |travel"
+        }
+        else_if = {
+            limit = { var:envoy_$ROLE$ = { NOT = { is_at_same_location = prev } } }
+            debug_log = "ENVOY|AWAY| $ROLE$ |away"
+        }
+        else = { debug_log = "ENVOY|AWAY| $ROLE$ |busy" }
+    }
 }

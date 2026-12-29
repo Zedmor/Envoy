@@ -42,9 +42,9 @@ envoy_read_realm = {
     if = { limit = { has_variable = envoy_amends_cooldown } debug_log = "ENVOY|STATE|amends" }
     if = { limit = { has_variable = envoy_broken } debug_log = "ENVOY|STATE|broken" }
     if = { limit = { has_variable = envoy_honoured } debug_log = "ENVOY|STATE|honoured" }
+    envoy_read_authority = { WHO = ruler }
     if = {
         limit = { has_variable = envoy_opponent }
-        envoy_read_authority = { WHO = ruler }
         if = {
             limit = { is_independent_ruler = no exists = liege }
             liege = { envoy_read_authority = { WHO = liege } }
@@ -72,8 +72,7 @@ envoy_read_realm = {
     }
 }
 
-# Only the declaration window supplies envoy_enemy. Seated lords do not use
-# an invitation. Summon the three strongest remaining lords who can attend.
+# Only major business includes these guests in the actual audience.
 envoy_summon_magnates = {
     ordered_vassal = {
         limit = {

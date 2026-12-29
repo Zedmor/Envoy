@@ -1,13 +1,13 @@
-# Formal summons use the same abstract attendance as the standing council.
-# A hostile lord can still argue against war. No new seat or travel order.
+# The Great Council adds at most three unseated lords at the ruler's location.
 envoy_can_attend_war_council = {
-    is_ai = yes
-    is_available_adult = yes
+    envoy_attends = { HOST = $HOST$ }
     is_powerful_vassal_of = $HOST$
-    exists = $HOST$.var:envoy_opponent
+    trigger_if = {
+        limit = { exists = $HOST$.var:envoy_opponent }
+        NOT = { this = $HOST$.var:envoy_opponent }
+    }
     NOT = { envoy_has_council_seat = { HOST = $HOST$ } }
     NOR = {
-        this = $HOST$.var:envoy_opponent
         is_at_war_with = $HOST$
         has_relation_nemesis = $HOST$
     }

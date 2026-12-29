@@ -6,7 +6,7 @@
 
 Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to your council, sound out a rival in private, or ask the people around your table how to answer a letter. Their advice depends on their offices, personalities and history with you. They can disagree with you and with each other.
 
-**0.18.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
+**0.19.0 playtest** · Windows Steam CK3 1.21.2 · English and Russian · Text only
 
 [Install](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [How it works](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Playtest results](docs/PLAYTEST.md)
 
@@ -14,15 +14,19 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 *The portraits on the left show your councillors and their opinions of you. In the middle, the countess challenges the steward’s advice. You can ask a follow-up, talk to her privately or bring a motion to a vote.*
 
+**Open your council.** Press **F4**, select your council and choose **Envoy**. You can also contact someone directly from a portrait, faction or scheme. Only temporary requests appear on the map.
+
 **Try a meeting.** Right-click a character and choose **Request a meeting**. Invite them to you or offer to [travel to them](docs/PLAY.md#meet-in-person-or-write-a-letter). They can refuse either request. If they agree to receive you, CK3 opens its travel planner. Talk privately on arrival or [invite someone nearby](docs/PLAY.md#invite-someone-into-the-conversation) with **+** or a right-click. They can decline. A guest can make a concrete proposal during the conversation.
 
 **Let them come to you.** Your chancellor can ask for a private audience about a county slipping out of your control. Someone who challenged your vote can write afterwards with a compromise. Check the [Inbox](docs/PLAY.md#when-someone-approaches-you), hear them out or decline. [See the chaplain’s letter after a tied vote](docs/PLAYTEST.md#an-unexpected-letter-in-0160).
+
+**Delegate on your terms.** Open [Assignments](docs/PLAY.md#assignments) to approve a single project, see what the steward is waiting for or give your marshal responsibility for routine duties. Take back control when you choose.
 
 **Give the council a problem.** “I need 150 gold for a duchy, but the villages are restless. Can we afford to wait?” With Codex, the steward can check how long saving would take and the marshal can tell you whether he could restore order. Ask what they would have to give up. A proposal can stay open while you hear objections.
 
 [See the steward defend his figures and the marshal argue against a patrol](docs/PLAYTEST.md#russian-council-in-the-running-game).
 
-**Take a seat at your liege’s table.** Serve on your direct liege’s council and watch for a summons beside **Call council**. Your liege opens the debate. Argue for lighter dues, question how the army will be fed, then vote or abstain. [See how a steward changed the Khan’s mind](docs/PLAYTEST.md#a-steward-at-the-khans-table-in-0150).
+**Take a seat at your liege’s table.** Serve on your direct liege’s council and watch for a summons at the top of the map. Your liege opens the debate. Argue for lighter dues, question how the army will be fed, then vote or abstain. [See how a steward changed the Khan’s mind](docs/PLAYTEST.md#a-steward-at-the-khans-table-in-0150).
 
 **Share the work of ruling.** A countess asks you to pay for a watch in Devon. You need her men in your own lands. Whose villages should they protect? [Negotiate a county watch or help pay for a war](docs/PLAY.md#share-the-work-of-ruling) with your direct liege or vassals. Either side can start the conversation.
 
@@ -32,7 +36,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 ![The steward offers to build a market for 30 gold. The other councillors weigh in.](docs/images/market-offer-ru.png)
 
-**Write instead.** Right-click **Write privately** and advance the game. A courier travels both ways. The reply arrives in the **Inbox**.
+**Write instead.** Right-click a portrait and choose **Write privately**. Review your draft, press **Send** and advance the game. A courier travels both ways. The reply arrives in the **Inbox**.
 
 **Play with CK3’s own events.** The default launcher keeps Envoy’s extra story events off. Use **Envoy Launcher** to opt into seasonal court politics and petitions. Meetings, correspondence, war councils and advice on CK3 events work either way.
 
@@ -48,7 +52,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 
 1. Pause a campaign as a landed ruler. On a supported event, choose **Consult council** above the event window.
 2. Watch the members speak. Select a possible answer to see who would welcome it and who might resent it. You can try persuasion or intimidation once.
-3. Return to the original event and make your choice there. Open **Call council** to see the ruling and the people who remember it.
+3. Return to the original event and make your choice there. Use **F4 → Envoy** to see the ruling and the people who remember it.
 
 | When you take their advice | When you keep overruling them |
 | --- | --- |
@@ -65,7 +69,7 @@ Envoy is a free, unofficial single-player mod for Crusader Kings III. Talk to yo
 - **[Work with an accomplice](docs/PLAY.md#conspiracies-and-court-advancement).** Select **Talk to conspirators** on your scheme card or use the private letter and meeting icons under an agent. Ask a recruited agent to take a risk for five gold. A friend may still refuse. CK3 resolves the scheme.
 - **Win support at your liege’s court.** Pay for an introduction, owe a councillor a favour or secure both and gain prestige. The liege still decides whom to appoint.
 - **Hear optional petitions.** An ordinary event brings the request to you, with a price, duration and the consequences of refusal.
-- **Hear your powerful vassals.** Up to three guests speak first at a [war council](docs/PLAY.md#should-my-vassals-have-a-say). Only sitting councillors vote. Overruling them exposes you to tyranny and personal fallout.
+- **Hear your powerful vassals.** Up to three guests speak first at the [Great Council](docs/PLAY.md#should-my-vassals-have-a-say). Only sitting councillors vote. Overruling them exposes you to tyranny and personal fallout.
 - **Watch neighboring rulers.** Their strategic priorities affect construction, faction behavior and marriage decisions through game scripts.
 
 ## Before installing

@@ -107,6 +107,10 @@ envoy_offer_contact = {
             trigger_event = { id = envoy_post.3 days = 7 }
         }
         else = { trigger_event = { id = envoy_post.3 days = 18 } }
+        if = {
+            limit = { NOT = { has_variable = envoy_contact_local } }
+            set_variable = { name = envoy_ink value = { value = { 100000 999999 } round = yes } days = 50 }
+        }
     }
 }
 
@@ -119,27 +123,61 @@ envoy_deliver_contact = {
             limit = { has_variable = envoy_contact_local }
             send_interface_toast = { type = event_toast_effect_neutral title = envoy_visitor_waits right_icon = var:envoy_caller }
         }
-        else = {
-            send_interface_toast = { type = event_toast_effect_neutral title = envoy_letter_waits right_icon = var:envoy_caller }
+    }
+}
+
+envoy_log_letter = {
+    debug_log = "ENVOY|CONTACTING|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]|[THIS.Var('envoy_contact_topic').GetValue|0]|letter|[THIS.Var('envoy_caller').Char.GetNameNoTooltip]"
+    debug_log = "ENVOY|INK|[THIS.Var('envoy_ink').GetValue|0]"
+}
+
+# A separate log frame leaves the current court ticket, vote and draft intact.
+envoy_prepare_letter = {
+    save_scope_as = envoy_player
+    debug_log = "ENVOY|BEGIN|composing|[THIS.Var('envoy_campaign').GetValue|0]|[THIS.Var('envoy_ink').GetValue|0]|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[GetCurrentDate.GetStringShort]|[THIS.Char.GetGold|2]|0|0|0"
+    envoy_log_letter = yes
+    var:envoy_caller = {
+        save_scope_as = envoy_speaker
+        envoy_describe_person = { ROLE = guest }
+    }
+    debug_log = "ENVOY|END"
+}
+
+envoy_announce_letter = {
+    if = {
+        limit = {
+            has_variable = envoy_waiting
+            NOT = { has_variable = envoy_letter_ready }
+            envoy_contact_live = yes
         }
+        set_variable = { name = envoy_letter_ready days = 30 }
+        if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
+        send_interface_message = {
+            type = event_generic_neutral_text title = envoy_letter_waits desc = envoy_letter_inbox
+            left_icon = var:envoy_caller
+        }
+        debug_log = "ENVOY|NOTIFIED|[THIS.Var('envoy_campaign').GetValue|0]|[THIS.Char.GetID]|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_ink').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]"
     }
 }
 
 envoy_contact_record = {
     if = {
-        limit = { has_variable = envoy_waiting envoy_contact_live = yes }
+        limit = {
+            has_variable = envoy_waiting envoy_contact_live = yes
+            OR = { has_variable = envoy_contact_local has_variable = envoy_letter_ready }
+        }
         if = {
             limit = { has_variable = envoy_contact_local }
             debug_log = "ENVOY|CONTACTING|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]|[THIS.Var('envoy_contact_topic').GetValue|0]|meeting|[THIS.Var('envoy_caller').Char.GetNameNoTooltip]"
         }
-        else = {
-            debug_log = "ENVOY|CONTACTING|[THIS.Var('envoy_contact_number').GetValue|0]|[THIS.Var('envoy_caller').Char.GetID]|[THIS.Var('envoy_contact_topic').GetValue|0]|letter|[THIS.Var('envoy_caller').Char.GetNameNoTooltip]"
-        }
+        else = { envoy_log_letter = yes }
         if = { limit = { has_variable = envoy_contact_open } debug_log = "ENVOY|INITIATED|yes" }
     }
 }
 
 envoy_clear_contact = {
+    if = { limit = { has_variable = envoy_ink } remove_variable = envoy_ink }
+    if = { limit = { has_variable = envoy_letter_ready } remove_variable = envoy_letter_ready }
     remove_variable = envoy_waiting
     remove_variable = envoy_caller
     remove_variable = envoy_contact_topic

@@ -71,6 +71,8 @@ class Distribution(unittest.TestCase):
         menu = (common / "character_interactions/envoy_audience.txt").read_text(encoding="utf-8-sig")
         letter, meeting = menu.split("envoy_meet_interaction = {")
         self.assertIn("envoy_open_letter = yes", letter)
+        self.assertIn("needs_confirmation = { always = no }", letter)
+        self.assertNotIn("needs_confirmation", meeting)
         self.assertIn("auto_accept = no", meeting)
         self.assertIn("use_diplomatic_range = yes", meeting)
         self.assertIn("send_options_exclusive = yes", meeting)

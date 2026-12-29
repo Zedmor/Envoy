@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 
+import delegation
 import estates
 import incoming
 import intrigue
@@ -129,7 +130,7 @@ WAR_COUNSEL = """This sitting opens with the summoned vassals in guest_order. In
 speaks once, in one short sentence, about a personal stake, danger or condition for support.
 If the ruler responds, address their argument. Guests advise only. Never cast a vote on their behalf.
 Then the seated councillors vote. Have at least one answer a specific point made by a guest.
-This formal consultation abstracts distance. Do not narrate journeys, letters or physical presence.
+Everyone present is at court. No one else can speak for an absent lord.
 Every speaker hears this sitting. Do not reveal private matters or claim anyone pledged aid."""
 
 SOUNDING = """You are privately asked about the proposed motion before the public vote.
@@ -204,7 +205,7 @@ def unpack_ballot(answer, members, sponsor, silent, guests=()):
         or set(counsel) != set(guests)
         or any(not isinstance(note, dict) or set(note) != {"speech"} for note in counsel.values())
     ):
-        raise ValueError("Unexpected war council guest or vote.")
+        raise ValueError("Unexpected Great Council guest or vote.")
     ballots = answer["ballots"]
     if set(ballots) != set(members):
         raise ValueError("Incomplete council vote.")
@@ -313,7 +314,7 @@ def audience(
         k: ("Counteroffer · " if item.code in COUNTERS else "") + item.detail()
         for k, item in options.items()
     }
-    if room == "meeting" and any((inquiry, motion, lobby, case, sounding, disclose)):
+    if room in ("meeting", "great") and any((inquiry, motion, lobby, case, sounding, disclose)):
         raise ValueError("Separate the meeting from confidential enquiries and formal votes.")
     if inquiry:
         if room == "council" or any((motion, petition, case, lobby, sounding)):
@@ -367,7 +368,7 @@ def audience(
             raise ValueError("The motion is no longer available. Choose a current proposal.")
         eligible = {motion: terms}
     manner = "speak" if petition else approach
-    guests = c.war_guests() if motion == "war" else []
+    guests = c.great_guests() if c.major(motion) else []
     listeners = guests + members
     if guests and isinstance(invoke, Preview):
         invoke.members = listeners
@@ -380,7 +381,7 @@ def audience(
         people[r].update(disposition=disposition(c, r), interest=interest(p), response=outcomes[r])
         if room == "council" and not guests:
             people[r]["aligned_with"] = [ally for g in groups if r in g for ally in g if r != ally]
-        if room in ("meeting", "sitting") or guests:
+        if room in ("meeting", "sitting", "great") or guests:
             for field in ("opinions_of_colleagues", "common_cause", "gold", "troops", "memory"):
                 people[r].pop(field, None)
         elif p["id"] in plans:
@@ -392,7 +393,7 @@ def audience(
         if c.people[r].get("public_programme") in DECREES
     }
     enquiries = getattr(invoke, "tools", None)
-    if guests:
+    if guests or room == "great":
         situation.update(
             strength=c.strength,
             court_events=sorted(c.states & {"oath", "enemy_busy", "enemy_ally", "enemy_truce"}),
@@ -461,6 +462,19 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if room == "great":
+        data["assembly"] = {
+            "question": c.agenda or "The ruler will introduce the matter.",
+            "advisory_guests": c.great_guests(),
+            "councillors": c.members("council"),
+            "custom": war_interests(c)["ruler_authority"],
+            "instruction": (
+                "This is the Great Council. The question is a proposal, never a completed act. "
+                "Ask for missing names or terms instead of inventing them. Let the people most affected respond. "
+                "Have a powerful guest, if present, name a burden or a condition, and a councillor propose "
+                "a compromise or challenge it. Speak only for those present. No vote, binding pledge or execution."
+            ),
+        }
     if not (motion or lobby or inquiry or case or sounding) and (owed := obligations.records(c, room)):
         data["personal_obligations"] = {
             "unsettled": [obligations.stake(code, rank) for code, rank in owed.items()],
@@ -667,6 +681,8 @@ def audience(
             "voting_order": members,
             **({"guest_order": guests} if guests else {"committed_votes": required}),
         }
+        if guests and motion != "war":
+            data["motion"]["custom"] = war_interests(c)["ruler_authority"]
         if motion == "war":
             data["motion"]["interests"] = war_interests(c)
             data["motion"]["cause_shown_in_game"] = c.cause or "unknown"
@@ -725,6 +741,9 @@ def audience(
             + json.dumps(data, ensure_ascii=False),
             shape,
         )
+        draft = getattr(enquiries, "assignment", None)
+        if draft and answer.get("offer") not in ("none", draft):
+            raise ValueError("Conflicting orders. Please confirm one task.")
         continuing = bool(standing and answer["offer"] == "stand")
         if continuing:
             answer = dict(answer, offer="none")
@@ -771,9 +790,13 @@ class Chronicle:
            seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, channel TEXT,
            day TEXT, present TEXT, entry TEXT)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS court_history ON turns(campaign,player,channel,seq)")
+        delegation.initialise(self.db, profile)
 
     @staticmethod
     def channel(c, room):
+        if room == "great":
+            ids = sorted(c.people[r]["id"] for r in c.members(room))
+            return "meeting_great_" + "_".join(map(str, ids))
         if room == "sitting":
             if not sittings.members(c):
                 raise ValueError("The seat is vacant.")

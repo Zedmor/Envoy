@@ -9,11 +9,13 @@
 ## Speak to your court
 
 1. Start Steam and use your **Play Envoy** shortcut or the [launcher](INSTALL.md). The isolated play profile retains your display and sound settings. The launcher opens CK3 and runs a hidden process for your [chosen dialogue engine](INSTALL.md#choose-your-engine). Leave your normal Steam campaigns in their original profile.
-2. Play a landed ruler and pause the game. Use **Call council** / **Малый совет** at the top of the screen to open or resume the chamber. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
-3. Choose **Full council** / **Общий совет** or a name on the left. To write to another living AI character, use **Find a character** / **Найти персонажа**, inspect their sheet and choose **Send a private message** / **Личное письмо**. The diplomacy menu also offers **Write privately** where available. Formal agreements have their own eligibility rules.
+2. Play a landed ruler and pause the game. Press **F4**, select your own council tab and choose **Envoy** / **Посланник**. This opens the full council or resumes its debate. Finish any exchange or signature already in progress. An idle, open chamber checks for changes every five seconds. A change of date, treasury, war status or council membership updates the report. The check waits while a reply, negotiation, vote or signature is in progress.
+3. Choose **Small Council** / **Малый совет** or a name on the left. For a private conversation, right-click a living AI character’s portrait. Choose **Write privately** / **Написать лично** for a draft or **Request a meeting** / **Попросить о встрече** to invite them. You can also use **Find a character** / **Найти персонажа** to locate a portrait. Formal agreements have their own eligibility rules.
 4. Check the addressee above the field. Type up to 420 characters in the chamber and choose **Send** / **Отправить** or press Enter. Changing the audience keeps separate drafts for this CK3 session. Cycle through plain speech, persuasion, intimidation and deception before sending. **Give the floor** lets someone else begin. Tax, war readiness and review questions send immediately.
-5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. Scroll over the conversation for earlier exchanges and over the left column for more people. Each exchange reads from top to bottom, newest exchange first. The history loads twelve exchanges at a time, up to eighty per conversation. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
+5. Live replies stream into the chamber. For a private letter, advance the calendar and check the inbox. Read from top to bottom. New messages appear above the composer. Scroll up to read earlier exchanges, or scroll over the left column for more people. The history loads twelve exchanges at a time, up to eighty per conversation. Older and newer controls appear when needed. Underlined names lead to CK3 character sheets. Close the sheet to resume. Hover over controls, abbreviated labels, resources and political scores for help.
 6. **Reports & accounts** / **Отчёты и казна** opens the political and foreign reports. **Domain and accounts** / **Владения и казна** shows gold, income, troop counts and actual and baseline county control, with comparisons from your last active agreement where available.
+
+**Dictating a draft.** When the message field appears, it requests keyboard focus. If using a dictation utility, wait for the caret and keep the same conversation open until the text appears. Review the recipient before pressing Enter. Envoy itself only receives text.
 
 ![The council chamber with portraits of the six people who will hear the first question.](images/assembly-ru.png)
 
@@ -29,9 +31,11 @@ Choose **English** or **Russian** in CK3 settings. The chamber, petitions and ne
 
 ## When someone approaches you
 
-Let the calendar advance. A portrait and notice announce a request to meet or an arriving letter. Look to the **left** of **Call council** for **Private audience** / **Личная встреча** or **Read letter** / **Прочесть письмо**. Hover to see the sender. The **×** declines this request.
+Let the calendar advance. An in-person visitor can request a **Private audience** / **Личная встреча** near the top of the map. Hover to see the sender. The **×** declines the visit. A letter comes through CK3’s message feed once the writer has finished and the messenger has arrived. Press **F4 → Envoy → Inbox** to read it.
 
-![A marshal requests a private audience beside the council shortcut](images/incoming-notice-ru.png)
+![A marshal requests a private audience in an earlier build](images/incoming-notice-ru.png)
+
+*The older screenshot includes the former map shortcut. Your council now opens from F4.*
 
 To see the subject before deciding, open **Inbox** / **Входящие** in the chamber. If the chat was open at delivery, give it a few seconds to update. **You have 30 game days from arrival.** Declining or letting the request expire costs nothing. You can finish your current conversation first.
 
@@ -64,6 +68,10 @@ Both journeys include a return home. The meeting can open only when both charact
 
 Envoy pauses on arrival. Keep the game paused while you talk. The meeting lasts one game day.
 
+**End meeting** / **Завершить встречу** dismisses all guests immediately. Unsigned offers lapse. The conversation history, agreements and any return journey remain. When a speaker is replying or CK3 is confirming an action, wait for it to finish. The **×** only hides the chat. To resume while the guests are still present, open **F4 → Envoy** and select **Resume meeting** on the left.
+
+On the **Factions** page, use the scroll or meeting icon beneath the pictured leader or claimant. Expand the faction to contact individual members. The conversation stays private. Neither action commits you to joining or leaving the faction. On **Intrigue**, open [your own scheme](#conspiracies-and-court-advancement) to meet agents together or contact them individually.
+
 ### Invite someone into the conversation
 
 - Press **+** under **Invite someone nearby** / **Кого позвать**. The sidebar suggests local council members, your spouse and up to five other people. Pinned characters take priority over local courtiers.
@@ -77,7 +85,7 @@ A guest must be a free and available adult. Rivals and nemeses of either origina
 
 Try asking your spouse which tutor would suit a child, or ask the steward why rents are low. In ordinary Codex conversations, the speaker can check family, available tutors, nearby rulers, possible matches, finances or earlier exchanges. A brief status appears during live enquiries. Access depends on who is present. An outsider cannot look up household accounts. A potential match still needs a legal marriage proposal in CK3.
 
-**Write privately** / **Написать лично** sends ordinary correspondence by courier. The inbox shows whether the letter has left, reached its recipient or is on its way back. Local delivery takes one day each way. Longer routes take 3, 7 or 18 days each way, estimated from the distance at dispatch. Unpause to travel. The recipient needs additional real time to compose a reply. Up to four people can have mail in flight, one letter per person. The reply stays sealed until it arrives, even if you open the chat.
+Choosing **Write privately** / **Написать лично** opens the draft directly. **Send** or Enter dispatches a courier. The inbox and conversation track each leg with a progress bar. A leg takes 1, 3, 7 or 18 game days depending on distance. Pausing stops travel. The recipient needs real time to write between journeys. Only new requests and delivered unread mail count towards the badge. Viewing the latest page of a letter marks it read.
 
 ![The messenger carrying a letter to the countess. The inbox shows the estimated travel time.](images/courier-ru.png)
 
@@ -222,7 +230,7 @@ Open your liege’s letter to see which backing is still active. The green bonus
 ![Kegen agrees to a year of peace for fifteen gold. The letter shows the confirmed opinion change and the inbox contains one offer.](images/letter-inbox-ru.png)
 
 - **Actions & intrigue** / **Действия и интриги** shows the ruler's known leverage and a choice of actions for this person. CK3 supplies visibility, requirements and tooltips. Depending on the character and rules, you may arrange a marriage, offer guardianship, call an ally, discuss ransom, send a gift, start a personal scheme, recruit an agent, fabricate a hook or pursue blackmail. The game handles the interaction. A line of dialogue cannot spend a hook, begin a scheme or accept terms.
-- **Inbox** / **Входящие** brings together proposed agreements, the current vote, people you can still approach, intrigue records and recent conversations with available contacts. Its count covers unresolved motions and private offers. **Set aside** removes an offer locally with no payment or opinion change. Pending offers expire on a fresh court report or restart. Your transcript survives. Return to the same person to negotiate again.
+- **Inbox** / **Входящие** brings together proposed agreements, the current vote, people you can still approach, intrigue records and recent conversations with available contacts. The badge counts unread replies and new requests. Outgoing letters, votes and outstanding offers stay in the list without adding to that number. **Set aside** removes an offer locally with no payment or opinion change. Pending offers expire on a fresh court report or restart. Your transcript survives. Return to the same person to negotiate again.
 - **Sound out** / **Узнать мнение** appears in a councillor's private thread after you propose a measure and before the vote. It sends one question and can affect their opinion. Their answer is tentative. If they vote differently, the council panel flags it. After the vote you can seek a firmer commitment through **Seek vote**.
 
 A question mark beside a vote means you heard it in private. A councillor who reserves judgement has made no pledge. See [the truce negotiations](PLAYTEST.md#fifteen-gold-for-peace) for an example of someone changing their mind.
@@ -246,7 +254,7 @@ A question mark beside a vote means you heard it in private. A councillor who re
 
 ### Who will remember the ruling?
 
-Wait until the tally is complete. When you select a valid reply in the original event, the game checks that the current council and case still match. A confirmed ruling costs no additional model request. Open **Call council** to find the record. If you leave the event early or the council changes, the ruling may go unrecorded.
+Wait until the tally is complete. When you select a valid reply in the original event, the game checks that the current council and case still match. A confirmed ruling costs no additional model request. Open **F4 → Envoy** to find the record. If you leave the event early or the council changes, the ruling may go unrecorded.
 
 | What a councillor recommended | Opinion for 12 months | Political memory |
 | --- | --- | --- |
@@ -302,12 +310,12 @@ The chamber also refreshes on entry, quarterly, after signing and in a new audie
 
 As a landed adult vassal, take a seat as **steward, chancellor, marshal, spymaster or court chaplain** for your direct AI liege. An honorary position or powerful vassal status alone does not qualify. Both of you must be free adults and at peace with each other.
 
-1. When the appointment is detected, your liege asks about the treasury. Look for **Liege’s council** / **Совет сюзерена** beside **Call council**. Close the chat first if it is already open. The button stays for **30 game days** from the summons. The small **×** declines without a penalty. You can also let the invitation expire.
+1. When the appointment is detected, your liege asks about the treasury. Look for **Liege’s council** / **Совет сюзерена** at the top of the map or on your liege’s council tab in **F4**. Close the chat first if it is already open. The button stays for **30 game days** from the summons. The small **×** declines without a penalty. You can also let the invitation expire.
 2. Pause, accept and hear the chair’s question. Your office appears above the conversation. The right side shows the policy in force, the terms under discussion and each voter’s position. A silent member still votes. This formal session does not start a trip.
 3. Write what you think. Try asking “Who will feed the army next winter if we take more men from the fields?” Watch for a shift in the other councillors’ positions. You can switch back to your own council and return to the same sitting while it remains open.
 4. Choose a policy or **Abstain** before the invitation expires. This ends debate immediately. You have one vote. The liege votes and breaks ties. Those who side with your vote gain **2 opinion** of you for a year. Opponents lose **2**. Abstaining avoids those ballot effects. People can still react to what you said.
 
-![The temporary Liege’s council button and decline cross beside the ordinary council shortcut](images/liege-summons-ru.png)
+![The temporary Liege’s council button and decline cross in an earlier build](images/liege-summons-ru.png)
 
 ![The Khan requests his steward’s advice on dues while the spymaster and chaplain disagree](images/liege-debate-ru.png)
 
@@ -324,11 +332,29 @@ Envoy checks for debt each quarter once 185 days have passed since the last summ
 
 These invitations work with optional stories off. They are Envoy’s response to a CK3 office, a treasury shortfall or a real war. [See both debates in a test campaign](PLAYTEST.md#a-steward-at-the-khans-table-in-0150).
 
+## Assignments
+
+Open **F4 → Envoy → Assignments** / **Поручения**. You decide by default. The list shows current CK3 duties, drafts awaiting approval and work already commissioned. Current duty can be unknown when CK3 uses a task outside Envoy’s supported set.
+
+**Give one order.** Ask the steward in a meeting, a private letter or the Small Council, “Build a village market here when we can afford it.” Check the exact holding, building and cost on the proposal. Choose **Approve** to authorise that job once, or **Dismiss** to keep control. A spoken promise without a proposal card gives no permission to spend. Delivery of a letter may change which terms remain available.
+
+**Wait for funds.** One construction order can be active at a time. The steward can plan a supported 30-gold building in an existing district with space. New districts require funding up front. Waiting reserves no gold. **Cancel order** is available until work starts. Once you have the money, CK3 checks the named steward, owner, site, slot and construction rules again. A change of steward before starting ends the order. A failed check can require a new decision. After the start, CK3 owns the construction queue. Envoy reports the start, interruption or completion and keeps the latest project in Assignments.
+
+**Delegate a responsibility.** Choose **Delegate** beside the marshal to give that individual control over routine military council duties. In war the marshal organises levies. In peace the marshal addresses a control shortfall or corruption in a personally held county, then trains commanders. The policy checks for war or peace and otherwise reviews roughly monthly. A manual reassignment or replacement ends that authority. **Take back** stops future changes and leaves the current duty in place. You still raise and move armies, choose wars and authorise spending.
+
 ## Council politics
+
+### Small Council and Great Council
+
+The **Small Council** is always available. F4 and the list of councillors show absences. Only free, available adult advisers at the ruler’s current location hear the discussion or vote. Write to an absent councillor instead. Closing the panel hides the conversation. **End meeting** belongs to private and group visits.
+
+Open **Great Council** / **Большой совет** to see the eligible guests and discuss a major question. The group has its own history. Changing the audience keeps earlier private exchanges out of the new conversation. War, recognition of the heir, the peace oath and formal votes on the survey, muster or reeves include eligible guests automatically. Hold routine conversations and approve individual assignments without a vote.
+
+On the law change, heir designation, title grant, title revocation and decision detail screens, **Great Council** requests advice. Leave the original screen open. Describe any missing details such as a proposed heir or the particular titles involved. Return there to decide. These consultations are voluntary. The declaration screen has its own required hearing.
 
 ### Declaring war
 
-1. Pause. As a landed ruler in the Envoy profile, open the usual **Declare War** interaction and select the cause and target. The final button now says **Call war council** / **Созвать военный совет**. Leave the window open.
+1. Pause. As a landed ruler in the Envoy profile, open the usual **Declare War** interaction and select the cause and target. The final button now says **Call Great Council** / **Созвать Большой совет**. Leave the window open.
 2. The council starts one text debate automatically. Any invited vassals speak first. Councillors consider the defender, current forces, the cause shown by CK3 and any existing peace oath. They may ask about uncertain allied support or the precise titles at stake.
 3. Read the reasons in the chamber. To persuade someone, choose a manner and make a new argument with **Send**. Your argument can change relationships. The opening request with no speech has no opinion cost.
 4. More than half of the seated voters must support the war. Guests do not affect the threshold. Ties and abstentions can prevent a majority. Choose **Authorise** or explicitly **Overrule**. Return to the same window and confirm the war yourself. The model has no action that can send a declaration.
@@ -338,7 +364,7 @@ The war gate covers the ordinary landed player's declaration window, including i
 
 ### Should my vassals have a say?
 
-**Call war council** automatically invites up to three powerful direct vassals who have no seat. The strongest available lords get priority. CK3 checks that each is an available adult. Travellers, commanders in the field, prisoners, your nemesis, the target and anyone fighting you cannot take a guest place. A vassal who dislikes you may still come to object. Formal consultation happens while paused and adds no travel time. Personal meetings and letters keep their own travel rules.
+**Call Great Council** brings in up to three powerful direct vassals who have no seat and are already at your location. The strongest eligible lords get priority. Travellers, commanders in the field, prisoners, your nemesis, the target and anyone fighting you cannot take a guest place. A vassal who dislikes you may still come to object. This action starts no journeys.
 
 The header counts voters and guests separately. A powerful vassal already on the council keeps one vote and leaves the invitation open for someone else. With five voters and two guests, three votes still carry the motion. If nobody qualifies, your ordinary council hears the case.
 

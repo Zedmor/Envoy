@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict
 
-from bridge import ALL_ROLES, Court, impression, token, write_run
+from bridge import ALL_ROLES, ROLES, Court, impression, token, write_run
 from council import audience, exchange
 from politics import response
 from research import Enquiries
@@ -43,6 +43,9 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
             }} else = {{ {message} }}"""
         return message + " envoy_finish_dispatch = yes"
 
+    def route(phase):
+        return f"""debug_log = "ENVOY|ROUTE|{campaign}|[THIS.Char.GetID]|{seq}|{phase}|[GetCurrentDate.GetDateAsTotalDays]" """
+
     person = f"[THIS.Var('{peer}').Char.GetID]"
     match = f"has_variable = {tag} var:{tag} = {seq}"
     failed = tag + "_failed"
@@ -66,6 +69,7 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
             set_variable = {{ name = {tag} value = {seq} }}
             set_variable = {{ name = {peer} value = var:envoy_{role} }}
             set_variable = {{ name = {timer} days = {days} }}
+            {route("out")}
             if = {{ limit = {{ has_variable = {timer} }} {log("out", person)} }}
         }} {missing}"""
     elif phase == "out":
@@ -89,10 +93,11 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
                 }}
                 set_variable = {{ name = {tag}_back value = {seq} }}
                 set_variable = {{ name = {timer} days = {days} }}
+                {route("back")}
             }}
             else_if = {{ limit = {{ NOT = {{ has_variable = {timer} }} }}
                 set_variable = {{ name = {receipt} value = {seq} }}
-                send_interface_toast = {{ type = event_toast_effect_good title = envoy_mail_arrival left_icon = var:{peer} }}
+                send_interface_message = {{ type = event_generic_neutral_text title = envoy_mail_arrival desc = envoy_letter_inbox left_icon = var:{peer} }}
                 {log("delivered", person)}
             }}
         }} {missing}"""
@@ -115,6 +120,229 @@ class Post:
         self.sql.execute("""CREATE TABLE IF NOT EXISTS couriers(
           seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, person INTEGER,
           slot INTEGER, role TEXT, phase TEXT, days INTEGER, name TEXT, payload TEXT, answer TEXT, unread INTEGER DEFAULT 0)""")
+
+        self.sql.execute(
+            "CREATE TABLE IF NOT EXISTS arrivals (id TEXT PRIMARY KEY, role TEXT, sender TEXT, answer TEXT)"
+        )
+        self.sql.execute(
+            "CREATE TABLE IF NOT EXISTS journeys (seq INTEGER, phase TEXT, start INTEGER, PRIMARY KEY(seq,phase))"
+        )
+        self.letter = self.writing = None
+        self.ready = False
+
+    @staticmethod
+    def isolate(c, role):
+        c = deepcopy(c)
+        p = c.people[role]
+        # Keep the addressed person only. Never serialize unrelated letters or secrets.
+        c.people = {role: p}
+        p.pop("opinions_of_colleagues", None)
+        c.here.clear()
+        c.traveller = ""
+        c.invited.clear()
+        c.declined.clear()
+        c.invitee = ()
+        c.plot = ()
+        c.absent.clear()
+        c.routes = {role: c.routes[role]}
+        c.business = ""
+        c.request = ()
+        c.petitioner_id = 0
+        c.enemy = {}
+        c.cause = ""
+        c.crown = {}
+        c.magnates = {}
+        c.agenda = ""
+        if role != "steward":
+            c.sites = []
+            c.work = {}
+        if role != "marshal":
+            c.command = 0
+        c.leverage = {}
+        c.contacts = {}
+        c.sitting = {}
+        c.incoming = {}
+        c.terms = {role: c.terms[role]} if role in c.terms else {}
+        c.bids = [row for row in c.bids if row[0] == role]
+        c.duties = {role: c.duties[role]} if role in c.duties else {}
+        c.states = set()
+        c.conflicts.intersection_update({role})
+        return c
+
+    def route(self, fields):
+        c = self.a.court
+        if not c or len(fields) != 5 or fields[:2] != [str(c.campaign), str(c.player_id)]:
+            return
+        seq, phase, day = fields[2:]
+        if not day.isdecimal() or len(day) > 8 or phase not in ("out", "back"):
+            return
+        for number, _, _, _, state, *_ in self.active(c):
+            if str(number) == seq and (state == phase or (state == "posting" and phase == "out")):
+                with self.sql:
+                    self.sql.execute(
+                        "INSERT OR IGNORE INTO journeys VALUES(?,?,?)", (number, phase, int(day))
+                    )
+                self.a.render()
+                break
+
+    def departure(self, seq, phase):
+        stamp = self.sql.execute(
+            "SELECT start FROM journeys WHERE seq=? AND phase=?", (seq, phase)
+        ).fetchone()
+        return stamp[0] if stamp else None
+
+    @staticmethod
+    def letter_key(c):
+        note = c.incoming
+        return tuple(
+            str(token(str(n)))
+            for n in (c.campaign, c.player_id, note["serial"], note["ink"], note["person"])
+        )
+
+    def compose(self, report):
+        """Start one private opening on the mail worker, without changing the visible court."""
+        a = self.a
+        c = a.court
+        note = report.incoming
+        author = report.people.get("guest", {})
+        if (
+            not c
+            or (report.campaign, report.player_id) != (c.campaign, c.player_id)
+            or note.get("kind") != "letter"
+            or note.get("ink") != report.ticket
+            or author.get("id") != note["person"]
+        ):
+            return
+        key = self.letter_key(report)
+        if self.letter and self.letter[0] == key:
+            return
+        if self.writing:
+            self.writing[1].cancel()
+            self.writing[0].cancel()
+            self.writing = None
+        self.letter = key, dict(note)
+        self.ready = bool(
+            self.sql.execute("SELECT 1 FROM arrivals WHERE id=?", ("|".join(key),)).fetchone()
+        )
+        if not self.ready:
+            role = next((r for r in ROLES if c.people.get(r, {}).get("id") == note["person"]), "guest")
+            draft = deepcopy(c)
+            if draft.people.get(role, {}).get("id") != note["person"]:
+                draft.terms.pop(role, None)
+            draft.people[role] = author
+            draft.routes[role] = report.routes.get("guest", 1)
+            draft.bids = [(role, *row[1:]) for row in report.bids if row[0] == "guest"]
+            draft = self.isolate(draft, role)
+            draft.reason = "composing"
+            draft.date = report.date
+            draft.gold = report.gold
+            draft.incoming = dict(note, accepted=True)
+            if note["topic"] == "9":
+                for memory in a.db.recall(draft, role):
+                    if memory.get("sealed") == "sitting":
+                        draft.incoming["decision"] = memory["agreement"][a.ru]
+                        break
+            preview = Preview(draft, role, a.engine)
+            if a.engine == "codex":
+                preview.tools = Enquiries(a.profile, draft, role, preview, a.db)
+            language = a.tr("English", "Russian")
+            job = self.worker.submit(
+                audience,
+                draft,
+                role,
+                language,
+                a.db.history(draft, role, True),
+                {},
+                True,
+                invoke=preview,
+                language=language,
+            )
+            self.writing = job, preview, draft, role
+        self.refresh()
+
+    def finish_letter(self):
+        job, _, draft, role = self.writing
+        self.writing = None
+        try:
+            answer = job.result()
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError):
+            # A failed opening stays silent. Never retry it every poll.
+            return
+        with self.sql:
+            self.sql.execute(
+                "INSERT OR IGNORE INTO arrivals VALUES(?,?,?,?)",
+                (
+                    "|".join(self.letter_key(draft)),
+                    role,
+                    json.dumps(asdict(draft), default=list),
+                    json.dumps(answer),
+                ),
+            )
+        self.ready = True
+        self.refresh()
+
+    def watch(self, c):
+        # The courier timer and the model run independently. CK3 gates the feed
+        # notification on both. A fresh controller rediscovers any outstanding mail.
+        check = "envoy_prepare_letter = yes"
+        if self.letter and self.letter[0][:2] == (str(c.campaign), str(c.player_id)):
+            (_, _, serial, ink, _), _ = self.letter
+            check = f"""if = {{ limit = {{ var:envoy_ink = {ink} var:envoy_contact_number = {serial} }}
+                {"envoy_announce_letter = yes" if self.ready else IDLE}
+            }} else = {{ envoy_prepare_letter = yes }}"""
+        # The HUD ticks even with the chamber closed. The date gate avoids
+        # repeating a work check on a paused day, with a quarterly fallback.
+        return f"""if = {{ limit = {{
+            is_ai = no var:envoy_campaign ?= {token(str(c.campaign))}
+            var:envoy_mail_owner ?= this
+            OR = {{ has_variable = envoy_command var:envoy_work_state ?= 1 var:envoy_work_state ?= 2 }}
+            NOT = {{ has_variable = envoy_work_checked }}
+        }}
+            set_variable = {{ name = envoy_work_checked days = 1 }}
+            envoy_review_orders = yes
+        }}
+        if = {{ limit = {{
+            is_ai = no var:envoy_campaign ?= {token(str(c.campaign))}
+            var:envoy_mail_owner ?= this exists = var:envoy_caller
+            NOR = {{ has_variable = envoy_contact_local has_variable = envoy_letter_ready }}
+            envoy_contact_live = yes
+        }}
+            if = {{ limit = {{ NOT = {{ has_variable = envoy_ink }} }}
+                set_variable = {{ name = envoy_ink value = {{ value = {{ 100000 999999 }} round = yes }} days = 50 }}
+            }}
+            {check}
+        }}
+"""
+
+    def notified(self, fields):
+        c = self.a.court
+        if (
+            c
+            and self.letter
+            and self.ready
+            and self.letter[0] == tuple(fields)
+            and fields[:2] == [str(c.campaign), str(c.player_id)]
+        ):
+            c.incoming = dict(self.letter[1])
+            self.a.render()
+
+    def open_letter(self, c, room):
+        """Consume the cached speech. Only a still-valid proposal can be accepted."""
+        row = self.sql.execute(
+            "SELECT role,sender,answer FROM arrivals WHERE id=?", ("|".join(self.letter_key(c)),)
+        ).fetchone()
+        if not row:
+            return
+        role, source, body = row
+        answer = json.loads(body)
+        original = self.restore(json.loads(source))
+        entry = exchange(original, "", answer)
+        if role != room:
+            entry.pop("offer", None)
+            entry["voices"][0]["role"] = room
+        self.a.db.record(c, room, entry)
+        if role == room:
+            self.a.remember_deal(original, room, answer)
 
     def active(self, c):
         return list(
@@ -175,10 +403,14 @@ class Post:
             "SELECT payload,answer FROM couriers WHERE seq=?", (seq,)
         ).fetchone()
         payload = json.loads(data)
-        c = Court(**payload["court"])
+        return self.restore(payload["court"]), payload, json.loads(answer) if answer else None
+
+    @staticmethod
+    def restore(data):
+        c = Court(**data)
         for field in ("states", "conflicts", "here", "invited"):
             setattr(c, field, set(getattr(c, field)))
-        return c, payload, json.loads(answer) if answer else None
+        return c
 
     def send(self, c, role, message, *, requested=None):
         if role not in c.people or role not in c.routes or role not in ALL_ROLES:
@@ -188,34 +420,8 @@ class Post:
             self.a.say("Wait for the messenger to return.", "Дождитесь возвращения гонца.")
             return
         slot = next(i for i in range(SLOTS) if all(row[2] != i for row in current))
-        c = deepcopy(c)
+        c = self.isolate(c, role)
         p = c.people[role]
-        # Keep the addressed person only. Never serialize unrelated letters or secrets.
-        c.people = {role: p}
-        p.pop("opinions_of_colleagues", None)
-        c.here.clear()
-        c.traveller = ""
-        c.invited.clear()
-        c.declined.clear()
-        c.invitee = ()
-        c.plot = ()
-        c.absent.clear()
-        c.routes = {role: c.routes[role]}
-        c.business = ""
-        c.request = ()
-        c.petitioner_id = 0
-        c.enemy = {}
-        c.cause = ""
-        c.crown = {}
-        c.magnates = {}
-        c.leverage = {}
-        c.contacts = {}
-        c.sitting = {}
-        c.incoming = {}
-        c.terms = {role: c.terms[role]} if role in c.terms else {}
-        c.bids = [row for row in c.bids if row[0] == role]
-        c.duties = {role: c.duties[role]} if role in c.duties else {}
-        c.states = set()
         data = {
             "court": asdict(c),
             "message": message,
@@ -265,7 +471,7 @@ class Post:
                 outcome = answer["outcomes"][role] if answer else "open"
                 text += script(snapshot, role, slot, seq, phase, delta, outcome)
         if self.path.parent.exists():
-            write_run(self.path, text or IDLE)
+            write_run(self.path, (text or IDLE) + (self.watch(c) if c else ""))
 
     def receive(self, fields):
         a = self.a
@@ -322,6 +528,8 @@ class Post:
             self.refresh()
         if not key:
             return
+        if self.writing and self.writing[0].done():
+            self.finish_letter()
         for seq, _, slot, role, phase, *_ in self.active(a.court):
             if phase != "reading":
                 continue
@@ -367,6 +575,11 @@ class Post:
                 a.render()
 
     def cancel(self):
+        if self.writing:
+            self.writing[1].cancel()
+            self.writing[0].cancel()
+        self.letter = self.writing = None
+        self.ready = False
         for job, preview in self.jobs.values():
             preview.cancel()
             job.cancel()

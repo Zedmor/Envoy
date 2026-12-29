@@ -57,7 +57,7 @@ def reports():
 
 def records(c, room):
     members = c.members(room)
-    if room in ("sitting", "council") or len(members) != 1 or (room == "meeting" and c.plot):
+    if room in ("sitting", "council", "great") or len(members) != 1 or (room == "meeting" and c.plot):
         return {}
     role = members[0]
     return {

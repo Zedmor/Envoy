@@ -466,7 +466,7 @@ class Chamber:
                 anchor="w"
             )
         else:
-            self.label(names, self.tr("Full council", "Общий совет"), GOLD, 16, "bold", True).pack(
+            self.label(names, self.tr("Small Council", "Малый совет"), GOLD, 16, "bold", True).pack(
                 side="left"
             )
 
@@ -1001,7 +1001,7 @@ class Chamber:
             if self.motion
             else self.tr("Speak   ↵", "Сказать   ↵")
         )
-        self.title.configure(text=self.tr("The council chamber", "Малый совет"))
+        self.title.configure(text=self.tr("Envoy", "Посланник"))
         if not c:
             self.caption.configure(
                 text=self.tr("Waiting for a landed ruler", "Ожидание правителя с владениями")
@@ -1012,8 +1012,8 @@ class Chamber:
                 v.configure(text="")
             self.add(
                 self.tr(
-                    "Start or load your campaign. Click Call council in CK3 when you are ready.",
-                    "Начните или загрузите игру. Когда будете готовы, нажмите «Малый совет» в CK3.",
+                    "Start or load your campaign. Click Envoy in CK3 when you are ready.",
+                    "Начните или загрузите игру. Когда будете готовы, нажмите «Посланник» в CK3.",
                 ),
                 "say",
             )

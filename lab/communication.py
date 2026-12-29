@@ -95,7 +95,10 @@ def verify_invitations(text, courts):
         != [{guest}, {guest, friend}, {guest, friend}, {guest}, {guest}]
     ):
         raise ValueError("The guests in the chat differ from the accepted invitations")
-    print("Verified local consent, refusal, removal and a fresh meeting.")
+    ended = [c for c in courts if c.reason == "adjourned"]
+    if len(ended) != 1 or ended[0].members("meeting") or "ENVOYTEST|ADJOURNED" not in text:
+        raise ValueError("Ending a meeting should release the guests exactly once")
+    print("Verified local consent, refusal, removal, a fresh meeting and dismissal.")
 
 
 def verify(text, stories):

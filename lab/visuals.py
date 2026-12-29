@@ -206,6 +206,21 @@ def samples(profile):
             },
         )
         yield from show("long")
+        from lab.example_court import war_assembly
+
+        assembly = war_assembly()
+        assembly.reason = "assembly"
+        assembly.enemy = {}
+        assembly.agenda = "Succession of the eldest child"
+        assembly.add("AWAY", ["chaplain", "travel"])
+        app.receive("COURT", assembly)
+        yield from show("great")
+        assembly.add("DUTY", ["marshal", "train_commanders"])
+        assembly.add("COMMAND", ["1001"])
+        assembly.add("WORK", ["1", "1000", "Ada", "b_south", "South"])
+        assembly.add("PROJECT", ["market_fairs_1"])
+        app.reports = "orders"
+        yield from show("orders")
     finally:
         app.close()
 

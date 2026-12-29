@@ -29,7 +29,7 @@ def select_options(ru=False):
     model = tk.StringVar(value="codex")
     stories = tk.BooleanVar(value=False)
     choice = []
-    ttk.Label(box, text=tr("The council chamber", "Малый совет"), font=("Georgia", 19)).pack(anchor="w")
+    ttk.Label(box, text=tr("Envoy", "Посланник"), font=("Georgia", 19)).pack(anchor="w")
     ttk.Label(box, text=tr("Dialogue engine", "Собеседники"), padding=(0, 16, 0, 5)).pack(anchor="w")
     for name, text in [
         ("codex", "Codex · Astra 6.3"),

@@ -18,6 +18,7 @@ from stream import run_server
 
 import deploy
 import doctor
+from companion import staging
 from event_windows import NOTICE, SELECT
 
 
@@ -35,7 +36,34 @@ class InstallTests(unittest.TestCase):
             '"language"={value="l_russian"}\n"display_mode"={value="fullscreen"}\n"volume.vca:/Music"={value=0.500000 }\n'
         )
         files = {
-            "gui/window_character.gui": 'window = { name = "character_window" }',
+            "gui/window_council.gui": """
+                window = { name = "council_window"
+                    header_pattern = {
+                        blockoverride "header_text" { text = "COUNCIL_WINDOW_TITLE" }
+                        blockoverride "button_close" { onclick = "[CouncilWindow.Close]" }
+                    }
+                    widget = { blockoverride "header_text" { text = "other" } }
+                }
+                type widget_councillor_item = widget {
+                    portrait = { name = "councillor_portrait" datacontext = "[ActiveCouncilTask.GetCouncillor]" }
+                    block "replace_councillor" {}
+                }
+                type flowcontainer_council_position_tasks = flowcontainer {}
+            """,
+            "gui/window_factions.gui": """
+                vbox = { datacontext = "[FactionItem.GetFaction]"
+                    portrait = { datacontext = "[Faction.GetSpecialCharacterOrLeader]" }
+                    text_multi = { text = "[Faction.GetSpecialCharacterTitle]" }
+                    expand = {}
+                    vbox = { name = "faction_members"
+                        fixedgridbox = { name = "character_member_grid" addcolumn = 80 addrow = 90
+                            datamodel = "[FactionItem.GetCharacterMembers]"
+                            item = { container = { datacontext = "[FactionCharacterMember.GetMember]" } }
+                        }
+                        fixedgridbox = { name = "title_member_grid" addrow = 90 }
+                    }
+                }
+            """,
             "gui/window_intrigue.gui": """
                 widget = { name = "my_own_scheme"
                     hbox = { button_expandable_toggle_field = { name = "my_own_scheme_buttons" } }
@@ -71,6 +99,10 @@ class InstallTests(unittest.TestCase):
                 'window = {\n datacontext = "[EventWindow.AccessEventWindowData]"\n state = { name = _hide }\n list = { '
                 + button
                 + " }\n}\n"
+            )
+        for name, (marker, action, *_rest) in deploy.ASSEMBLIES.items():
+            files[f"gui/{name}.gui"] = (
+                "button_primary = { " + marker + '\n size = { 400 42 } onclick = "[' + action + ']" }'
             )
         for name, body in files.items():
             p = self.game / name
@@ -119,6 +151,9 @@ class InstallTests(unittest.TestCase):
         (p / "run/envoy_inbox.txt").write_text("old signature")
         save = p / "story.ck3"
         save.write_bytes(b"untouched")
+        sheet = p / "mod/living/gui/window_character.gui"
+        self.assertFalse(sheet.exists())
+        sheet.write_text('button_standard = { name = "envoy_write_letter" }')
         deploy.configure(p, self.source, False)
         self.assertEqual(save.read_bytes(), b"untouched")
         self.assertEqual(prefs.read_text(), "custom")
@@ -127,9 +162,9 @@ class InstallTests(unittest.TestCase):
             ["mod/smarter.mod", "mod/living.mod"],
         )
         mod = p / "mod/living"
-        self.assertEqual(
-            (mod / "gui/window_character.gui").read_text().count('name = "envoy_write_letter"'), 1
-        )
+        self.assertFalse(sheet.exists())
+        self.assertIn('name = "envoy_open"', (mod / "gui/window_council.gui").read_text())
+        self.assertIn('name = "envoy_faction_member_write"', (mod / "gui/window_factions.gui").read_text())
         self.assertIn('supported_version="1.21.*"', (mod / "descriptor.mod").read_text())
         self.assertEqual((mod / "gui/envoy_event_types.gui").read_text().count(NOTICE + SELECT), 3)
         self.assertEqual((mod / "gui/event_windows/letter_event.gui").read_text().count(NOTICE + SELECT), 1)
@@ -177,12 +212,73 @@ class InstallTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 deploy.intrigue_window(bad)
 
+    def test_council_buttons_belong_to_their_own_tabs(self):
+        text = (self.game / "gui/window_council.gui").read_text()
+        gui = deploy.council_window(text)
+        own, liege = gui.split('name = "envoy_join_liege"')
+        self.assertEqual(own.count("GetScriptedGui('envoy_call').Execute"), 1)
+        self.assertIn("CouncilWindow.IsPlayerCouncilShown", own)
+        self.assertIn("CouncilWindow.IsLiegeCouncilShown", liege)
+        self.assertIn("GetScriptedGui('envoy_attend_sitting').IsValid", liege)
+        self.assertIn("GetScriptedGui('envoy_attend_sitting').Execute", liege)
+        self.assertNotIn("Set('envoy_panel'", gui)
+        for part in (own, liege):
+            self.assertIn("Not(GameHasMultiplePlayers)", part)
+            self.assertIn("Not(GetVariableSystem.Exists('diarchy_tab'))", part)
+        self.assertEqual(gui.count("{"), gui.count("}"))
+        self.assertEqual(
+            gui[gui.index("blockoverride") : gui.index("type widget")],
+            text[text.index("blockoverride") : text.index("type widget")],
+        )
+        self.assertIn("GetScriptedGui('envoy_can_sit').IsValid", gui)
+        self.assertIn("envoy_absent_seat", gui)
+        for bad in [text + text, gui, text.replace("header_text", "unknown")]:
+            with self.assertRaises(ValueError):
+                deploy.council_window(bad)
+
+    def test_faction_contacts_are_private_and_counties_stay_unchanged(self):
+        text = (self.game / "gui/window_factions.gui").read_text()
+        gui = deploy.factions_window(text)
+        for target in ("Faction.GetSpecialCharacterOrLeader", "FactionCharacterMember.GetMember"):
+            self.assertEqual(gui.count(f"AddScope('envoy_addressee', {target}.MakeScope)"), 2)
+        self.assertEqual(gui.count("Character.OpenPlayerInteraction('envoy_meet_interaction')"), 2)
+        self.assertEqual(gui.count("Not(Character.IsPlayer)"), 2)
+        self.assertEqual(gui.count("Not(GameHasMultiplePlayers)"), 2)
+        self.assertIn("Faction.HasSpecialCharacterOrLeader", gui)
+        self.assertEqual(gui.count("addrow = 128"), 1)
+        self.assertEqual(gui.split("title_member_grid")[1], text.split("title_member_grid")[1])
+        self.assertEqual(gui.count("{"), gui.count("}"))
+        for bad in [
+            text + text,
+            gui,
+            text.replace("addcolumn = 80", "addcolumn = 60"),
+            text.replace("expand = {}", ""),
+        ]:
+            with self.assertRaises(ValueError):
+                deploy.factions_window(bad)
+
+    def test_great_council_consultation_preserves_original_actions(self):
+        for name, (marker, action, *_) in deploy.ASSEMBLIES.items():
+            original = (self.game / "gui" / f"{name}.gui").read_text()
+            text = deploy.assembly_window(original, name)
+            self.assertEqual(text.count("GetScriptedGui('envoy_assembly').Execute"), 1)
+            self.assertEqual(text.count(f"[{action}]"), 1)
+            self.assertEqual(text.count("{"), text.count("}"))
+            self.assertLess(
+                text.index("Set('envoy_agenda'"), text.index("GetScriptedGui('envoy_assembly').Execute")
+            )
+            for incompatible in (original.replace(marker, ""), text):
+                with self.assertRaises(ValueError):
+                    deploy.assembly_window(incompatible, name)
+
     def test_missing_anchors_prevent_install(self):
         for key in [
             "common/traits/00_traits.txt",
             "common/factions/00_factions.txt",
             "gui/interaction_declare_war.gui",
             "gui/window_intrigue.gui",
+            "gui/window_council.gui",
+            "gui/window_factions.gui",
             "gui/shared/event_windows.gui",
         ]:
             with self.subTest(template=key):
@@ -195,6 +291,80 @@ class InstallTests(unittest.TestCase):
                     self.assertFalse((self.profile / "dlc_load.json").exists())
                 finally:
                     file.write_bytes(original)
+
+    def make_install(self):
+        deploy.configure(self.profile, self.source, False)
+        for name in ("background.py", "native.py"):
+            (self.base / name).write_text("previous version")
+        (self.base / staging.SHEET).write_text('name = "envoy_write_letter"')
+        (self.profile / "mod/living/gui/window_council.gui").unlink()
+
+    def test_stage_defers_while_playing_and_keeps_runtime_files(self):
+        self.make_install()
+        (self.profile / "story.ck3").write_bytes(b"untouched")
+        (self.profile / "audiences.sqlite3").write_bytes(b"untouched")
+        for name in staging.RUNTIME:
+            (self.base / name).write_text("in use")
+        before = {p: p.read_bytes() for p in self.profile.rglob("*") if p.is_file()}
+        changes = deploy.stage(self.base)
+        self.assertEqual({p: p.read_bytes() for p in self.profile.rglob("*") if p.is_file()}, before)
+        self.assertEqual((self.base / "native.py").read_text(), "previous version")
+        self.assertNotIn("play/mod/living.mod", changes)
+        self.assertIn(staging.SHEET, changes)
+        self.assertFalse(staging.RUNTIME.intersection(changes))
+        with self.assertRaises(ValueError):
+            deploy.stage(self.base)
+        staging.activate(self.base)
+        staging.activate(self.base)
+        self.assertFalse((self.base / staging.PENDING).exists())
+        self.assertFalse((self.base / staging.SHEET).exists())
+        self.assertIn("envoy_call", (self.profile / "mod/living/gui/window_council.gui").read_text())
+        self.assertEqual(
+            (self.base / "native.py").read_bytes(), (ROOT / "companion/native.py").read_bytes()
+        )
+        for path, original in before.items():
+            if path != self.base / staging.SHEET:
+                self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(deploy.stage(self.base), {})
+
+    def test_damage_or_local_edits_block_the_whole_stage(self):
+        self.make_install()
+        deploy.stage(self.base)
+        for path in (self.base / "native.py", self.base / staging.PENDING / "native.py"):
+            original = path.read_bytes()
+            path.write_text("local edit")
+            with self.assertRaises(ValueError):
+                staging.activate(self.base)
+            self.assertTrue((self.base / staging.SHEET).exists())
+            self.assertEqual(path.read_text(), "local edit")
+            self.assertFalse((self.profile / "mod/living/gui/window_council.gui").exists())
+            path.write_bytes(original)
+        for name in (
+            "play/run/queue.txt",
+            "../native.py",
+            "play/mod/living/../../prefs.txt",
+            "play/save.ck3",
+            *staging.RUNTIME,
+        ):
+            with self.assertRaises(ValueError):
+                staging.target(self.base, name)
+
+    def test_failed_install_restores_old_files_and_can_retry(self):
+        self.make_install()
+        deploy.stage(self.base)
+        replace = staging.replace
+
+        def fail_last(path, data):
+            if path == self.base / staging.SHEET:
+                raise OSError("file locked")
+            replace(path, data)
+
+        with patch.object(staging, "replace", side_effect=fail_last), self.assertRaises(OSError):
+            staging.activate(self.base)
+        self.assertEqual((self.base / "native.py").read_text(), "previous version")
+        self.assertFalse((self.profile / "mod/living/gui/window_council.gui").exists())
+        staging.activate(self.base)
+        self.assertFalse((self.base / staging.PENDING).exists())
 
     def test_doctor_checks_templates_and_reports_failure(self):
         exe = self.game.parent / "binaries/ck3.exe"
