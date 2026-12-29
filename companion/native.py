@@ -285,6 +285,8 @@ def transcript(a, history, width, size):
         if e.get("initiated") and e.get("topic") in incoming.TOPICS:
             turn.append(note(a.tr(*incoming.TOPICS[e["topic"]][:2]), "bold"))
         if e.get("ruler"):
+            if position := e.get("queued"):
+                turn.append(note(a.tr(f"Queued · {position}", f"В очереди · {position}"), "weak"))
             if e.get("sent"):
                 turn.append(note(a.tr("Sent ", "Отправлено ") + e["sent"], "weak"))
             turn.append(Speech("player", c.player, a.tr(*MANNERS[e.get("approach", "speak")]), e["ruler"]))
@@ -732,7 +734,8 @@ class Panel:
         width = self.cw - 62
         body = 18 if self.w >= 1440 else 17
         # Wrap only the visible page, especially while streaming a long debate.
-        history = a.db.history(c, a.room) + a.post.pending(c, a.room)
+        pending = a.post.pending(c, a.room)
+        history = a.db.history(c, a.room) + pending
         count = len(history)
         start = 0 if a.task else min(max(0, a.turn), max(0, count - 1))
         a.turn = start
@@ -753,15 +756,34 @@ class Panel:
             return
         # The chronicle is already chronological, even for same-day entries.
         cards = []
+        pending_height = 0
         for index, (day, items, names) in enumerate(entries):
             live = bool(a.task and index == len(entries) - 1)
             tag = t("Speaking…", "Идёт беседа") if live else day
-            cards.extend(
-                self.exchange_cards(items, names or self.names, tag, width, body, height if live else None)
+            group = self.exchange_cards(
+                items, names or self.names, tag, width, body, height if live else None
             )
+            cards.extend(group)
+            if index >= len(entries) - len(pending):
+                pending_height += sum(h + 2 for h, _ in group)
         more = (count > 12 or start > 0) and not a.task
         viewport = height - (36 if more else 0)
         total = sum(h + 2 for h, _ in cards)
+        # The scroll view opens at the bottom. Leave a reply unread when
+        # outgoing letters would cover even its last lines and reaction.
+        if a.room in c.people and not (start or self.busy) and pending_height + 120 <= viewport:
+            seq = a.post.latest_unread(c, c.people[a.room]["id"])
+            if seq is not None:
+                key = f"e{self.rev}_read_{seq}"
+                self.actions[key] = f"read_{seq}"
+                self.add(f"""widget = {{ state = {{
+                    name = "envoy_read_receipt"
+                    trigger_when = "[{self.visible}]"
+                    on_start = "[GetVariableSystem.Set('envoy_cmd','{key}')]"
+                    on_start = "[GetScriptedGui('envoy_native').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    duration = 0.05
+                    alpha = 1
+                }} }}""")
         if a.task:
             # A reload can reset the scroll thumb on every token. Pin the
             # preview to the bottom, keeping as much preceding dialogue as fits.
@@ -1223,10 +1245,10 @@ class Panel:
                 t("Advance the game to deliver letters.", "Для доставки писем снимите паузу."),
             )
         for journey in a.post.active(c):
-            _, cid, _, _, phase, days, name = journey
+            _, cid, *_, name = journey
             entry(
                 name,
-                a.post.label(phase, days),
+                a.post.label(c, journey),
                 t("Letter", "Письмо"),
                 "room_" + by_id[cid] if cid in by_id else None,
                 journey=journey,
@@ -1447,22 +1469,6 @@ class Panel:
         # The inbox also tracks outgoing couriers, offers and votes. None of
         # those is a new arrival, even when a reply contains an offer.
         count = len(unread) + int(bool(c.incoming and not c.incoming.get("accepted")))
-        if a.room in c.people and not (a.turn or a.reports or self.busy):
-            # A reply can arrive in a thread that was already selected. Only
-            # acknowledge it when CK3 actually displays that conversation.
-            for seq, person, *_ in unread:
-                if c.people[a.room]["id"] == person and a.post.latest_is(c, person, seq):
-                    key = f"e{self.rev}_read_{seq}"
-                    self.actions[key] = f"read_{seq}"
-                    self.add(f"""widget = {{ state = {{
-                        name = "envoy_read_receipt"
-                        trigger_when = "[{self.visible}]"
-                        on_start = "[GetVariableSystem.Set('envoy_cmd','{key}')]"
-                        on_start = "[GetScriptedGui('envoy_native').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-                        duration = 0.05
-                        alpha = 1
-                    }} }}""")
-                    break
         self.button(
             19,
             195,
@@ -2547,7 +2553,7 @@ class Panel:
                         row(obligations.summary(code, a.ru), "high", tip=t(*HINTS["favours"]))
                 if y + 36 < self.h - 92:
                     if any(item.code in obligations.CLAIMS for item in a.proposals().values()):
-                        btn(t("Discuss a favour", "Обсудить услугу"), "offers", not a.post.status(c, r))
+                        btn(t("Discuss a favour", "Обсудить услугу"), "offers")
                     else:
                         row(
                             t("No return available", "Пока нечем ответить"),
@@ -2576,7 +2582,7 @@ class Panel:
                             name = (
                                 t(*intrigue.SCHEMES[scheme][:2]) + " · " + intrigue.AGENTS[slot][1 + a.ru]
                             )
-                        key = None if a.post.status(c, r) else "bid_" + str(index)
+                        key = "bid_" + str(index)
                         self.add(
                             self.button(
                                 self.w - 254, y, 234, name, key, 32, card=item.detail(a.ru), hint="offers"
@@ -2776,7 +2782,7 @@ class Panel:
             ):
                 row(line, "weak")
 
-    def composer(self):
+    def composer(self, journey):
         # CK3 exposes a mutable edit buffer in the in-game rule view. Borrow only
         # its unsaved string and put it back on close. Never save or select a preset.
         a, t = self.a, self.tr
@@ -2793,6 +2799,12 @@ class Panel:
             "Enter to send. Words can change opinion by up to 2 for one year. Goodwill can rise once per person per day.",
             "Enter — отправить. Мнение может измениться на 1–2 на год. Улучшить его беседой можно раз в день с каждым собеседником.",
         )
+        if journey:
+            target = t("Queue letter", "В очередь")
+            tip = t(
+                "Enter to queue a letter. The same messenger takes the next letter when the previous reply arrives. You can keep writing.",
+                "Enter — добавить письмо в очередь. Гонец отвезёт следующее письмо, когда вернётся с ответом. Можно писать дальше.",
+            )
         self.add(f"""widget = {{
             name = "envoy_composer"
             position = {{ {self.cx + 10} {self.h - 132} }} size = {{ {self.cw - 20} 44 }}
@@ -2905,7 +2917,7 @@ class Panel:
             status = a.post.status(c, a.room)
             d = c.routes[a.room]
             message = (
-                a.post.label(status[4], status[5])
+                a.post.label(c, status)
                 if status
                 else t(
                     f"Courier · {d} day{'s' if d != 1 else ''} each way", f"Гонец · {d} дн. в одну сторону"
@@ -3073,7 +3085,7 @@ class Panel:
             buttons.append((t("Back to council", "На совет"), "room_council"))
         elif not b and a.room not in c.routes:
             buttons.append((t("Give the floor", "Дать слово"), "floor"))
-        if (a.proposals() or a.sidebar == "offers") and not (a.reports or a.post.status(c, a.room)):
+        if (a.proposals() or a.sidebar == "offers") and not a.reports:
             buttons.append(
                 (t("Back", "Назад") if a.sidebar == "offers" else t("Offers", "Предложения"), "offers")
             )
@@ -3135,7 +3147,7 @@ class Panel:
                 )
             )
         elif not (self.busy or a.seal or a.reports):
-            self.composer()
+            self.composer(status)
         elif a.seal and not a.signing:
             self.add(
                 label(
@@ -3693,9 +3705,7 @@ class NativeCouncil(Council):
         if action.startswith("bid_") and action[4:].isdigit():
             items = list(self.proposals().values())
             index = int(action[4:])
-            if index < len(items) and not (
-                self.task or self.pending or self.post.status(self.court, self.room)
-            ):
+            if index < len(items) and not (self.task or self.pending):
                 self.attached = items[index]
                 self.sidebar = "profile"
                 self.say(
@@ -3849,8 +3859,8 @@ class NativeCouncil(Council):
             requested = None
             if self.attached:
                 item = self.attached
-                if item not in self.options().values() or self.post.status(self.court, self.room):
-                    self.say("Check the current terms and courier.", "Проверьте условия и статус гонца.")
+                if item not in self.options().values():
+                    self.say("Check the current terms.", "Проверьте условия.")
                     return
                 requested = next(k for k, v in self.options().items() if v == item)
                 person = self.court.people[item.role]

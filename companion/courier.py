@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 
+from bargains import choices
 from bridge import ALL_ROLES, ROLES, Court, impression, token, write_run
 from council import audience, exchange
 from politics import response
@@ -16,7 +17,7 @@ ACTIVE = ("posting", "out", "reading", "back")
 IDLE = "save_scope_as = envoy_idle\n"
 
 
-def script(c, role, slot, seq, phase, change=None, outcome="open"):
+def script(c, role, slot, seq, phase, change=None, outcome="open", *, relay=None):
     if role not in ALL_ROLES or type(slot) is not int or slot not in range(SLOTS) or phase not in ACTIVE:
         raise ValueError("Invalid courier")
     seq = token(str(seq))
@@ -57,17 +58,28 @@ def script(c, role, slot, seq, phase, change=None, outcome="open"):
         {log("lost")}
     }}"""
     if phase == "posting":
+        if relay is None:
+            binding = f"""has_variable = envoy_ticket var:envoy_ticket = {token(str(c.ticket))}
+                exists = var:envoy_{role} var:envoy_{role} = {{ is_alive = yes is_ai = yes }}
+                trigger_if = {{ limit = {{ has_variable = {tag} }} var:{tag} < {seq} }}"""
+            address = f"set_variable = {{ name = {peer} value = var:envoy_{role} }}"
+        else:
+            # Only a completed round trip authorizes reuse of this saved character.
+            # The player may already have selected a different guest in the meantime.
+            previous = token(str(relay))
+            if previous >= seq:
+                raise ValueError("Invalid previous letter")
+            binding = f"""var:{tag} ?= {previous} var:{receipt} ?= {previous}
+                exists = var:{peer} var:{peer} = {{ is_alive = yes is_ai = yes }}"""
+            address = ""
         body = f"""
         if = {{ limit = {{ {match} exists = var:{peer} }}
             {log("out", person)}
         }}
         else_if = {{
-            limit = {{ has_variable = envoy_ticket var:envoy_ticket = {token(str(c.ticket))} exists = var:envoy_{role}
-                var:envoy_{role} = {{ is_alive = yes is_ai = yes }}
-                trigger_if = {{ limit = {{ has_variable = {tag} }} var:{tag} < {seq} }}
-            }}
+            limit = {{ {binding} }}
             set_variable = {{ name = {tag} value = {seq} }}
-            set_variable = {{ name = {peer} value = var:envoy_{role} }}
+            {address}
             set_variable = {{ name = {timer} days = {days} }}
             {route("out")}
             if = {{ limit = {{ has_variable = {timer} }} {log("out", person)} }}
@@ -131,6 +143,9 @@ class Post:
         self.sql.execute("""CREATE TABLE IF NOT EXISTS couriers(
           seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, person INTEGER,
           slot INTEGER, role TEXT, phase TEXT, days INTEGER, name TEXT, payload TEXT, answer TEXT, unread INTEGER DEFAULT 0)""")
+        self.sql.execute(
+            "CREATE INDEX IF NOT EXISTS courier_queue ON couriers(campaign,player,phase,person,seq)"
+        )
 
         self.sql.execute(
             "CREATE TABLE IF NOT EXISTS arrivals (id TEXT PRIMARY KEY, role TEXT, sender TEXT, answer TEXT)"
@@ -409,14 +424,14 @@ class Post:
             (c.campaign, c.player_id, turn),
         ).fetchone()
 
-    def latest_is(self, c, person, seq):
-        return bool(
-            self.sql.execute(
-                """SELECT 1 FROM mailbox WHERE courier=? AND turn=(
-                SELECT MAX(seq) FROM turns WHERE campaign=? AND player=? AND channel=?)""",
-                (seq, c.campaign, c.player_id, str(person)),
-            ).fetchone()
-        )
+    def latest_unread(self, c, person):
+        row = self.sql.execute(
+            """SELECT m.courier FROM mailbox m JOIN couriers q ON q.seq=m.courier
+               WHERE q.unread=1 AND m.turn=(
+                   SELECT MAX(seq) FROM turns WHERE campaign=? AND player=? AND channel=?)""",
+            (c.campaign, c.player_id, str(person)),
+        ).fetchone()
+        return row[0] if row else None
 
     def read(self, c, seq):
         with self.sql:
@@ -425,14 +440,27 @@ class Post:
                 (seq, c.campaign, c.player_id),
             )
 
-    def label(self, phase, days):
+    def waiting(self, c, person):
+        return self.sql.execute(
+            "SELECT count(*) FROM couriers WHERE campaign=? AND player=? AND person=? AND phase='queued'",
+            (c.campaign, c.player_id, person),
+        ).fetchone()[0]
+
+    def label(self, c, journey):
+        _, person, _, _, phase, days, _ = journey
         t = self.a.tr
-        return {
+        state = {
             "posting": t("Sealed", "Запечатано"),
             "out": t("On the road", "В пути"),
             "reading": t("Delivered · awaiting a reply", "Доставлено · ждём ответ"),
             "back": t("Reply on its way", "Ответ в пути"),
-        }[phase] + t(f" · {days} day{'s' if days != 1 else ''} each way", f" · {days} дн. в одну сторону")
+        }[phase]
+        count = self.waiting(c, person)
+        if count:
+            state += t(f" · {count} queued", f" · В очереди {count}")
+        return state + t(
+            f" · {days} day{'s' if days != 1 else ''} each way", f" · {days} дн. в одну сторону"
+        )
 
     def status(self, c, room):
         if room not in c.routes or room not in c.people:
@@ -443,15 +471,24 @@ class Post:
         info = self.status(c, room)
         if not info:
             return []
-        payload = self.load(info[0])[1]
-        return [
-            {
-                "date": payload["court"]["date"],
-                "ruler": payload["message"],
-                "approach": payload["approach"],
-                "voices": [],
-            }
-        ]
+        rows = self.sql.execute(
+            """SELECT payload FROM couriers WHERE campaign=? AND player=? AND person=?
+               AND phase IN ('posting','out','reading','back','queued') ORDER BY seq""",
+            (c.campaign, c.player_id, info[1]),
+        )
+        messages = []
+        for position, (data,) in enumerate(rows):
+            payload = json.loads(data)
+            messages.append(
+                {
+                    "date": payload.get("sealed", payload["court"]["date"]),
+                    "ruler": payload["message"],
+                    "approach": payload["approach"],
+                    "queued": position,
+                    "voices": [],
+                }
+            )
+        return messages
 
     def load(self, seq):
         data, answer = self.sql.execute(
@@ -471,10 +508,11 @@ class Post:
         if role not in c.people or role not in c.routes or role not in ALL_ROLES:
             raise ValueError("No such correspondent.")
         current = self.active(c)
-        if self.status(c, role) or len(current) >= SLOTS:
-            self.a.say("Wait for the messenger to return.", "Дождитесь возвращения гонца.")
+        prior = next((row for row in current if row[1] == c.people[role]["id"]), None)
+        if not prior and len(current) >= SLOTS:
+            self.a.say("All four messengers are away.", "Все четыре гонца в пути.")
             return
-        slot = next(i for i in range(SLOTS) if all(row[2] != i for row in current))
+        slot = prior[2] if prior else next(i for i in range(SLOTS) if all(row[2] != i for row in current))
         c = self.isolate(c, role)
         p = c.people[role]
         data = {
@@ -488,13 +526,14 @@ class Post:
         with self.sql:
             self.sql.execute(
                 """INSERT INTO couriers(campaign,player,person,slot,role,phase,days,name,payload)
-              VALUES(?,?,?,?,?,'posting',?,?,?)""",
+              VALUES(?,?,?,?,?,?,?,?,?)""",
                 (
                     c.campaign,
                     c.player_id,
                     p["id"],
                     slot,
                     role,
+                    "queued" if prior else "posting",
                     c.routes[role],
                     p["name"],
                     json.dumps(data, default=list, ensure_ascii=False),
@@ -509,22 +548,98 @@ class Post:
         self.a.draft.pop(self.a.key(), None)
         if getattr(self.a, "queued_cmd", None):
             self.a.sent_cmd, self.a.queued_cmd = self.a.queued_cmd, None
-        self.a.say(
-            "Letter sealed. Advance time for delivery.", "Письмо запечатано. Для доставки снимите паузу."
-        )
+        if prior:
+            self.a.say(
+                "Letter queued. The courier will take it on return.",
+                "Письмо в очереди. Гонец заберёт его по возвращении.",
+            )
+        else:
+            self.a.say(
+                "Letter sealed. Advance time for delivery.",
+                "Письмо запечатано. Для доставки снимите паузу.",
+            )
         self.refresh()
         self.a.render()
+
+    def advance(self, c):
+        """Recover idle slots on restart as well as after delivery or failure."""
+        heads = self.sql.execute(
+            """SELECT MIN(seq),slot FROM couriers WHERE campaign=? AND player=? AND phase='queued'
+               GROUP BY slot""",
+            (c.campaign, c.player_id),
+        ).fetchall()
+        if not heads:
+            return
+        busy = {row[2] for row in self.active(c)}
+        for seq, slot in heads:
+            if slot in busy:
+                continue
+            original, data, _ = self.load(seq)
+            role, person = next(iter(original.people.items()))
+            cid = person["id"]
+            previous = self.sql.execute(
+                """SELECT seq,person,phase FROM couriers WHERE campaign=? AND player=? AND slot=? AND seq<?
+                   ORDER BY seq DESC LIMIT 1""",
+                (c.campaign, c.player_id, slot, seq),
+            ).fetchone()
+            if previous and previous[1:] == (cid, "delivered"):
+                data["relay"] = previous[0]
+
+            # Refresh office powers without transferring mail to an office holder.
+            live = next(
+                (r for r in (role, *ALL_ROLES) if r in c.routes and c.people.get(r, {}).get("id") == cid),
+                None,
+            )
+            if live:
+                draft = self.isolate(c, live)
+            elif "relay" in data:
+                # CK3 still knows this person. We no longer know their office.
+                live = "guest"
+                draft = deepcopy(c)
+                draft.people[live] = person
+                draft.routes[live] = original.routes[role]
+                draft.bids, draft.terms, draft.duties = [], {}, {}
+                draft.conflicts.clear()
+                draft = self.isolate(draft, live)
+            else:
+                # No saved address and no fresh identity. Do not post the rest
+                # to a different character who happens to be in the same role.
+                with self.sql:
+                    self.sql.execute(
+                        """UPDATE couriers SET phase='lost' WHERE campaign=? AND player=? AND person=?
+                           AND slot=? AND phase='queued'""",
+                        (c.campaign, c.player_id, cid, slot),
+                    )
+                self.a.say(
+                    "Could not deliver queued letters to " + person["name"],
+                    "Не удалось доставить письма · " + person["name"],
+                )
+                continue
+
+            data["sealed"] = original.date
+            before, now = choices(original, role), choices(draft, live)
+            for field in ("requested", "standing"):
+                key = data.get(field)
+                if key and (key not in now or before.get(key) != now[key]):
+                    data[field] = None
+            data["court"] = asdict(draft)
+            with self.sql:
+                self.sql.execute(
+                    """UPDATE couriers SET phase='posting',role=?,days=?,payload=? WHERE seq=? AND phase='queued'""",
+                    (live, draft.routes[live], json.dumps(data, default=list, ensure_ascii=False), seq),
+                )
 
     def refresh(self):
         a = self.a
         c = a.court
         text = ""
         if c:
+            self.advance(c)
             for seq, _, slot, role, phase, *_ in self.active(c):
-                snapshot, _, answer = self.load(seq)
+                snapshot, payload, answer = self.load(seq)
                 delta = answer["reactions"][role] if answer else None
                 outcome = answer["outcomes"][role] if answer else "open"
-                text += script(snapshot, role, slot, seq, phase, delta, outcome)
+                text += script(snapshot, role, slot, seq, phase, delta, outcome, relay=payload.get("relay"))
         if self.path.parent.exists():
             write_run(self.path, (text or IDLE) + (self.watch(c) if c else ""))
 
@@ -554,7 +669,7 @@ class Post:
             posted, payload, answer = self.load(seq)
             posted.date = day
             record = exchange(posted, payload["message"], answer)
-            record["sent"] = payload["court"]["date"]
+            record["sent"] = payload.get("sealed", payload["court"]["date"])
             delta = (
                 int(actual[0])
                 if actual

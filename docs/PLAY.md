@@ -87,6 +87,10 @@ Try asking your spouse which tutor would suit a child, or ask the steward why re
 
 Choosing **Write privately** / **Написать лично** opens the draft directly. **Send** or Enter dispatches a courier. The inbox and conversation track each leg with a progress bar. A leg takes 1, 3, 7 or 18 game days depending on distance. Pausing stops travel. The recipient needs real time to write between journeys. Only new requests and delivered unread mail count towards the badge. Opening **Inbox** / **Входящие** leaves read status unchanged.
 
+You can keep writing to the same person. Choose **Queue letter** / **В очередь** or press Enter. Each waiting letter has a number in the conversation. The messenger takes the next letter as soon as the previous reply returns, even if you have yet to read it. Three letters therefore take three round trips. The recipient can remember earlier replies and cannot see letters still waiting to leave. The inbox shows the number waiting beside each journey.
+
+Up to four different correspondents can have messengers on the road at once. You can still queue more letters to any of those four. Letters stay addressed to the person if they leave office. If a delivery fails, the next letter can leave only when the original addressee can still be identified.
+
 **Unread** / **Непрочитанные** appears first. Open a reply to jump to that specific message in its conversation. If you are already reading the latest exchange when a reply arrives, the visible chat acknowledges the new reply. Older unread replies stay marked until you open them. If the sender is no longer available, read the full text in the inbox and choose **Mark read**.
 
 **Already read** / **Прочитанные** shows the sender, date and a short preview, newest first. Use **Older** or **Newer** to browse archived letters. Rereading costs nothing and sends no message. Couriers in transit and outstanding decisions appear separately.

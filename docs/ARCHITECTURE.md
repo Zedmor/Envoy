@@ -91,11 +91,16 @@ For an unsolicited letter the game creates a unique writing token and emits a se
 
 | Stage | Trigger and effect |
 | --- | --- |
+| Queued | Wait behind the same person's active letter. The text stays local and contributes no opinion, prompt history or arrival badge. |
 | Sealed | Bind one of four courier slots to a valid current recipient and start the outward timer. |
 | On the road | Wait 1, 3, 7 or 18 game days according to distance at dispatch. |
 | Delivered to recipient | Start a model turn. No dialogue is visible to the sender yet. |
 | Reply on its way | Apply the bounded reaction once. Start the return timer. |
 | Delivered to sender | Show a native notification. Append the exchange and mark the reply unread in one local transaction. Repeated acknowledgements have no further effect. |
+
+The queue is keyed by campaign, player and recipient ID. Follow-ups reuse the active slot without consuming another one. After a delivery or loss and on controller restart, `Post.advance` promotes the lowest waiting sequence in each idle slot. Only the active letter can process game acknowledgements. After a successful exchange, CK3 must match both the last sequence and its delivery receipt before reusing the saved recipient. After a loss a fresh binding requires a matching character in the current report. If neither check can establish an address, the remaining letters cannot be delivered.
+
+Promotion refreshes the current travel time and available terms. If a former office holder is known only by the saved address, the letter uses the last known distance and guest permissions. The model sees prior delivered exchanges at the reading step, including the immediately preceding reply. Opening or dismissing an inbox entry has no effect on dispatch.
 
 [Enquiries](../companion/research.py) are available to Codex in ordinary conversations. A turn receives a fixed list of allowed speakers for each lookup. The controller checks the requested topic and speaker again. It can look up the speaker's children, tutors, possible matches, nearby rulers, accounts or witnessed words. CK3 queries use fixed script templates, a fresh request identifier, player and speaker checks and a bounded wait. No model-supplied text is interpolated into a command. Competence, loyalties and personality still shape the character’s interpretation. Some questions will have no answer.
 

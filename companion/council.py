@@ -804,7 +804,7 @@ class Chronicle:
                 row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
             if "couriers" in tables:
-                # CK3 allowed only one outstanding letter to each addressee.
+                # Replies for a given addressee arrive in dispatch order.
                 # Match the newest first in case an old profile has been pruned.
                 self.db.execute("""WITH deliveries AS (
                     SELECT seq, campaign, player, CAST(person AS TEXT) AS channel,

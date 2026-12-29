@@ -591,14 +591,176 @@ class Conversations(unittest.TestCase):
         self.assertNotIn("offer", record)
         self.assertNotIn("_receipts", record)
 
+    def answer_mail(self, seq, text, role="steward", person=1000):
+        self.ack(seq, "out", person)
+        self.ack(seq, "reading", person)
+        result = words(role)
+        result["lines"][0]["speech"] = text
+        self.model.return_value = result
+        self.a.post.poll()
+        self.a.post.worker.submit(lambda: None).result(timeout=3)
+        self.a.post.poll()
+        self.ack(seq, "delivered", person)
+
+    def test_queued_native_letters_arrive_in_order_with_prior_replies_only(self):
+        a, c = self.a, self.c
+        first = self.post()
+        panel = Panel(a)
+        self.assertIn("Queue letter", panel.build())
+        a.actions = panel.actions
+        cmd = next(k for k, v in a.actions.items() if v == "speak")
+        follow = [str(c.ticket), cmd, "What of the mills?"]
+        a.receive("NATIVE", follow)
+        a.receive("NATIVE", follow)
+        self.assertEqual(a.sent_cmd, (cmd, a.writer()))
+        self.assertFalse(a.input.get("1.0", "end").strip())
+        a.dispatch("speak", "Count the barley.")
+        self.assertEqual(len(a.post.active(c)), 1)
+        self.assertEqual(a.post.waiting(c, 1000), 2)
+        self.assertEqual([e["queued"] for e in a.post.pending(c, "steward")], [0, 1, 2])
+        gui = Panel(a).build()
+        self.assertIn("2 queued", gui)
+        self.assertIn("Queued · 2", gui)
+        self.assertLess(gui.index("What of the mills?"), gui.index("Count the barley."))
+        a.reports = "business"
+        a.ru = True
+        self.assertIn("В очереди 2", Panel(a).build())
+        a.ru = a.reports = False
+        self.assertNotIn("Count the barley", a.post.path.read_text())
+        self.ack(first + 1, "out")
+        self.ack(first + 1, "delivered")
+        self.assertFalse(a.post.unread(c))
+        self.assertEqual(a.post.waiting(c, 1000), 2)
+        self.model.assert_not_called()
+
+        a.post.close()
+        a.post = Post(a)
+        a.post.poll()
+        c.ticket += 1
+        c.routes["steward"] = 7
+        c.date = "6 Feb 1100"
+        self.answer_mail(first, "We have coin.")
+        self.ack(first, "delivered")
+        second = a.post.status(c, "steward")
+        self.assertEqual((second[0], second[2], second[4], second[5]), (first + 1, 0, "posting", 7))
+        self.assertEqual(a.post.waiting(c, 1000), 1)
+        self.assertIn(f"var:envoy_post_0_receipt ?= {first}", a.post.path.read_text())
+        self.assertNotIn("What of the mills?", self.model.call_args.args[0])
+        self.answer_mail(first + 1, "One mill remains.")
+        prompt = self.model.call_args.args[0]
+        self.assertIn("We have coin.", prompt)
+        self.assertIn("What of the mills?", prompt)
+        self.assertNotIn("Count the barley.", prompt)
+        self.assertEqual(a.post.waiting(c, 1000), 0)
+        self.answer_mail(first + 2, "Twelve bushels.")
+        self.assertEqual(self.model.call_count, 3)
+        self.assertFalse(a.post.active(c))
+        self.assertEqual(
+            [v["ruler"] for v in a.db.history(c, "steward")],
+            ["Please discuss the accounts", "What of the mills?", "Count the barley."],
+        )
+        replies = list(a.post.letters(c, unread=True))
+        self.assertEqual(
+            [x.text for x in reversed(replies)], ["We have coin.", "One mill remains.", "Twelve bushels."]
+        )
+        a.dispatch("business", "")
+        a.dispatch("letter_" + str(replies[1].turn), "")
+        self.assertEqual([x[0] for x in a.post.unread(c)], [first + 2, first])
+
+    def test_read_receipt_waits_if_outgoing_letters_push_the_reply_offscreen(self):
+        a, c = self.a, self.c
+        first = self.post()
+        for i in range(4):
+            a.dispatch("speak", f"Letter {i}. " + "Where is the harvest? " * 25)
+        self.answer_mail(first, "In the granary.")
+        self.assertNotIn("envoy_read_receipt", Panel(a).build())
+        (letter,) = a.post.letters(c, unread=True)
+        a.dispatch("business", "")
+        a.dispatch("letter_" + str(letter.turn), "")
+        self.assertEqual(a.turn, 4)
+        self.assertIn("In the granary.", Panel(a).build())
+        self.assertFalse(a.post.unread(c))
+        self.assertEqual(a.post.waiting(c, 1000), 3)
+
+    def test_other_correspondents_keep_moving_when_all_slots_are_busy(self):
+        a, c = self.a, self.c
+        first = self.post()
+        for role in ("marshal", "spouse", "peer"):
+            a.post.send(c, role, "Attend to your own affairs.")
+        a.post.send(c, "visitor", "One further question.")
+        a.post.send(c, "steward", "Wait for my seal.")
+        self.assertEqual(len(a.post.active(c)), 4)
+        self.assertEqual(a.post.waiting(c, 1005), 1)
+        self.assertEqual(a.post.waiting(c, 1000), 1)
+        a.post.send(c, "chancellor", "No free messenger.")
+        self.assertIsNone(a.post.status(c, "chancellor"))
+        self.answer_mail(first + 1, "I will.", "marshal", 1001)
+        self.assertEqual(a.post.status(c, "steward")[0], first)
+        self.assertNotIn("Wait for my seal.", self.model.call_args.args[0])
+        a.post.send(c, "chancellor", "A messenger has returned.")
+        self.assertEqual(a.post.status(c, "chancellor")[2], 1)
+        other = copy.deepcopy(c)
+        other.player_id += 1
+        self.assertFalse(a.post.pending(other, "steward"))
+        self.assertFalse(a.post.waiting(other, 1005))
+
+    def test_queued_proposal_cannot_bind_a_replacement_steward(self):
+        a, c = self.a, self.c
+        first = self.post()
+        index = list(a.proposals()).index("steward")
+        a.dispatch(f"bid_{index}", "")
+        self.assertIsNotNone(a.attached)
+        a.dispatch("speak", "Examine the records.")
+        self.assertEqual(a.post.load(first + 1)[1]["requested"], "steward")
+        c.people["steward"]["id"] = 2000
+        self.answer_mail(first, "Very well.")
+        self.assertIsNone(a.post.status(c, "steward"))
+        self.assertNotIn("value = var:envoy_steward", a.post.path.read_text())
+        draft, data, _ = a.post.load(first + 1)
+        self.assertEqual(draft.people["guest"]["id"], 1000)
+        self.assertFalse(draft.bids or draft.terms or data["requested"])
+        self.answer_mail(first + 1, "I have left that office.", "guest")
+        self.assertEqual(len(a.post.unread(c)), 2)
+        self.assertFalse(a.db.history(c, "steward"))
+        self.assertFalse(a.private_offers)
+        with self.assertRaises(ValueError):
+            script(c, "steward", 0, 2, "posting", relay=2)
+
+    def test_failed_letter_frees_the_queue_and_restart_recovers_between_deliveries(self):
+        a, c = self.a, self.c
+        seq = self.post()
+        a.dispatch("speak", "Send the horses.")
+        self.ack(seq, "out")
+        self.ack(seq, "reading")
+        self.model.side_effect = RuntimeError("No connection")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.assertEqual(a.post.status(c, "steward")[0], seq + 1)
+        self.assertNotIn("add_opinion", a.post.path.read_text())
+        self.model.side_effect = None
+        a.dispatch("speak", "Send the riders.")
+        with patch.object(a.post, "advance"):
+            self.answer_mail(seq + 1, "They are ready.")
+        self.assertFalse(a.post.active(c))
+        a.post.close()
+        a.post = Post(a)
+        a.post.poll()
+        self.assertEqual(a.post.status(c, "steward")[0], seq + 2)
+        self.assertEqual(a.post.load(seq + 2)[1]["relay"], seq + 1)
+        a.dispatch("speak", "Where are the riders?")
+        c.people["steward"]["id"] = 50000
+        self.ack(seq + 2, "lost")
+        self.assertFalse(a.post.active(c))
+        self.assertFalse(a.post.waiting(c, 1000))
+        self.assertEqual(len(a.post.unread(c)), 1)
+
     def test_courier_two_legs_replay_and_confirmed_consequences(self):
         a, c = self.a, self.c
         seq = self.post()
         self.assertEqual(a.post.status(c, "steward")[4], "posting")
         self.assertNotIn("Inbox ·", Panel(a).build())
         self.assertIn("Please discuss", str(a.post.pending(c, "steward")))
-        a.dispatch("speak", "duplicate")
-        self.assertEqual(len(a.post.active(c)), 1)
         self.ack(seq, "reading")
         self.assertFalse(a.post.jobs)
         a.receive("ROUTE", ["1234", "101", str(seq), "out", "4000"])
@@ -657,15 +819,7 @@ class Conversations(unittest.TestCase):
         a, c = self.a, self.c
         a.post.send(c, "steward", "Did the rents arrive?")
         seq = a.post.active(c)[0][0]
-        self.ack(seq, "out")
-        self.ack(seq, "reading")
-        result = words("steward")
-        result["lines"][0]["speech"] = body
-        self.model.return_value = result
-        a.post.poll()
-        a.post.worker.submit(lambda: None).result(timeout=3)
-        a.post.poll()
-        self.ack(seq, "delivered")
+        self.answer_mail(seq, body)
         return seq
 
     def test_mailbox_reads_the_selected_reply_only_and_reopens_the_right_turn(self):
