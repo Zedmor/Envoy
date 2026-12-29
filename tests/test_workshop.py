@@ -1,6 +1,7 @@
 """The Workshop upload must be reproducible without Steam, a game or a player profile."""
 
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -24,6 +25,13 @@ class Workshop(unittest.TestCase):
             item = json.loads((output / "item.json").read_text(encoding="utf-8"))
             self.assertIn("Companion Required", item["title"])
             self.assertIn("docs/INSTALL.md", item["description"])
+            trailer = f"https://www.youtube.com/watch?v={item['youtube_preview']}"
+            self.assertIn(f"[url={trailer}]", item["description"])
+            readme = (root / "README.md").read_text(encoding="utf-8")
+            self.assertIn(f"](docs/images/envoy-trailer.jpg)]({trailer})", readme)
+            self.assertIn(f"]({trailer})", readme.split("\n## ", 1)[0])
+            chapters = re.findall(r"\]\((https://www\.youtube\.com/watch\?v=[^&)]+)&t=\d+s\)", readme)
+            self.assertEqual(set(chapters), {trailer})
             self.assertEqual(item["version"], deploy.VERSION)
             content = output / "content"
             desc = (content / "descriptor.mod").read_text()
@@ -63,6 +71,16 @@ class Workshop(unittest.TestCase):
                 self.assertLess(photo.stat().st_size, 1_000_000)
                 self.assertTrue(photo.read_bytes().startswith(b"\xff\xd8\xff"))
             self.assertEqual(photos[0].read_bytes(), (root / "docs/images" / gallery[0]).read_bytes())
+
+    def test_trailer_requires_one_unambiguous_video_id(self):
+        link = "[url=https://www.youtube.com/watch?v=aB3_de-7810]Watch[/url]"
+        self.assertEqual(workshop.youtube_preview(link), "aB3_de-7810")
+        for description in ("", link.replace("7810", ""), link + link):
+            with (
+                self.subTest(description=description),
+                self.assertRaisesRegex(ValueError, "YouTube trailer"),
+            ):
+                workshop.youtube_preview(description)
 
     def test_oversized_secondary_image_stops_packaging(self):
         with tempfile.TemporaryDirectory() as tmp:

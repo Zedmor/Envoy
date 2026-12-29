@@ -5,6 +5,7 @@
 ## Unreleased
 
 - [Watch the one-minute Envoy trailer](https://www.youtube.com/watch?v=ALIytcY_0UY) with English captions. The README and Workshop page now explain which decisions need a vote, what overruling the council costs and how to set up AI conversations.
+- The [Workshop builder](docs/PUBLISHING.md#trailer-and-screenshots) now records the trailer ID with the gallery metadata. Automated checks compare it with the README links before release.
 - Open a requested private meeting directly from the visitor’s banner. Right-click to keep the request for later. Envoy checks that the same guest is still present and available.
 - See personal forces alongside the estimates from CK3’s declaration screen. The [Great Council](docs/PLAY.md#reading-the-war-councils-figures) weighs both sides’ allies, military quality, levy strength, declaration costs and the risk of delayed support.
 - Ask any seated councillor to check the muster or alliances. Codex can look up both reports during a war vote and private appeals. Allies who might answer remain separate from commitments.

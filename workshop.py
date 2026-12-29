@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,11 +79,20 @@ def preview(source, destination):
             raise ValueError(f"Check Steam preview {source.name}. Each JPEG must be under 1 MB.")
 
 
+def youtube_preview(description):
+    """Use the Workshop trailer link as the gallery video's source of truth."""
+    ids = re.findall(r"\[url=https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})\]", description)
+    if len(ids) != 1:
+        raise ValueError("Expected one YouTube trailer link in workshop/description.bbcode")
+    return ids[0]
+
+
 def build(output, root=ROOT):
     root = root.resolve()
     description = (root / "workshop/description.bbcode").read_text(encoding="utf-8")
     if not 0 < len(description.encode()) < 8000:
         raise ValueError("Check Steam description length")
+    video = youtube_preview(description)
     output.mkdir(parents=True, exist_ok=False)
     content = output / "content"
     for name in sources(root):
@@ -111,7 +121,14 @@ def build(output, root=ROOT):
     for n, name in enumerate(GALLERY):
         file = root / "docs/images" / name
         preview(file, output / "gallery" / f"{n:02}-{file.stem}.jpg")
-    metadata = {"item": ITEM, "title": TITLE, "version": VERSION, "tags": TAGS, "description": description}
+    metadata = {
+        "item": ITEM,
+        "title": TITLE,
+        "version": VERSION,
+        "tags": TAGS,
+        "description": description,
+        "youtube_preview": video,
+    }
     (output / "item.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

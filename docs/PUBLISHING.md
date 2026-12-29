@@ -20,14 +20,22 @@ The source contains adapters only. Never package a CLI, login, shared API key or
 | source | Reviewed project scripts for the full mod. A player runs the doctor and installer explicitly. Installed CK3 files provide the templates. |
 | START_HERE.txt, docs and changelog | Offline instructions and links to the illustrated guide. |
 
-The [Workshop listing](../workshop/description.bbcode) explains the two modes before introducing the campaign. Keep the Workshop title and first paragraph clear about setup. Preserve the language, provider, data use, cost and save compatibility notes.
+The [Workshop listing](../workshop/description.bbcode) opens with the cost of overruling the council. Keep the companion requirement in the title and the setup link near the top. Preserve the language, provider, data use, cost and save compatibility notes.
+
+## Trailer and screenshots
+
+The [README](../README.md) links to the trailer from its opening line of links, the poster and the chapter shortcuts. The Workshop shows the same video in its gallery and description. The builder reads one `[url=https://www.youtube.com/watch?v=VIDEO_ID]` link from the listing and writes the 11-character ID to `youtube_preview` in `item.json`. The video stays on YouTube.
+
+- **For a screenshot update**, keep the existing video preview. Compare its ID with `youtube_preview` before changing the gallery. A link in the description alone does not add a video to the gallery.
+- **For a new trailer**, publish it with timed captions, check that embedding works and update the listing, README links, chapter times and [poster](images/envoy-trailer.jpg) together. Identify staged scenes and label features still in development. Check the links back to Steam and the installation guide in the YouTube description.
+- **After publishing**, open the public Workshop page while signed out. Check that the video thumbnail loads, the description links to the same video and all screenshots are present. Verify the player’s HD and caption options on YouTube.
 
 ## Assemble an update
 
 1. Update the version in deploy.py, the README and the [changelog](../CHANGELOG.md). Check the [source manifest](../workshop/manifest.txt). Only add reviewed, original files. Use captures of an isolated campaign with no private information.
 2. Install FFmpeg on the publishing machine and run the checks below from a clean checkout. The builder encodes full-size JPEGs and verifies the 1 MB limit for **every** preview. Steam rejected a test submission with a small cover and one oversized gallery image. The output directory must be new. This command does not upload anything.
 3. Compare the generated content with the manifest. Run the doctor from the packaged source. Check both the ordinary playset and a new full profile on the target CK3 build before claiming compatibility.
-4. Update the **existing** item using content as the root. Apply the title, description and tags from item.json. Use the first image as the main preview and the remaining images in order. When replacing existing previews, remove stale ones to avoid duplicates. Keep preview files outside the mod data.
+4. Update the **existing** item using `content` as the root. Apply the title, description and tags from `item.json`. Use the first image as the cover and the remaining images in order. Preserve the [trailer](#trailer-and-screenshots) or add it once if missing. Keep preview files outside the mod data.
 5. Add release notes with the version and link to the matching GitHub revision. Check the Steam response, public page, preview count, setup links and moderation state. Verify a clean subscription separately from the publisher’s local folder.
 
 ```sh
