@@ -140,6 +140,12 @@ python3 deploy.py --start
 
 For a first installation, follow the [setup and troubleshooting guide](docs/INSTALL.md). It covers prerequisites, custom Steam libraries, updates, rollback and the optional test lab.
 
+## Help improve Envoy
+
+[Report a bug or suggest a feature](https://github.com/Zedmor/Envoy/issues/new/choose) · [Discuss a campaign on Steam](https://steamcommunity.com/sharedfiles/filedetails/discussions/3865658952) · [Contribute a change](CONTRIBUTING.md)
+
+Tell us what you asked, what happened in CK3 and what you expected. English and Russian are welcome. Keep private conversations, account details and saves out of public reports.
+
 ## About this project
 
 [![Tests](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml/badge.svg)](https://github.com/Zedmor/Envoy/actions/workflows/tests.yml)
