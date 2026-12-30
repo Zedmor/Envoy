@@ -65,6 +65,8 @@ Envoy allows one unsolicited approach at a time, at least 120 game days between 
 2. Choose your response in the original CK3 event. Saving a copy leaves the choices, effects and deadline in place. Use **Consult council** separately if you want advice on a choice.
 3. Open **F4 → Envoy → Inbox → Already read** / **Входящие → Прочитанные**. Choose **Read & write** / **К переписке** to ask the author a follow-up question. Only sending a new message dispatches a courier.
 
+When **Reply to CK3 letter** / **Ответ на письмо CK3** appears, the next letter includes a reference to the selected original even if you have exchanged many letters since then. Switch conversations or choose **Latest** to clear that reference.
+
 The letter stays private to the original writer and your ruler, even if a councillor changes jobs. A later conversation with that person can include the saved words in the request to your AI provider. The copy contains the greeting, message and signature. It does not record which option you chose.
 
 If the writer is outside the current roster, the Inbox shows the full text. For the most recently kept author, **Write privately** / **Написать лично** can reopen correspondence while the writer is available and a vote is not in progress. For an older sender, use the character's portrait menu. You can still read a letter after its author dies.

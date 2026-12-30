@@ -762,6 +762,8 @@ class Panel:
         elif a.soliciting or a.sounding or a.inquiry:
             who = t("In confidence", "Наедине")
             hint = "solicit" if a.soliciting else "confidants" if a.inquiry else "leaning"
+        elif a.post.original(c, a.room, a.post.reply_to):
+            who, hint = t("Reply to CK3 letter", "Ответ на письмо CK3"), "kept_letter"
         else:
             who, hint = t("Private letter", "Личное письмо"), "recent"
         if meeting:
@@ -3841,6 +3843,7 @@ class NativeCouncil(Council):
             self.browsing = True
             return
         if action in ("prev", "next", "earlier", "later", "latest"):
+            self.post.reply_to = None
             if action in ("prev", "next"):
                 self.page += 1 if action == "next" else -1
             else:
@@ -3871,6 +3874,8 @@ class NativeCouncil(Council):
                 self.dispatch("room_" + role, "")
                 if self.room == role:
                     self.turn = offset + len(self.post.pending(c, role))
+                    if self.post.original(c, role, int(action[7:])):
+                        self.post.reply_to = int(action[7:])
                     if seq is not None:
                         self.post.read(c, seq)
             return
@@ -4002,6 +4007,7 @@ class NativeCouncil(Council):
             self.input.insert("1.0", words)
             self.send()
         elif action.startswith("room_"):
+            self.post.reply_to = None
             self.sidebar = "profile"
             if action == "room_meeting" and not self.court.available_guests():
                 return
@@ -4339,6 +4345,7 @@ class NativeCouncil(Council):
                 keep = self.active_deal()
         if kind in ("RESET", "COURT"):
             self.actions = {}
+            self.post.reply_to = None
             self.reopen = None
             self.sidebar = "profile"
             self.queued_cmd = None

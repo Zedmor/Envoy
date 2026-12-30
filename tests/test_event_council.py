@@ -152,6 +152,7 @@ class EventTests(unittest.TestCase):
         p = Panel(a)
         gui = p.build()
         self.assertIn("charter", gui)
+        self.assertIn("ONCLICK:CHARACTER,345678", gui)
         self.assertNotIn("letter_1", p.actions.values())
         self.assertIn("Var('envoy_kept_writer').Char.GetID,'(uint32)345678'", gui)
         self.assertIn("GetScriptedGui('envoy_correspond').IsValid", gui)
@@ -223,6 +224,7 @@ class EventTests(unittest.TestCase):
             "GetPortraitCharacter('sender').MakeScope",
             "GetScriptedGui('envoy_keep_letter').IsValid",
             "EventWindowData.GetDescription",
+            "EqualTo_uint32(GetPlayer.MakeScope.Var('envoy_kept_writer').Char.GetID,EventWindowData.GetPortraitCharacter('sender').GetID)",
         ]:
             self.assertIn(check, keep)
         for check in [

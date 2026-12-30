@@ -151,6 +151,7 @@ class Post:
         # Long-distance replies must never queue ahead of an in-person debate.
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="courier")
         self.key = None
+        self.reply_to = None
         self.sql.execute("""CREATE TABLE IF NOT EXISTS couriers(
           seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, person INTEGER,
           slot INTEGER, role TEXT, phase TEXT, days INTEGER, name TEXT, payload TEXT, answer TEXT, unread INTEGER DEFAULT 0)""")
@@ -469,6 +470,22 @@ class Post:
                     record.get("ck3_letter", False),
                 )
 
+    def original(self, c, role, turn):
+        """Resolve an explicit reference again at delivery, even outside recent history."""
+        if not turn or role not in c.people:
+            return None
+        writer = c.people[role]["id"]
+        row = self.sql.execute(
+            """SELECT t.day, t.present, t.entry FROM turns t JOIN mailbox m ON t.seq=m.turn
+               WHERE t.campaign=? AND t.player=? AND t.channel=? AND t.seq=? AND m.courier IS NULL""",
+            (c.campaign, c.player_id, str(writer), turn),
+        ).fetchone()
+        if row and json.loads(row[1]) == [writer]:
+            entry = json.loads(row[2])
+            if entry.get("ck3_letter"):
+                return {"date": row[0], "text": entry["voices"][0]["speech"]}
+        return None
+
     def letter_position(self, c, turn):
         """Distance from the newest private turn, independent of office changes."""
         return self.sql.execute(
@@ -617,6 +634,8 @@ class Post:
             "approach": self.a.approach,
             "language": self.a.tr("English", "Russian"),
         }
+        if self.original(c, role, self.reply_to):
+            data["reply_to"] = self.reply_to
         with self.sql:
             self.sql.execute(
                 """INSERT INTO couriers(campaign,player,person,slot,role,phase,days,name,payload)
@@ -633,6 +652,7 @@ class Post:
                     json.dumps(data, default=list, ensure_ascii=False),
                 ),
             )
+        self.reply_to = None
         self.a.private_offers.pop(role, None)
         self.a.deals.pop(role, None)
         if self.a.offer and self.a.offer[0] == role:
@@ -814,6 +834,7 @@ class Post:
                     language=payload["language"],
                     approach=payload["approach"],
                     letter=True,
+                    original_letter=self.original(c, role, payload.get("reply_to")),
                     requested=payload.get("requested"),
                     standing=payload.get("standing"),
                 )

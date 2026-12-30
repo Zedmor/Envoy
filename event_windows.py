@@ -41,7 +41,12 @@ def keep_letter():
     visible = f"And(EventWindowData.ShouldShowPortraitInfo('sender'),And({sender}.IsValid,{valid}))"
     visible = f"And(And(EventWindow.IsOnTop,Not(GameHasMultiplePlayers)),{visible})"
     visible = f"And({visible},Not(GetVariableSystem.Exists('envoy_panel')))"
-    kept = "GetVariableSystem.HasValue('envoy_kept_text',EventWindowData.GetDescription)"
+    # Stacked letters can reuse a description. Never show a different
+    # correspondent's letter as already kept.
+    writer = "GetPlayer.MakeScope.Var('envoy_kept_writer')"
+    kept = f"And({writer}.IsSet,EqualTo_uint32({writer}.Char.GetID,{sender}.GetID))"
+    for key, value in (("text", "Description"), ("opening", "Opening"), ("signature", "Signature")):
+        kept = f"And(GetVariableSystem.HasValue('envoy_kept_{key}',EventWindowData.Get{value}),{kept})"
     return f"""
     button_standard = {{
         name = "envoy_keep_letter"

@@ -624,6 +624,35 @@ class Conversations(unittest.TestCase):
         self.a.post.poll()
         self.ack(seq, "delivered", person)
 
+    def test_reply_to_a_kept_letter_outside_recent_history_uses_one_courier(self):
+        a, c = self.a, self.c
+        fields = ["1234", "101", "1000", c.date, "Ada", "My lord,", "The charter is sealed.", "Ada"]
+        a.receive("KEPT", fields)
+        (letter,) = a.post.letters(c)
+        for i in range(85):
+            a.db.record(c, "steward", {"ruler": f"Other business {i}", "voices": []})
+        a.dispatch("business", "")
+        a.dispatch(f"letter_{letter.turn}", "")
+        self.assertIn("charter", Panel(a).build())
+        self.assertIn("Reply to CK3 letter", Panel(a).build())
+        self.assertFalse(a.post.original(c, "marshal", letter.turn))
+        a.dispatch("room_marshal", "")
+        self.assertIsNone(a.post.reply_to)
+        a.dispatch("business", "")
+        a.dispatch(f"letter_{letter.turn}", "")
+        a.dispatch("speak", "Where is the charter?")
+        self.model.assert_not_called()
+        self.assertIsNone(a.post.reply_to)
+        (outgoing,) = a.post.active(c)
+        self.answer_mail(outgoing[0], "The abbey holds it.")
+        self.model.assert_called_once()
+        request = json.loads(self.model.call_args.args[0].splitlines()[-1])
+        self.assertEqual(request["in_reply_to"], {"date": c.date, "text": letter.text})
+        self.assertNotIn("charter", str(request["recent_history"]))
+        self.assertEqual(len(a.post.unread(c)), 1)
+        self.assertEqual(len(list(a.post.letters(c))), 1)
+        self.assertIn("abbey", a.db.history(c, "steward")[-1]["voices"][0]["speech"])
+
     def test_queued_native_letters_arrive_in_order_with_prior_replies_only(self):
         a, c = self.a, self.c
         first = self.post()
