@@ -541,24 +541,35 @@ class Feed:
                 # apparent dispatches. Never parse text inside a frame as commands.
                 if self.case is not None or (
                     self.letter is None
-                    and b"ENVOY|CASE|" in line
-                    and line.partition(b"ENVOY|")[2].startswith(b"CASE|")
+                    and b"ENVOY|" in line
+                    and line.partition(b"ENVOY|")[2].startswith((b"CASE|", b"KEPT|"))
                 ):
                     if self.case is None:
-                        self.case = line.split(b"ENVOY|CASE|", 1)[1]
+                        self.case = line.split(b"ENVOY|", 1)[1]
                     elif b"[D][jomini_effect_impl.cpp:" in line and b"Envoy dispatch complete" in line:
                         self.case = None
                         self.error = "Event truncated by CK3."
                         continue
+                    elif self.case == b"":
+                        # Discard the rest of an overlong frame. A line of
+                        # letter text must never be reinterpreted as an action.
+                        if line.rstrip().endswith(b"|ENDCASE"):
+                            self.case = None
+                        continue
                     else:
                         self.case += line
-                    if self.case.rstrip().endswith(b"|ENDCASE"):
-                        fields = self.case.rstrip()[:-8].decode("utf-8", "replace").split("|~|")
-                        self.case = None
-                        yield "CASE", fields if len(fields) == 12 else []
-                    elif len(self.case) > 65536:
-                        self.case = None
+                    if len(self.case) > 65536:
+                        self.case = None if self.case.rstrip().endswith(b"|ENDCASE") else b""
                         self.error = "Event too large."
+                    elif self.case.rstrip().endswith(b"|ENDCASE"):
+                        kind, _, payload = self.case.rstrip()[:-8].partition(b"|")
+                        fields = payload.decode("utf-8", "replace").split("|~|")
+                        self.case = None
+                        if kind == b"KEPT":
+                            if len(fields) == 8:
+                                yield "KEPT", fields
+                        else:
+                            yield "CASE", fields if len(fields) == 12 else []
                     continue
                 if self.letter is not None or b"ENVOY|WORDS|" in line:
                     # A multi-line letter is a single opaque payload. A pasted

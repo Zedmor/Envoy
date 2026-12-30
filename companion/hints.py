@@ -70,6 +70,10 @@ HINTS = {
         "Letters you have opened, newest first. Reading them again has no cost and sends no reply.",
         "Прочитанные письма, начиная с последних. Повторное чтение бесплатно и не отправляет ответ.",
     ),
+    "kept_letter": (
+        "Open the sender’s private correspondence. You still choose the event outcome in CK3. A new letter takes time to arrive.",
+        "Открыть личную переписку с отправителем. Исход события выбирается в CK3. На доставку нового письма нужно время.",
+    ),
     "mail_open": (
         "Read this letter. Other unread messages stay unread. Opening the inbox alone changes nothing.",
         "Прочесть это письмо. Остальные останутся непрочитанными. Просмотр списка ничего не меняет.",

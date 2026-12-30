@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from bargains import choices
 from bridge import ALL_ROLES, ROLES, Court, impression, token, write_run
 from council import audience, exchange
+from deliberation import clean
 from politics import response
 from research import Enquiries
 from stream import Preview
@@ -130,6 +131,7 @@ class Letter:
     text: str
     unread: bool
     courier: int | None
+    kept: bool = False
 
 
 @dataclass(frozen=True)
@@ -397,8 +399,51 @@ class Post:
             )
         )
 
+    def keep_letter(self, c, fields):
+        """File a visible CK3 letter as a witnessed private turn, without a courier."""
+        if len(fields) != 8 or not c:
+            return False
+        campaign, ruler, sender, day, name, greeting, message, signature = fields
+        try:
+            if (token(campaign), token(ruler)) != (c.campaign, c.player_id):
+                return False
+            person = token(sender)
+        except (ValueError, OverflowError):
+            return False
+        if person == c.player_id or person >= 2**32 or len(message) > 16000:
+            return False
+        day, name, greeting, message, signature = map(clean, fields[3:])
+        if not (day and name and message) or len(day) > 128 or len(name) > 512:
+            return False
+        if len(greeting) > 2000 or len(signature) > 2000:
+            return False
+        # The actual sender may never have occupied a council seat. Only their
+        # numeric channel and witness ID grant access to this correspondence.
+        speech = " ".join(filter(None, (greeting, message, signature)))
+        entry = json.dumps(
+            {
+                "ck3_letter": True,
+                "voices": [{"role": "guest", "name": name, "speech": speech}],
+                "_roster": [[person, name, None]],
+            },
+            ensure_ascii=False,
+        )
+        key = (c.campaign, c.player_id, str(person), day)
+        with self.sql:
+            row = self.sql.execute(
+                """INSERT INTO turns(campaign,player,channel,day,present,entry)
+                   SELECT ?,?,?,?,?,? WHERE NOT EXISTS (
+                       SELECT 1 FROM turns WHERE campaign=? AND player=? AND channel=? AND day=? AND entry=?
+                   )""",
+                (*key, json.dumps([person]), entry, *key, entry),
+            )
+            if not row.rowcount:
+                return False
+            self.sql.execute("INSERT INTO mailbox(turn) VALUES(?)", (row.lastrowid,))
+        return True
+
     def letters(self, c, *, unread=False, offset=0, limit=6):
-        """The archive includes opened unsolicited mail and delivered replies only."""
+        """Opened originals, explicitly kept CK3 letters and delivered replies."""
         rows = self.sql.execute(
             """SELECT t.seq,t.channel,t.day,t.entry,m.courier
                FROM mailbox m JOIN turns t ON t.seq=m.turn
@@ -410,7 +455,8 @@ class Post:
             (c.campaign, c.player_id, int(unread), limit, offset),
         )
         for turn, channel, day, entry, seq in rows:
-            voices = json.loads(entry).get("voices", [])
+            record = json.loads(entry)
+            voices = record.get("voices", [])
             if channel.isdecimal() and voices:
                 yield Letter(
                     turn,
@@ -420,6 +466,7 @@ class Post:
                     " ".join(v["speech"] for v in voices),
                     unread,
                     seq,
+                    record.get("ck3_letter", False),
                 )
 
     def letter_position(self, c, turn):

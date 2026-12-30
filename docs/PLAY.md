@@ -59,6 +59,18 @@ Each quarter, people can raise concerns grounded in the current campaign. A stew
 
 Envoy allows one unsolicited approach at a time, at least 120 game days between approaches and 365 days before the same person approaches again. These limits apply to private requests. Replies to your letters and formal summonses have their own timing. Optional stories can stay off.
 
+## Keep a CK3 letter
+
+1. When a standard CK3 letter shows an identifiable living AI sender, choose **Keep in Envoy** / **Сохранить в Envoy** above the letter. This also works when there is only one reply. The copy costs nothing and needs no courier.
+2. Choose your response in the original CK3 event. Saving a copy leaves the choices, effects and deadline in place. Use **Consult council** separately if you want advice on a choice.
+3. Open **F4 → Envoy → Inbox → Already read** / **Входящие → Прочитанные**. Choose **Read & write** / **К переписке** to ask the author a follow-up question. Only sending a new message dispatches a courier.
+
+The letter stays private to the original writer and your ruler, even if a councillor changes jobs. A later conversation with that person can include the saved words in the request to your AI provider. The copy contains the greeting, message and signature. It does not record which option you chose.
+
+If the writer is outside the current roster, the Inbox shows the full text. For the most recently kept author, **Write privately** / **Написать лично** can reopen correspondence while the writer is available and a vote is not in progress. For an older sender, use the character's portrait menu. You can still read a letter after its author dies.
+
+[English diagram](images/kept-letter-en.png) · [Схема на русском](images/kept-letter-ru.png)
+
 ## Meet in person or write a letter
 
 As a landed ruler, right-click a living AI character. **Write privately** / **Написать лично** appears under Diplomacy / Дипломатия. **Request a meeting** / **Попросить о встрече** appears under Personal / Личные. In a private conversation, open **Actions & intrigue** / **Действия и интриги** to request a meeting.

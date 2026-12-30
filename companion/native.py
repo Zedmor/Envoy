@@ -299,6 +299,8 @@ def transcript(a, history, width, size):
             r = speaker["role"]
             vote = e.get("votes", {}).get(r)
             office = a.role(r)
+            if e.get("ck3_letter"):
+                office = a.tr("Letter from CK3", "Письмо из CK3")
             if e.get("positions", {}).get(r) in sittings.POLICIES:
                 office += " · " + sittings.POLICIES[e["positions"][r]][a.ru]
             if vote:
@@ -1138,6 +1140,34 @@ class Panel:
             raw_tooltip = "{tip}"
         }}"""
 
+    def kept_writer(self, person, x):
+        """A recent sender outside the roster may still have a live CK3 scope."""
+        a, c, t = self.a, self.c, self.tr
+        if self.busy or a.seal or a.motion or a.tabled or a.ballot or a.hearing:
+            return ""
+        root = "GetPlayer.MakeScope"
+        writer = f"{root}.Var('envoy_kept_writer')"
+        scope = f"GuiScope.SetRoot({root}).AddScope('envoy_addressee',{writer}.Char.MakeScope).End"
+        gui = "GetScriptedGui('envoy_correspond')"
+        valid = f"{gui}.IsValid({scope})"
+        for check in (
+            f"EqualTo_uint32({writer}.Char.GetID,'(uint32){person}')",
+            f"{writer}.IsSet",
+            f"EqualTo_CFixedPoint({root}.Var('envoy_campaign').GetValue,'(CFixedPoint){c.campaign}')",
+            f"EqualTo_uint32(GetPlayer.GetID,'(uint32){c.player_id}')",
+            "Not(GameHasMultiplePlayers)",
+        ):
+            valid = f"And({check},{valid})"
+        return f"""button_standard = {{
+            name = "envoy_kept_writer"
+            position = {{ {x} 6 }} size = {{ 178 32 }}
+            raw_text = "{t("Write privately", "Написать лично")}"
+            raw_tooltip = "{t(*HINTS["kept_letter"])}"
+            visible = "[{valid}]"
+            visible_at_creation = no
+            onclick = "[{gui}.Execute({scope})]"
+        }}"""
+
     def business(self):
         a, c, t = self.a, self.c, self.tr
         w = self.cw - 60
@@ -1149,6 +1179,7 @@ class Panel:
 
         def entry(heading, detail, title, action, dismiss=None, journey=None, *, letter=None):
             content = []
+            names = Names([(letter.person, letter.name, None)]) if letter and letter.kept else self.names
             if letter:
                 fresh = letter.unread
                 if fresh:
@@ -1163,7 +1194,7 @@ class Panel:
                         17,
                         24,
                         tip=heading,
-                        names=self.names,
+                        names=names,
                     )
                 )
                 content.append(label(w - 338, 3, 144, letter.day, "weak", 14, 24, "right", tip=letter.day))
@@ -1180,7 +1211,7 @@ class Panel:
                         "weak" if letter and not letter.unread else "high",
                         15 if letter else 16,
                         22,
-                        names=self.names,
+                        names=names,
                         resources=True,
                     )
                 )
@@ -1188,12 +1219,15 @@ class Panel:
             if journey and (bar := self.journey(journey, 1, y + 6, w - 200)):
                 content.append(bar)
                 y += 26
-            if letter and not action:
+            if letter and letter.kept and not action:
+                content.append(self.kept_writer(letter.person, w - 179))
+            elif letter and not action:
                 content.append(
                     label(w - 179, 6, 178, title, "weak", 16, 32, "center", tip=t(*HINTS["archive"]))
                 )
             else:
-                self.button(w - 179, 6, 178, title, action, 32, hint="mail_open" if letter else None)
+                hint = "kept_letter" if letter and letter.kept else "mail_open" if letter else None
+                self.button(w - 179, 6, 178, title, action, 32, hint=hint)
                 content.append(self.parts.pop())
             if dismiss:
                 self.button(w - 179, 42, 178, t("Set aside", "Отложить"), dismiss, 30, hint="aside")
@@ -1293,6 +1327,9 @@ class Panel:
                 detail = letter.text
                 title = t("Mark read", "Прочитано") if letter.unread else t("Read", "Прочитано")
                 action = "read_" + str(letter.courier) if letter.unread else None
+            if letter.kept:
+                title = t("Read & write", "К переписке")
+                detail = t("CK3 letter · ", "Письмо CK3 · ") + detail
             entry(letter.name, detail, title, action, letter=letter)
 
         for letter in unread:
@@ -4083,6 +4120,10 @@ class NativeCouncil(Council):
             self.mail_link = link
 
     def receive(self, kind, value):
+        if kind == "KEPT":
+            if not self.replaying and self.post.keep_letter(self.court, value):
+                self.render()
+            return
         if kind == "MAILBOX":
             self.open_notice(value)
             return

@@ -1,4 +1,4 @@
-l_english:
+﻿l_english:
  envoy_request: "Envoy"
  envoy_endorsed: "My counsel prevailed"
  envoy_overruled: "My objections were overruled"
@@ -65,7 +65,10 @@ l_english:
  envoy_event_refuse_tip: "No payment or agreement. This petitioner will not bring the same request for a year."
  envoy_dismissed: "Refused my petition"
  envoy_consult: "Consult council"
- envoy_consult_tip: "Hear your council on this event. You keep the final choice. Keep the game paused. The event text and replies are sent to Codex."
+ envoy_keep_letter: "Keep in Envoy"
+ envoy_letter_kept: "Kept · Inbox"
+ envoy_keep_letter_tip: "Keep a private copy in Envoy → Inbox → Already read. Choose the event response here. Saving sends nothing. Later conversations with this writer may share the letter with your AI provider."
+ envoy_consult_tip: "Hear your council on this event. You keep the final choice. Keep the game paused. Your selected AI provider receives the event text and replies."
  envoy_heeded: "Acted on my advice"
  envoy_sidelined: "Set aside my counsel"
  envoy_common_cause: "Spoke together in council"
