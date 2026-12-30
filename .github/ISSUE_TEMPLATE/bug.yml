@@ -1,0 +1,35 @@
+name: Report a bug
+description: Show us what went wrong in your campaign or during setup.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Russian reports are welcome. This page is public. Leave out keys, saves, conversations and full logs.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happened?
+      description: What did you expect instead?
+      placeholder: I opened a reply from my steward. The unread count stayed at one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Which screen, action or installation step led to the problem?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Which setup did you use?
+      description: Include versions, language, provider and other mods if known.
+      placeholder: CK3 1.21.2, Envoy 0.20.3, Steam, English, Codex
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional screenshot or error
+      description: Crop out names, private messages, account details and file paths.

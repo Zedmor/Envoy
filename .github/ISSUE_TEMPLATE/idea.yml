@@ -1,0 +1,30 @@
+name: Suggest a feature
+description: Describe a decision you want to make in Envoy.
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Russian ideas are welcome. Use a fictional example and keep private campaign details out of this public form.
+  - type: textarea
+    id: situation
+    attributes:
+      label: What would you like to do?
+      description: Who is involved? What would you say to them?
+      placeholder: Ask my marshal which vassals would support my claim.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should happen in CK3?
+      description: What could the character do alone? Which decisions should stay with you?
+      placeholder: The marshal can ask around, but only I can promise a council seat.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: What could go wrong?
+      description: Optional costs, refusals, limits or political consequences.
