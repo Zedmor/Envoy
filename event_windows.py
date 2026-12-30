@@ -33,6 +33,39 @@ NOTICE = """onclick = "[ExecuteConsoleCommand(Select_CString(And(GetVariableSyst
         """
 
 
+def keep_letter():
+    """Archiving is opt-in, even on a letter with only one acknowledgement."""
+    sender = "EventWindowData.GetPortraitCharacter('sender')"
+    scope = f"GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('envoy_addressee',{sender}.MakeScope).End"
+    valid = f"GetScriptedGui('envoy_keep_letter').IsValid({scope})"
+    visible = f"And(EventWindowData.ShouldShowPortraitInfo('sender'),And({sender}.IsValid,{valid}))"
+    visible = f"And(And(EventWindow.IsOnTop,Not(GameHasMultiplePlayers)),{visible})"
+    visible = f"And({visible},Not(GetVariableSystem.Exists('envoy_panel')))"
+    # Stacked letters can reuse a description. Never show a different
+    # correspondent's letter as already kept.
+    writer = "GetPlayer.MakeScope.Var('envoy_kept_writer')"
+    kept = f"And({writer}.IsSet,EqualTo_uint32({writer}.Char.GetID,{sender}.GetID))"
+    for key, value in (("text", "Description"), ("opening", "Opening"), ("signature", "Signature")):
+        kept = f"And(GetVariableSystem.HasValue('envoy_kept_{key}',EventWindowData.Get{value}),{kept})"
+    return f"""
+    button_standard = {{
+        name = "envoy_keep_letter"
+        parentanchor = top|right
+        position = {{ -252 -43 }}
+        size = {{ 230 38 }}
+        raw_text = "[Select_CString({kept},Localize('envoy_letter_kept'),Localize('envoy_keep_letter'))]"
+        tooltip = "envoy_keep_letter_tip"
+        visible = "[{visible}]"
+        visible_at_creation = no
+        enabled = "[Not({kept})]"
+        onclick = "[GetVariableSystem.Set('envoy_kept_opening',EventWindowData.GetOpening)]"
+        onclick = "[GetVariableSystem.Set('envoy_kept_signature',EventWindowData.GetSignature)]"
+        onclick = "[GetVariableSystem.Set('envoy_kept_text',EventWindowData.GetDescription)]"
+        onclick = "[GetScriptedGui('envoy_keep_letter').Execute({scope})]"
+    }}
+"""
+
+
 def event_types(shared):
     """Isolate the three stock controls used by our two windows. Do not override shared types."""
 
@@ -86,6 +119,12 @@ def patch_event(text, name):
         on_start = "[GetVariableSystem.Clear('envoy_consulted')]"
         on_start = "[GetVariableSystem.Clear('envoy_consulting')]" """,
     )
+    if name == "letter_event":
+        clears = "".join(
+            f'''\n        on_start = "[GetVariableSystem.Clear('envoy_kept_{field}')]"'''
+            for field in ("opening", "signature", "text")
+        )
+        text = text.replace("name = _hide", "name = _hide" + clears)
     end = text.index("\n}\n")
     size = "GetDataModelSize(EventWindowData.GetOptions)"
     visible = "And(EventWindow.IsOnTop, And(GetPlayer.IsLandedRuler, Not(GameHasMultiplePlayers)))"
@@ -109,6 +148,8 @@ def patch_event(text, name):
         onclick = "[GetScriptedGui('envoy_consult').Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
     }}
 """
+    if name == "letter_event":
+        widget += keep_letter()
     # Resolve the outer window before adding the nested button template.
     return rename_controls((text[:end] + widget + text[end:]).replace(anchor, binding))
 

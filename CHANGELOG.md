@@ -2,6 +2,10 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
+## Unreleased
+
+- [Keep a CK3 letter in Envoy](docs/PLAY.md#keep-a-ck3-letter) and follow up privately with its original writer. This also works on letters with a single acknowledgement. Choose the event response in CK3 as usual.
+
 ## 0.20.3 · 2026-12-29
 
 - [Approve or dismiss a single assignment in chat](docs/PLAY.md#assignments) after a councillor replies. See the cost and site or the duty being replaced before you decide. The conversation shows a receipt when CK3 confirms the order.

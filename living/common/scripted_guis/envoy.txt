@@ -115,6 +115,34 @@ envoy_correspond = {
     effect = { envoy_open_letter = yes }
 }
 
+# The native letter portrait supplies the correspondent. Never select a reply
+# or change the guest, council or courier queue just to remember a letter.
+envoy_keep_letter = {
+    scope = character
+    saved_scopes = { envoy_addressee }
+    is_valid = {
+        is_landed = yes is_ai = no
+        exists = scope:envoy_addressee
+        scope:envoy_addressee = { is_alive = yes is_ai = yes }
+    }
+    effect = {
+        if = {
+            limit = {
+                is_landed = yes is_ai = no
+                exists = scope:envoy_addressee
+                scope:envoy_addressee = { is_alive = yes is_ai = yes }
+            }
+            if = {
+                limit = { NOT = { has_variable = envoy_campaign } }
+                envoy_snapshot = { REASON = sync }
+            }
+            set_variable = { name = envoy_kept_writer value = scope:envoy_addressee }
+            debug_log = "ENVOY|KEPT|[THIS.Var('envoy_campaign').GetValue|0]|~|[THIS.Char.GetID]|~|[THIS.Var('envoy_kept_writer').Char.GetID]|~|[GetCurrentDate.GetStringShort]|~|[THIS.Var('envoy_kept_writer').Char.GetNameNoTooltip]|~|[GetVariableSystem.Get('envoy_kept_opening')]|~|[GetVariableSystem.Get('envoy_kept_text')]|~|[GetVariableSystem.Get('envoy_kept_signature')]|ENDCASE"
+            envoy_finish_dispatch = yes
+        }
+    }
+}
+
 # Keep this read-only with respect to the court. The companion first checks
 # the seal, campaign, ruler and sender before it opens any conversation.
 envoy_follow_mail = {
