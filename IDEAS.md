@@ -6,6 +6,8 @@ The useful lesson from [Diplomacy's rules](https://media.wizards.com/2015/rules/
 
 ## Best candidate — promises of military support
 
+[The price of support](docs/DIPLOMACY.md) explores how a letter could change a vote, how a vassal could finance a war, and when the other ruler could ask for a return. It includes an offline experiment with fictional rulers. These rules are under discussion.
+
 Before pressing a claim, ask an ally whether they would join a specific war. They might insist on settling their own war first. Ask the marshal, separately, how long the treasury would carry the campaign without them. The council should know only what you choose to report.
 
 1. Keep an informal assurance in the ally's letter with the defender, claim and date. An assurance has no military effect.
