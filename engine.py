@@ -197,6 +197,17 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
     from features import configure_stories
 
     configure_stories(profile, stories)
+    from lab import missions
+
+    missions.compile_orders(profile / "mod/living")
+    if not graphics:
+        # ArmyComposition is a GUI data model. CK3 cannot evaluate it without graphics.
+        # Omit only this optional lookup in the disposable copy. Keep every script error fatal.
+        politics = profile / "mod/living/common/scripted_effects/envoy_politics.txt"
+        lines = politics.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+        politics.write_text(
+            "".join(line for line in lines if "ENVOY|OWN_ARMY|" not in line), encoding="utf-8-sig"
+        )
     expected = EXPECTED if stories else (EXPECTED - {"redress", "resistance"}) | {"quiet"}
     if years:
         if journey:
@@ -209,6 +220,7 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
         for path in [
             common / "on_action/envoy_court.txt",
             common / "scripted_triggers/envoy_terms.txt",
+            common / "scripted_triggers/envoy_diplomacy.txt",
             strategy / "on_action/envoy_strategy.txt",
         ]:
             path.write_text(
@@ -379,6 +391,10 @@ def run(timeout=240, graphics=False, cases=(), lane=0, years=0, stories=True, jo
                         raise SystemExit(
                             f"Missing {(expected | set(cases)) - checks}. Errors {relevant[:6]}"
                         )
+                    if "diplomacy" in cases:
+                        if "EXPIRED" not in records:
+                            raise ValueError("An expired counteroffer took effect.")
+                        missions.verify(reports(log))
                     verify(txt, stories)
                     verify_invitations(txt, reports(log))
                     agreements.verify(reports(log))

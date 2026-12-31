@@ -33,6 +33,11 @@ envoy_war_begins = {
         envoy_wartime_summons = yes
         scope:attacker = {
             if = {
+                limit = { is_ai = no }
+                envoy_bind_assurance = yes
+                envoy_balance_frontier = yes
+            }
+            if = {
                 limit = {
                     is_ai = no
                     has_variable = envoy_mandate
@@ -46,6 +51,14 @@ envoy_war_begins = {
         }
         scope:defender = {
             if = {
+                limit = { is_ai = yes }
+                save_scope_as = envoy_defending_ally
+                every_ally = {
+                    limit = { is_ai = no var:envoy_support_due ?= scope:envoy_defending_ally }
+                    send_interface_toast = { type = event_toast_effect_neutral title = envoy_support_return left_icon = scope:envoy_defending_ally }
+                }
+            }
+            if = {
                 limit = { is_ai = no is_landed = yes }
                 envoy_snapshot = { REASON = attacked }
                 envoy_offer_contact = { WHO = cp:councillor_marshal TOPIC = 1 }
@@ -53,4 +66,9 @@ envoy_war_begins = {
             }
         }
     }
+}
+
+on_join_war_as_secondary = { on_actions = { envoy_support_join } }
+envoy_support_join = {
+    effect = { envoy_settle_support = yes }
 }

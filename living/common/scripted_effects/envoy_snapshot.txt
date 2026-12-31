@@ -151,6 +151,7 @@ envoy_snapshot = {
     if = {
         limit = { has_variable = envoy_ticket }
         envoy_read_orders = yes
+        envoy_m_read = yes
         envoy_orders = yes
         envoy_check_term = { ROLE = steward TERM = survey }
         envoy_check_term = { ROLE = marshal TERM = muster }
@@ -254,19 +255,7 @@ envoy_describe_person = {
     envoy_skills = { ROLE = $ROLE$ }
     envoy_read_politics = { ROLE = $ROLE$ }
     envoy_read_confidences = { ROLE = $ROLE$ }
-    if = {
-        limit = { is_at_same_location = scope:envoy_player }
-        debug_log = "ENVOY|POST| $ROLE$ |1"
-    }
-    else_if = {
-        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 10000 } } }
-        debug_log = "ENVOY|POST| $ROLE$ |3"
-    }
-    else_if = {
-        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 120000 } } }
-        debug_log = "ENVOY|POST| $ROLE$ |7"
-    }
-    else = { debug_log = "ENVOY|POST| $ROLE$ |18" }
+    envoy_courier_distance = { ROLE = $ROLE$ }
     envoy_traits = { ROLE = $ROLE$ }
 }
 
@@ -348,4 +337,20 @@ envoy_check_member = {
         }
         else = { debug_log = "ENVOY|AWAY| $ROLE$ |busy" }
     }
+}
+
+envoy_courier_distance = {
+    if = {
+        limit = { is_at_same_location = scope:envoy_player }
+        debug_log = "ENVOY|POST| $ROLE$ |1"
+    }
+    else_if = {
+        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 10000 } } }
+        debug_log = "ENVOY|POST| $ROLE$ |3"
+    }
+    else_if = {
+        limit = { location = { squared_distance = { target = scope:envoy_player.location value < 120000 } } }
+        debug_log = "ENVOY|POST| $ROLE$ |7"
+    }
+    else = { debug_log = "ENVOY|POST| $ROLE$ |18" }
 }

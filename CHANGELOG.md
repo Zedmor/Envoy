@@ -2,6 +2,12 @@
 
 [Installation](docs/INSTALL.md) · [Player guide](docs/PLAY.md) · [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3865658952)
 
+## Unreleased
+
+- [Send an envoy](docs/PLAY.md#diplomatic-missions) with a spending limit. Couriers take game days to return. Recall them, decline a demand or accept a counteroffer before it expires.
+- Keep military reports and promises private or share them at council. A credible pledge can change the marshal’s vote. An ally who joins the right war can ask for defensive help in return.
+- Enable rival diplomacy to let neighbours secure a frontier when you attack. This option starts off and works independently of story events.
+
 ## 0.20.3 · 2026-12-29
 
 - [Approve or dismiss a single assignment in chat](docs/PLAY.md#assignments) after a councillor replies. See the cost and site or the duty being replaced before you decide. The conversation shows a receipt when CK3 confirms the order.

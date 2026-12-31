@@ -4,7 +4,7 @@
 
 **First time here?** Start with a question about rents. Give the steward a savings goal and ask what could delay it. When a ruler sends you a letter, see whether your councillors agree about the reply.
 
-[Speaking](#speak-to-your-court) · [Incoming requests](#when-someone-approaches-you) · [Offers](#negotiate-in-chat) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
+[Speaking](#speak-to-your-court) · [Incoming requests](#when-someone-approaches-you) · [Offers](#negotiate-in-chat) · [Diplomacy](#diplomatic-missions) · [Letters and events](#consult-the-council-before-replying) · [Serve a liege](#serving-on-your-lieges-council) · [Petitions](#petitions-and-votes) · [Wars](#declaring-war) · [Prices and effects](#what-can-change)
 
 ## Learn inside CK3
 
@@ -189,6 +189,39 @@ In this 1066 test, the countess wanted grain checked before assessing rents. The
 ![The countess recalls a previous private conversation about tutors when the ruler writes later.](images/witnessed-reply-ru.png)
 
 The same countess remembers a separate conversation about who should teach the children. These images are from a disposable campaign. The test advanced the two courier timers explicitly while the calendar was paused.
+
+## Diplomatic missions
+
+Imagine a neighbour who could attack while your army is abroad. Find out what a quiet frontier would cost before committing your gold.
+
+1. Pause and choose **F4 → Envoy → Diplomacy** / **Дипломатия**. For another ruler, open **Write a letter** from their portrait first. The list depends on who is in contact, the current hearing and CK3’s treaty checks.
+2. Choose instructions, check the name, cost and round trip, then **Confirm**. You can have one formal mission at a time. Ordinary letters still travel independently.
+3. Let the calendar advance. A messenger takes 1, 3, 7 or 18 days each way. The other ruler considers your terms on arrival. Reopen Diplomacy to see which leg the messenger is on. You can recall a mission before the reply returns, free of charge.
+4. Check the receipt. An offer above your limit waits **30 days from delivery** for your decision. You can decline or let it expire for free.
+
+![A diplomatic mission with a spending limit, a counteroffer and a choice on return](images/diplomatic-missions.png)
+
+*Gameplay diagram. Your ruler sets the limit before the chancellor leaves.*
+
+### What the chancellor can sign
+
+| Limit | Allowed on return |
+|---|---|
+| No payment | Three years of mutual peace if the other ruler agrees |
+| 9 gold | Free peace if possible, otherwise six months for 9 gold |
+| 15 gold | Either cheaper agreement if accepted, or one year for 15 gold |
+
+The other court can refuse. A greedy or ambitious ruler may insist on the full year. You keep the gold available to spend while the envoy travels. CK3 checks the other ruler, your chancellor, the treaty and the treasury again before signing. Losing the chancellor’s authority cancels an automatic payment. An above-limit offer requires your own signature.
+
+### Bring evidence to a war hearing
+
+- **Ask for a report.** A friend, ally or friendly ruler can tell you their troop strength and whether they are at war. The messenger records the figures when collecting the answer. A new report replaces the previous one. It stays private until you share it and expires after 60 days.
+- **Seek an assurance.** During a [war hearing](#declaring-war), open Diplomacy after the debate. If available, the request goes to the strongest eligible ally. Confirming an order adjourns the hearing. Close Declare War, unpause and wait for the reply. An ally can decline because of another war, family ties or conflicting loyalties.
+- **Choose what to reveal.** A private assurance cannot sway the vote. Show it in Diplomacy, then call a fresh hearing. It covers your next offensive against that ruler within 90 days of delivery, regardless of cause. The council sees the specific pledge you disclosed. Your letters stay sealed.
+- **Read the marshal’s position.** If your own forces plus the willing ally outnumber the defender and eligible reinforcements, the marshal can commit to support. Debt, another war, an oath, a truce, opposition and prior commitments can change that. The Great Council’s other voters still decide for themselves. Guests remain advisers.
+- **Call the ally in CK3.** Declaring war and sending a call still require your approval. Only joining the correct war on your side within 120 days earns credit. Silence carries no penalty. You owe defensive help for two years. Joining that ally’s defence clears the obligation and earns +15 opinion for two years. Envoy never forces you into a war.
+
+**Rival diplomacy** starts off. Enable it in Diplomacy to let an independent defender settle a border with a weaker neighbour who dislikes you when you attack. They can sign a one-year mutual truce at most once every two years per attacking ruler. Neither receives troops. Disabling it leaves signed truces intact. This setting is separate from optional stories.
 
 ## Ask in confidence
 

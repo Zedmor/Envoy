@@ -131,6 +131,19 @@ envoy_engine_suite = {
                         set_variable = { name = envoy_test_paid value = gold }
                         # Exercise a different term in each lab run. Both are available in play.
                         if = {
+                            limit = { has_variable = envoy_test_diplomacy }
+                            change_variable = { name = envoy_test_paid add = -15 }
+                            save_scope_as = envoy_signer
+                            envoy_m_launch = { KIND = 3 LEG = 7 ROUND = 14 }
+                            envoy_m_arrive = yes
+                            envoy_m_return = yes
+                            envoy_m_return = yes
+                            if = {
+                                limit = { var:envoy_m_result = 3 gold = var:envoy_test_paid }
+                                debug_log = "ENVOYTEST|PASS|diplomacy"
+                            }
+                        }
+                        else_if = {
                             limit = { envoy_stories_enabled = yes }
                             change_variable = { name = envoy_test_paid add = -15 }
                             envoy_sign = { ROLE = peer TERM = tribute }
@@ -157,6 +170,12 @@ envoy_engine_suite = {
             save_scope_as = envoy_player
             title:e_byzantium.holder = { save_scope_as = envoy_enemy }
             set_variable = { name = envoy_opponent value = title:e_byzantium.holder }
+            # The great lords now need to be in the chamber. Arrange a visit in
+            # the disposable court, then let the shipped attendance checks decide.
+            every_vassal = {
+                limit = { is_powerful_vassal_of = scope:envoy_player is_available_adult = yes }
+                set_location = scope:envoy_player.location
+            }
             debug_log = "ENVOYTEST|WAR_BRIEF"
             envoy_snapshot = { REASON = war }
             debug_log = "ENVOYTEST|BRIEF_END"

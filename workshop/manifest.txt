@@ -11,6 +11,7 @@ companion/council.py
 companion/courier.py
 companion/delegation.py
 companion/deliberation.py
+companion/diplomacy.py
 companion/estates.py
 companion/features.py
 companion/hints.py
@@ -41,6 +42,7 @@ living/common/scripted_effects/envoy_accords.txt
 living/common/scripted_effects/envoy_conspirators.txt
 living/common/scripted_effects/envoy_court_support.txt
 living/common/scripted_effects/envoy_delegation.txt
+living/common/scripted_effects/envoy_diplomacy.txt
 living/common/scripted_effects/envoy_incoming.txt
 living/common/scripted_effects/envoy_letters.txt
 living/common/scripted_effects/envoy_meetings.txt
@@ -53,6 +55,7 @@ living/common/scripted_effects/envoy_snapshot.txt
 living/common/scripted_guis/envoy.txt
 living/common/scripted_triggers/envoy_conspirators.txt
 living/common/scripted_triggers/envoy_court_support.txt
+living/common/scripted_triggers/envoy_diplomacy.txt
 living/common/scripted_triggers/envoy_estates.txt
 living/common/scripted_triggers/envoy_exchange.txt
 living/common/scripted_triggers/envoy_features.txt
@@ -63,6 +66,7 @@ living/common/scripted_triggers/envoy_sittings.txt
 living/common/scripted_triggers/envoy_terms.txt
 living/common/tutorial_lessons/envoy.txt
 living/events/envoy_audience.txt
+living/events/envoy_diplomacy.txt
 living/events/envoy_post.txt
 living/gui/envoy.gui
 living/gui/envoy_chamber.gui

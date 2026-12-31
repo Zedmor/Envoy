@@ -4,8 +4,9 @@ import re
 from dataclasses import dataclass
 
 if __package__:
-    from . import estates, intrigue, obligations
+    from . import diplomacy, estates, intrigue, obligations
 else:
+    import diplomacy
     import estates
     import intrigue
     import obligations
@@ -575,7 +576,9 @@ def bargaining_position(c, room, role):
     p = c.people[role]
     motives = disposition(c, role)
     priorities = [interest(p)]
-    if p.get("war"):
+    if p.get("land"):
+        priorities.append(diplomacy.interest(c, role))
+    elif p.get("war"):
         priorities.append("Avoid a second front. A short peace may be worth paying for.")
     if p["troops"] and c.strength:
         if p["troops"] > 1.25 * c.strength:

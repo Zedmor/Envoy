@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+import diplomacy
 import incoming
 import sittings
 from confidences import LEVERAGE
@@ -112,6 +113,7 @@ class Court:
     magnates: dict = field(default_factory=dict)
     sitting: dict = field(default_factory=dict)
     incoming: dict = field(default_factory=dict)
+    diplomacy: dict = field(default_factory=dict)
 
     def available_guests(self):
         # Always put the accepted guest first. Prefer the official title for
@@ -219,6 +221,17 @@ class Court:
         return guests + self.members(room)
 
     def add(self, kind, values):
+        if kind == "DIP" and values:
+            diplomacy.read(self.diplomacy, values)
+            return
+        if (
+            kind == "POST"
+            and len(values) == 2
+            and values[0] == "m_choice"
+            and values[1] in ("1", "3", "7", "18")
+        ):
+            self.diplomacy["distance"] = int(values[1])
+            return
         if (
             kind == "CROWN"
             and len(values) == 2
@@ -879,6 +892,16 @@ def resolution_script(c, motion, votes):
     actions.append(seat_numbers(c, votes))
     if motion == "war":
         conditions += ["has_variable = envoy_opponent", "NOT = { has_variable = envoy_mandate }"]
+        if diplomacy.marshal_support(c) and votes.get("marshal") == "aye":
+            conditions.extend(
+                [
+                    "has_variable = envoy_support_shown",
+                    "var:envoy_support_enemy ?= var:envoy_opponent",
+                    "exists = var:envoy_support_ally",
+                    "is_allied_to = var:envoy_support_ally",
+                    "has_variable = envoy_fresh",
+                ]
+            )
         actions += [
             f'debug_log = "ENVOY|MANDATE|{token(str(c.ticket))}|{"approved" if passed else "override"}"',
             "envoy_snapshot = { REASON = authorised }",

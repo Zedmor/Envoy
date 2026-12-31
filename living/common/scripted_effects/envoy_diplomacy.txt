@@ -1,0 +1,394 @@
+# Kinds 1,2,3 are free / 9 / 15 gold ceilings. 4 is intelligence. 5 is a war assurance.
+# A mission only authorises ratification on return. Ordinary letters keep their own queue.
+envoy_m_launch = {
+    set_variable = { name = envoy_m_serial value = var:envoy_ticket days = 45 }
+    save_scope_value_as = { name = envoy_m_sequence value = var:envoy_ticket }
+    set_variable = { name = envoy_m_stage value = 1 days = 45 }
+    set_variable = { name = envoy_m_to value = scope:envoy_partner days = 120 }
+    set_variable = { name = envoy_m_kind value = $KIND$ days = 120 }
+    set_variable = { name = envoy_m_leg value = $LEG$ days = 120 }
+    if = { limit = { has_variable = envoy_m_result } remove_variable = envoy_m_result }
+    if = { limit = { has_variable = envoy_m_counter } remove_variable = envoy_m_counter }
+    if = {
+        limit = { var:envoy_m_kind <= 3 }
+        set_variable = { name = envoy_m_officer value = cp:councillor_chancellor days = 45 }
+    }
+    if = {
+        limit = { var:envoy_m_kind = 5 }
+        set_variable = { name = envoy_m_target value = scope:envoy_foe days = 120 }
+    }
+    trigger_event = { id = envoy_diplomacy.1 days = $LEG$ }
+    trigger_event = { id = envoy_diplomacy.2 days = $ROUND$ }
+}
+envoy_m_close = {
+    if = { limit = { has_variable = envoy_m_serial } remove_variable = envoy_m_serial }
+    if = { limit = { has_variable = envoy_m_stage } remove_variable = envoy_m_stage }
+    if = { limit = { has_variable = envoy_m_offer } remove_variable = envoy_m_offer }
+    if = { limit = { has_variable = envoy_m_officer } remove_variable = envoy_m_officer }
+    if = { limit = { has_variable = envoy_m_sample } remove_variable = envoy_m_sample }
+    if = { limit = { has_variable = envoy_m_sample_war } remove_variable = envoy_m_sample_war }
+    if = { limit = { has_variable = envoy_m_sample_year } remove_variable = envoy_m_sample_year }
+}
+envoy_m_arrive = {
+    if = {
+        limit = { envoy_m_live = yes var:envoy_m_stage = 1 }
+        save_scope_as = envoy_signer
+        set_variable = { name = envoy_m_stage value = 2 days = 27 }
+        set_variable = { name = envoy_m_offer value = 6 days = 27 }
+        if = {
+            limit = { exists = var:envoy_m_to }
+            var:envoy_m_to = { save_scope_as = envoy_partner }
+            if = {
+                limit = { envoy_m_partner = yes }
+                if = {
+                    limit = { var:envoy_m_kind = 5 exists = var:envoy_m_target }
+                    var:envoy_m_target = { save_scope_as = envoy_foe }
+                    if = {
+                        limit = { envoy_m_willing = yes NOT = { is_at_war_with = scope:envoy_foe } }
+                        set_variable = { name = envoy_m_offer value = 5 days = 27 }
+                    }
+                }
+                else_if = {
+                    limit = { var:envoy_m_kind = 4 envoy_m_can_report = yes }
+                    # Voluntary, dated intelligence. No ledger, scheme or other treaty is disclosed.
+                    set_variable = { name = envoy_m_offer value = 4 days = 27 }
+                    set_variable = { name = envoy_m_sample value = scope:envoy_partner.current_military_strength days = 27 }
+                    set_variable = { name = envoy_m_sample_year value = current_year days = 27 }
+                    if = {
+                        limit = { scope:envoy_partner = { is_at_war = yes } }
+                        set_variable = { name = envoy_m_sample_war days = 27 }
+                    }
+                }
+                else_if = {
+                    limit = {
+                        var:envoy_m_kind <= 3 envoy_m_minister = yes
+                        exists = var:envoy_m_officer cp:councillor_chancellor = var:envoy_m_officer
+                        scope:envoy_partner = { NOT = { has_relation_rival = scope:envoy_signer } }
+                    }
+                    if = {
+                        limit = { envoy_can_pact = yes }
+                        set_variable = { name = envoy_m_offer value = 1 days = 27 }
+                    }
+                    else_if = {
+                        limit = { envoy_can_price_peace = yes }
+                        if = {
+                            limit = { envoy_m_requires_year = yes }
+                            set_variable = { name = envoy_m_offer value = 3 days = 27 }
+                        }
+                        else = { set_variable = { name = envoy_m_offer value = 2 days = 27 } }
+                    }
+                }
+            }
+        }
+    }
+}
+envoy_m_seal = {
+    envoy_$TERM$_effect = yes
+    envoy_record_accord = yes
+    set_variable = { name = envoy_m_result value = $RESULT$ days = 90 }
+}
+envoy_m_return = {
+    if = {
+        limit = { envoy_m_live = yes var:envoy_m_stage = 2 has_variable = envoy_m_offer }
+        save_scope_as = envoy_signer
+        set_variable = { name = envoy_m_result value = 7 days = 90 }
+        if = {
+            limit = { exists = var:envoy_m_to }
+            var:envoy_m_to = { save_scope_as = envoy_partner }
+            if = {
+                limit = { envoy_m_partner = yes }
+                if = {
+                    limit = { var:envoy_m_offer = 6 }
+                    set_variable = { name = envoy_m_result value = 6 days = 90 }
+                }
+                else_if = {
+                    limit = { var:envoy_m_offer = 5 exists = var:envoy_m_target }
+                    var:envoy_m_target = { save_scope_as = envoy_foe }
+                    if = {
+                        limit = {
+                            envoy_m_willing = yes NOT = { is_at_war_with = scope:envoy_foe }
+                            NOT = { has_variable = envoy_support_due }
+                        }
+                        envoy_end_assurance = yes
+                        set_variable = { name = envoy_support_ally value = scope:envoy_partner days = 90 }
+                        set_variable = { name = envoy_support_enemy value = scope:envoy_foe days = 90 }
+                        set_variable = { name = envoy_m_result value = 5 days = 90 }
+                    }
+                }
+                else_if = {
+                    limit = { var:envoy_m_offer = 4 has_variable = envoy_m_sample envoy_m_can_report = yes }
+                    set_variable = { name = envoy_intel_source value = scope:envoy_partner days = 60 }
+                    set_variable = { name = envoy_intel_value value = var:envoy_m_sample days = 60 }
+                    set_variable = { name = envoy_intel_year value = var:envoy_m_sample_year days = 60 }
+                    set_variable = { name = envoy_intel_distance value = var:envoy_m_leg days = 60 }
+                    set_variable = { name = envoy_intel_war value = 0 days = 60 }
+                    if = {
+                        limit = { has_variable = envoy_m_sample_war }
+                        set_variable = { name = envoy_intel_war value = 1 days = 60 }
+                    }
+                    if = { limit = { has_variable = envoy_intel_shared } remove_variable = envoy_intel_shared }
+                    set_variable = { name = envoy_m_result value = 4 days = 90 }
+                }
+                else_if = {
+                    limit = {
+                        var:envoy_m_kind <= 3 envoy_m_minister = yes
+                        exists = var:envoy_m_officer cp:councillor_chancellor = var:envoy_m_officer
+                        scope:envoy_partner = { NOT = { has_relation_rival = scope:envoy_signer } }
+                    }
+                    if = {
+                        limit = { var:envoy_m_offer = 1 envoy_can_pact = yes }
+                        envoy_m_seal = { TERM = pact RESULT = 1 }
+                    }
+                    else_if = {
+                        limit = { var:envoy_m_offer <= 3 var:envoy_m_offer > var:envoy_m_kind envoy_can_price_peace = yes }
+                        set_variable = { name = envoy_m_counter value = var:envoy_m_offer days = 30 }
+                        set_variable = { name = envoy_m_result value = 8 days = 30 }
+                    }
+                    else_if = {
+                        limit = { var:envoy_m_offer = 2 var:envoy_m_kind >= 2 envoy_can_halfyear = yes }
+                        envoy_m_seal = { TERM = halfyear RESULT = 2 }
+                    }
+                    else_if = {
+                        limit = { var:envoy_m_offer = 3 var:envoy_m_kind = 3 envoy_can_tribute = yes }
+                        envoy_m_seal = { TERM = tribute RESULT = 3 }
+                    }
+                }
+            }
+        }
+        envoy_m_close = yes
+        if = {
+            limit = { var:envoy_m_result >= 4 }
+            send_interface_toast = { type = event_toast_effect_neutral title = envoy_m_arrival }
+        }
+        if = { limit = { has_variable = envoy_fresh } remove_variable = envoy_fresh }
+    }
+}
+
+envoy_m_accept = {
+    if = {
+        limit = { has_variable = envoy_m_counter exists = var:envoy_m_to }
+        save_scope_as = envoy_signer
+        var:envoy_m_to = { save_scope_as = envoy_partner }
+        set_variable = { name = envoy_m_result value = 7 days = 90 }
+        if = {
+            limit = {
+                envoy_m_partner = yes
+                scope:envoy_partner = { NOT = { has_relation_rival = scope:envoy_signer } }
+            }
+            if = {
+                limit = { var:envoy_m_counter = 2 envoy_can_halfyear = yes }
+                envoy_m_seal = { TERM = halfyear RESULT = 2 }
+            }
+            else_if = {
+                limit = { var:envoy_m_counter = 3 envoy_can_tribute = yes }
+                envoy_m_seal = { TERM = tribute RESULT = 3 }
+            }
+        }
+        remove_variable = envoy_m_counter
+    }
+}
+envoy_end_assurance = {
+    if = { limit = { has_variable = envoy_support_ally } remove_variable = envoy_support_ally }
+    if = { limit = { has_variable = envoy_support_enemy } remove_variable = envoy_support_enemy }
+    if = { limit = { has_variable = envoy_support_shown } remove_variable = envoy_support_shown }
+}
+
+# Record only the next offensive against this ruler. No title or cause is promised.
+# Mark this particular war so a different or transferred conflict cannot settle the debt.
+envoy_bind_assurance = {
+    if = {
+        limit = {
+            exists = var:envoy_support_enemy var:envoy_support_enemy = scope:defender
+            exists = var:envoy_support_ally
+        }
+        save_scope_as = envoy_signer
+        var:envoy_support_ally = { save_scope_as = envoy_partner }
+        scope:defender = { save_scope_as = envoy_foe }
+        if = {
+            limit = {
+                envoy_m_partner = yes
+                OR = {
+                    scope:war = { is_attacker = scope:envoy_partner }
+                    envoy_m_willing = yes
+                }
+            }
+            set_variable = { name = envoy_support_called value = scope:envoy_partner days = 120 }
+            set_variable = { name = envoy_support_against value = scope:defender days = 120 }
+            scope:war = {
+                set_variable = { name = envoy_support_owner value = scope:envoy_signer days = 120 }
+                set_variable = { name = envoy_support_signer value = scope:envoy_partner days = 120 }
+            }
+            if = {
+                limit = { scope:war = { is_attacker = scope:envoy_partner } }
+                envoy_credit_support = yes
+            }
+        }
+        envoy_end_assurance = yes
+    }
+}
+envoy_credit_support = {
+    set_variable = { name = envoy_support_due value = scope:envoy_partner years = 2 }
+    remove_variable = envoy_support_called
+    remove_variable = envoy_support_against
+    scope:war = {
+        remove_variable = envoy_support_owner
+        remove_variable = envoy_support_signer
+    }
+    add_opinion = { target = scope:envoy_partner modifier = envoy_endorsed months = 12 }
+    send_interface_toast = { type = event_toast_effect_good title = envoy_support_kept left_icon = scope:envoy_partner }
+}
+envoy_settle_support = {
+    # Called in the joiner's scope. Never infer a refusal from silence.
+    if = {
+        limit = {
+            scope:war = {
+                is_attacker = root
+                var:envoy_support_signer ?= root
+                var:envoy_support_owner ?= primary_attacker
+                primary_attacker = {
+                    is_ai = no var:envoy_support_called ?= root
+                    var:envoy_support_against ?= scope:war.primary_defender
+                }
+            }
+        }
+        save_scope_as = envoy_partner
+        scope:war.primary_attacker = { envoy_credit_support = yes }
+    }
+    else_if = {
+        limit = {
+            is_ai = no
+            var:envoy_support_due ?= scope:war.primary_defender
+            scope:war = { is_defender = root }
+        }
+        scope:war.primary_defender = { save_scope_as = envoy_creditor }
+        scope:envoy_creditor = { add_opinion = { target = root modifier = envoy_sworn years = 2 } }
+        remove_variable = envoy_support_due
+        send_interface_toast = { type = event_toast_effect_good title = envoy_support_returned left_icon = scope:envoy_creditor }
+    }
+}
+
+# An optional local response to conquest. Two neighbouring AI rulers can settle
+# their border rather than risk a second war. Never award an alliance or levy.
+envoy_balance_frontier = {
+    if = {
+        limit = {
+            has_variable = envoy_balance_enabled
+            NOT = { has_variable = envoy_balance_wait }
+            exists = scope:defender
+        }
+        save_scope_as = envoy_expander
+        scope:defender = {
+            if = {
+                limit = { is_ai = yes is_independent_ruler = yes is_alive = yes is_adult = yes is_imprisoned = no }
+                save_scope_as = envoy_exposed
+                ordered_neighboring_top_liege_realm_owner = {
+                    limit = {
+                        is_alive = yes is_landed = yes is_ai = yes is_independent_ruler = yes
+                        is_adult = yes is_imprisoned = no
+                        NOT = { this = scope:envoy_expander }
+                        NOT = { this = scope:envoy_exposed }
+                        in_diplomatic_range = scope:envoy_exposed
+                        current_military_strength < scope:envoy_expander.current_military_strength
+                        opinion = { target = scope:envoy_exposed value >= 0 }
+                        opinion = { target = scope:envoy_expander value < 0 }
+                        NOR = {
+                            is_allied_to = scope:envoy_expander is_allied_to = scope:envoy_exposed
+                            has_truce = scope:envoy_exposed is_at_war_with = scope:envoy_exposed
+                            has_relation_rival = scope:envoy_exposed has_variable = envoy_balance_partner
+                        }
+                        scope:envoy_exposed = {
+                            opinion = { target = prev value >= 0 }
+                            NOT = { has_truce = prev }
+                            NOT = { has_variable = envoy_balance_partner }
+                        }
+                    }
+                    order_by = current_military_strength
+                    max = 1
+                    check_range_bounds = no
+                    save_scope_as = envoy_neutral
+                    add_truce_both_ways = { character = scope:envoy_exposed years = 1 name = envoy_truce }
+                    set_variable = { name = envoy_balance_partner value = scope:envoy_exposed years = 1 }
+                    scope:envoy_exposed = { set_variable = { name = envoy_balance_partner value = scope:envoy_neutral years = 1 } }
+                    scope:envoy_expander = {
+                        set_variable = { name = envoy_balance_wait years = 2 }
+                        set_variable = { name = envoy_balance_one value = scope:envoy_exposed years = 1 }
+                        set_variable = { name = envoy_balance_two value = scope:envoy_neutral years = 1 }
+                        send_interface_toast = { type = event_toast_effect_neutral title = envoy_border_settled left_icon = scope:envoy_exposed right_icon = scope:envoy_neutral }
+                    }
+                }
+            }
+        }
+    }
+}
+
+# A report carries names for display. Only save-owned scopes can act.
+envoy_m_read = {
+    debug_log = "ENVOY|DIP|ready"
+    if = { limit = { has_variable = envoy_balance_enabled } debug_log = "ENVOY|DIP|balance" }
+    if = {
+        limit = { exists = var:envoy_balance_one exists = var:envoy_balance_two }
+        debug_log = "ENVOY|DIP|border|[THIS.Var('envoy_balance_one').Char.GetNameNoTooltip]|[THIS.Var('envoy_balance_two').Char.GetNameNoTooltip]"
+    }
+    if = {
+        limit = { has_variable = envoy_m_stage has_variable = envoy_m_serial }
+        debug_log = "ENVOY|DIP|stage|[THIS.Var('envoy_m_stage').GetValue|0]|[THIS.Var('envoy_m_kind').GetValue|0]|[THIS.Var('envoy_m_leg').GetValue|0]"
+    }
+    if = {
+        limit = { exists = var:envoy_m_to }
+        debug_log = "ENVOY|DIP|who|[THIS.Var('envoy_m_to').Char.GetNameNoTooltip]"
+    }
+    if = {
+        limit = { has_variable = envoy_m_result }
+        debug_log = "ENVOY|DIP|result|[THIS.Var('envoy_m_result').GetValue|0]"
+    }
+    if = {
+        limit = { has_variable = envoy_m_counter exists = var:envoy_m_to }
+        debug_log = "ENVOY|DIP|counter|[THIS.Var('envoy_m_counter').GetValue|0]"
+    }
+    if = {
+        limit = { exists = var:envoy_intel_source has_variable = envoy_intel_value has_variable = envoy_intel_year has_variable = envoy_intel_distance has_variable = envoy_intel_war }
+        debug_log = "ENVOY|DIP|intel|[THIS.Var('envoy_intel_source').Char.GetNameNoTooltip]|[THIS.Var('envoy_intel_value').GetValue|0]|[THIS.Var('envoy_intel_war').GetValue|0]|[THIS.Var('envoy_intel_year').GetValue|0]|[THIS.Var('envoy_intel_distance').GetValue|0]"
+        if = { limit = { has_variable = envoy_intel_shared } debug_log = "ENVOY|DIP|published" }
+    }
+    if = {
+        limit = { exists = var:envoy_support_due }
+        debug_log = "ENVOY|DIP|debt|[THIS.Var('envoy_support_due').Char.GetNameNoTooltip]"
+    }
+    if = {
+        limit = { exists = var:envoy_support_called }
+        debug_log = "ENVOY|DIP|called|[THIS.Var('envoy_support_called').Char.GetNameNoTooltip]"
+    }
+    if = {
+        limit = { exists = var:envoy_support_ally exists = var:envoy_support_enemy }
+        var:envoy_support_ally = { save_scope_as = envoy_partner }
+        var:envoy_support_enemy = { save_scope_as = envoy_foe }
+        debug_log = "ENVOY|DIP|pledge|[THIS.Var('envoy_support_ally').Char.GetID]|[THIS.Var('envoy_support_ally').Char.GetNameNoTooltip]|[THIS.Var('envoy_support_enemy').Char.GetID]|[THIS.Var('envoy_support_enemy').Char.GetNameNoTooltip]"
+        if = { limit = { has_variable = envoy_support_shown } debug_log = "ENVOY|DIP|shown" }
+        if = {
+            limit = { envoy_m_partner = yes envoy_m_willing = yes NOT = { is_at_war_with = scope:envoy_foe } }
+            debug_log = "ENVOY|DIP|valid"
+        }
+    }
+    if = {
+        limit = { exists = var:envoy_opponent }
+        if = { limit = { has_variable = envoy_m_choice } remove_variable = envoy_m_choice }
+        every_ally = {
+            limit = { is_alive = yes is_ai = yes is_landed = yes is_adult = yes is_imprisoned = no }
+            save_scope_as = envoy_m_ally
+            if = {
+                limit = {
+                    envoy_m_candidate = yes
+                    OR = {
+                        NOT = { exists = scope:envoy_player.var:envoy_m_choice }
+                        scope:envoy_player.var:envoy_m_choice ?= { current_military_strength < scope:envoy_m_ally.current_military_strength }
+                    }
+                }
+                scope:envoy_player = { set_variable = { name = envoy_m_choice value = scope:envoy_m_ally days = 30 } }
+            }
+        }
+        var:envoy_m_choice ?= {
+            debug_log = "ENVOY|DIP|candidate|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]"
+            envoy_courier_distance = { ROLE = m_choice }
+        }
+    }
+}

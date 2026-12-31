@@ -18,6 +18,10 @@ def fixture():
     blocks = [
         """
     save_scope_value_as = { name = envoy_earlier_campaign value = var:envoy_campaign }
+    # Hold the meeting at court. Travelling officers cannot propose council business.
+    save_scope_as = envoy_test_host
+    cp:councillor_steward = { set_location = scope:envoy_test_host.location }
+    cp:councillor_marshal = { set_location = scope:envoy_test_host.location }
     add_gold = 100
     set_variable = { name = envoy_campaign value = 162533 }
     envoy_snapshot = { REASON = orders }

@@ -16,6 +16,8 @@ def fixture():
     liege = { add_gold = 35 }
     envoy_seek_conversation = yes
     if = { limit = { NOT = { has_variable = envoy_waiting } } envoy_deliver_contact = yes }
+    # Simulate the completed draft before looking for a distant caller in the inbox.
+    if = { limit = { has_variable = envoy_ink } envoy_announce_letter = yes }
     envoy_snapshot = { REASON = joint_watch }
     envoy_decline_contact = yes
     remove_variable = envoy_contact_rest
