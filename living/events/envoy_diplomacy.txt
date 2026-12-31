@@ -1,0 +1,13 @@
+namespace = envoy_diplomacy
+
+# Each event carries the original ticket. Recalling a mission invalidates both legs.
+envoy_diplomacy.1 = {
+    type = character_event
+    hidden = yes
+    immediate = { envoy_m_arrive = yes }
+}
+envoy_diplomacy.2 = {
+    type = character_event
+    hidden = yes
+    immediate = { envoy_m_return = yes }
+}

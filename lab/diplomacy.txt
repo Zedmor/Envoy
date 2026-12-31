@@ -1,0 +1,82 @@
+# Disposable 1066 harness only. Exercise both event bodies, then leave the peer free
+# for the existing direct-payment test. The real timers carry stale serials.
+if = {
+    limit = { exists = var:envoy_peer exists = cp:councillor_chancellor }
+    save_scope_as = envoy_signer
+    var:envoy_peer = { save_scope_as = envoy_partner }
+    envoy_m_launch = { KIND = 1 LEG = 7 ROUND = 14 }
+    envoy_m_arrive = yes
+    envoy_m_return = yes
+    envoy_m_return = yes
+    envoy_snapshot = { REASON = missioncounter }
+    if = {
+        limit = {
+            gold = 19 has_variable = envoy_m_counter var:envoy_m_result = 8
+            NOT = { has_truce = var:envoy_peer }
+        }
+        # Simulate the exact point where the 30-day variable has expired.
+        remove_variable = envoy_m_counter
+        envoy_m_accept = yes
+        if = {
+            limit = { gold = 19 NOT = { has_truce = var:envoy_peer } }
+            debug_log = "ENVOYTEST|EXPIRED"
+        }
+        var:envoy_peer = { save_scope_as = envoy_partner }
+        envoy_m_launch = { KIND = 4 LEG = 7 ROUND = 14 }
+        envoy_m_arrive = yes
+        envoy_m_return = yes
+        envoy_snapshot = { REASON = missionrefusal }
+        # A recalled reply cannot supersede the next order.
+        var:envoy_peer = { save_scope_as = envoy_partner }
+        envoy_m_launch = { KIND = 3 LEG = 7 ROUND = 14 }
+        envoy_m_arrive = yes
+        envoy_m_close = yes
+        envoy_m_return = yes
+        var:envoy_peer = { save_scope_as = envoy_partner }
+        envoy_m_launch = { KIND = 3 LEG = 7 ROUND = 14 }
+        envoy_m_arrive = yes
+        remove_variable = envoy_m_officer
+        envoy_m_return = yes
+        if = {
+            limit = {
+                gold = 19 var:envoy_m_result = 7
+                NOT = { has_truce = var:envoy_peer }
+            }
+            set_variable = { name = envoy_test_diplomacy }
+        }
+    }
+    envoy_m_close = yes
+    envoy_snapshot = { REASON = restored }
+}
+# Give the fixture an eligible ally. No soldiers are raised or handed to the player.
+save_scope_as = envoy_signer
+title:k_poland.holder = {
+    save_scope_as = envoy_partner
+    set_relation_friend = scope:envoy_signer
+    add_opinion = { target = scope:envoy_signer modifier = envoy_sworn years = 1 }
+}
+create_alliance = {
+    target = scope:envoy_partner
+    allied_through_owner = scope:envoy_signer
+    allied_through_target = scope:envoy_partner
+}
+set_variable = { name = envoy_opponent value = var:envoy_peer days = 30 }
+envoy_snapshot = { REASON = missionally }
+if = {
+    limit = { exists = var:envoy_m_choice }
+    var:envoy_m_choice = { save_scope_as = envoy_partner }
+    var:envoy_opponent = { save_scope_as = envoy_foe }
+    set_variable = { name = envoy_support_shown days = 90 }
+    envoy_m_launch = { KIND = 5 LEG = 7 ROUND = 14 }
+    envoy_m_arrive = yes
+    envoy_m_return = yes
+    envoy_snapshot = { REASON = missionpromise }
+    envoy_end_assurance = yes
+    var:envoy_m_choice = { save_scope_as = envoy_partner }
+    envoy_m_launch = { KIND = 4 LEG = 7 ROUND = 14 }
+    envoy_m_arrive = yes
+    envoy_m_return = yes
+    envoy_snapshot = { REASON = missionintel }
+}
+envoy_clear_mandate = yes
+envoy_snapshot = { REASON = restored }

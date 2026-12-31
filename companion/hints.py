@@ -1,6 +1,14 @@
 """Hover explanations shared by the two in-game council views."""
 
 HINTS = {
+    "diplomacy": (
+        "Review a mission, private evidence or a debt. Review orders before committing. Time passes on the game clock.",
+        "Посольства, личные донесения и долги. Перед отправкой проверьте условия. Время идёт по календарю игры.",
+    ),
+    "mission_confirm": (
+        "Issue the exact instruction shown here. The game checks eligibility again. An open war hearing is adjourned.",
+        "Утвердить указанное поручение. Игра вновь проверит условия. Военный совет будет отложен.",
+    ),
     "favours": (
         "In Offers, ask for or return help once. A watch counts for three years, war aid for two. Public support costs 25 prestige. Relief costs 5 gold during war or debt. Both parties must agree.",
         "В предложениях можно попросить ответную услугу или вернуть долг. Стража помнится 3 года, помощь в войне — 2. Поддержка стоит 25 престижа, помощь при войне или долгах — 5 золота. Нужно согласие обоих.",

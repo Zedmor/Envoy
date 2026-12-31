@@ -35,20 +35,26 @@ class Simulation(unittest.TestCase):
             + encounter(27)
             + "ENVOYJOURNEY|player_returned\n"
         )
-        mail = "".join(
-            f"ENVOYJOURNEY|probe|{day}\nENVOY|MAIL|126884|101|227|{phase}|303\n"
-            for day, phase in [
-                (0, "out"),
-                (3, "reading"),
-                (4, "reading"),
-                (8, "delivered"),
-                (9, "delivered"),
-            ]
+        mail = (
+            "ENVOYMISSIONS|day|2\nENVOYMISSIONS|day|4\nENVOYMISSIONS|day|7\nENVOYMISSIONS|day|70\n"
+            + "".join(
+                f"ENVOYJOURNEY|probe|{day}\nENVOY|MAIL|126884|101|227|{phase}|303\n"
+                for day, phase in [
+                    (0, "out"),
+                    (3, "reading"),
+                    (4, "reading"),
+                    (8, "delivered"),
+                    (9, "delivered"),
+                ]
+            )
         )
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / "debug.log"
             log.write_text(mail + route)
             verify_journey(log)
+            log.write_text(mail.replace("ENVOYMISSIONS|day|70", "") + route)
+            with self.assertRaisesRegex(ValueError, "mission clock"):
+                verify_journey(log)
             for invalid in (
                 route.replace("guest_left", "player_left"),
                 route.replace("player_returned", "lost"),

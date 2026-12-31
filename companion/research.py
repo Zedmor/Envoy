@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import delegation
+import diplomacy
 from bargains import WORKS, bargaining_position, choices, price
 from bridge import ALL_ROLES, COUNCIL, guard, number, token, write_run
 from politics import alliances, muster
@@ -17,6 +18,11 @@ from politics import alliances, muster
 READ_SLOT = threading.Lock()
 
 TOPICS = {
+    "diplomacy": (
+        "Check only disclosed assurances, dated intelligence, a public border truce and confirmed defensive debts. A promise does not summon troops.",
+        "Reading the sealed terms…",
+        "Читает условия под печатью…",
+    ),
     "muster": (
         "Read the dated military returns. Compare personal forces, levies, men-at-arms and each side's declaration estimate when available.",
         "Checking the muster rolls…",
@@ -95,6 +101,8 @@ def permitted(c, room, role, topic):
         or role not in c.members(room)
     ):
         return False
+    if topic == "diplomacy":
+        return room in ("council", "great") and role in c.seats() and bool(diplomacy.evidence(c))
     if topic in ("muster", "allies"):
         return role in c.seats() and (
             room in ("council", "great")
@@ -462,7 +470,7 @@ class Enquiries:
         self.war_only = war_only
         self.definitions = []
         for key, (desc, *_) in TOPICS.items():
-            if war_only and key not in ("muster", "allies"):
+            if war_only and key not in ("muster", "allies", "diplomacy"):
                 continue
             permitted_roles = [r for r in c.members(room) if permitted(c, room, r, key)]
             if permitted_roles:
@@ -512,7 +520,7 @@ class Enquiries:
             return None
         role = args["speaker"]
         topic = name[6:]
-        if self.war_only and topic not in ("muster", "allies"):
+        if self.war_only and topic not in ("muster", "allies", "diplomacy"):
             return None
         if self.preview.cancelled or self.calls >= 6 or not permitted(self.c, self.room, role, topic):
             return None
@@ -522,6 +530,8 @@ class Enquiries:
         self.calls += 1
         self.preview.activity = topic
         try:
+            if topic == "diplomacy":
+                return diplomacy.evidence(self.c)
             if topic == "muster":
                 return muster(self.c)
             if topic == "allies":

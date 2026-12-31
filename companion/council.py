@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 
 import delegation
+import diplomacy
 import estates
 import incoming
 import intrigue
@@ -149,7 +150,7 @@ speaks once, in one short sentence, about a personal stake, danger or condition 
 If the ruler responds, address their argument. Guests advise only. Never cast a vote on their behalf.
 Then the seated councillors vote. Have at least one answer a specific point made by a guest.
 Everyone present is at court. No one else can speak for an absent lord.
-Every speaker hears this sitting. Do not reveal private matters or claim anyone pledged aid."""
+Every speaker hears this sitting. Do not reveal private matters or claim anyone pledged aid without a disclosed assurance."""
 
 SOUNDING = """You are privately asked about the proposed motion before the public vote.
 Give a candid or guarded answer consistent with your interests and traits. Explain what you stand
@@ -404,13 +405,15 @@ def audience(
                 people[r].pop(field, None)
         elif p["id"] in plans:
             people[r]["private_policy"] = plans[p["id"]]
+    enquiries = getattr(invoke, "tools", None)
     situation = {"ruler": c.player, "background": c.identity, "date": c.date, "at_war": c.war}
+    if room in ("council", "great") and not enquiries and diplomacy.evidence(c):
+        situation["disclosed_diplomacy"] = diplomacy.evidence(c)
     decrees = {
         c.people[r]["name"]: DECREES[c.people[r]["public_programme"]]
         for r in members
         if c.people[r].get("public_programme") in DECREES
     }
-    enquiries = getattr(invoke, "tools", None)
     instructions = (
         SYSTEM.replace("Never use tools, search", "Use only the supplied court enquiries. Never search")
         if enquiries
@@ -722,6 +725,8 @@ def audience(
                 raise ValueError("Invalid promise.")
             if v != "unbound":
                 required[r] = v
+        if motion == "war" and diplomacy.marshal_support(c):
+            required.setdefault("marshal", "aye")
         data["motion"] = {
             "sponsor": motion if motion in members else "ruler",
             "measure": motion if motion in SPECIAL else c.terms[motion],
@@ -732,6 +737,12 @@ def audience(
         if guests and motion != "war":
             data["motion"]["custom"] = war_interests(c)["ruler_authority"]
         if motion == "war":
+            disclosed = diplomacy.evidence(c)
+            if disclosed:
+                data["motion"]["evidence"] = disclosed
+                instructions += "\nDiscuss the disclosed evidence. Dated reports may be stale."
+                if "assurance" in disclosed:
+                    instructions += "\nA sealed assurance covers only a future call against this defender. Troops have not joined. Acknowledge how the marshal weighed it, without revealing private appeals or claiming a declaration. The ruler must still issue a lawful call."
             data["motion"]["interests"] = war_interests(c)
             data["motion"]["cause_shown_in_game"] = c.cause or "unknown"
             data["motion"]["enemy"] = {k: v for k, v in c.enemy.items() if k != "id"}

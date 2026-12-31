@@ -20,7 +20,7 @@ python -m coverage run --append simulate.py
 python -m coverage report --show-missing --fail-under=60
 python -m coverage report --include="*/annotations.py,*/app.py,*/bridge.py,*/claude_api.py,*/claude_code.py,*/confidences.py,*/council.py,*/hints.py,*/launch.py,*/native.py,*/stream.py" --fail-under=80
 python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
-python -m coverage report --include="*/courier.py,*/research.py,*/bargains.py,*/intrigue.py,*/sittings.py,*/incoming.py,*/estates.py,*/obligations.py" --fail-under=80
+python -m coverage report --include="*/courier.py,*/diplomacy.py,*/research.py,*/bargains.py,*/intrigue.py,*/sittings.py,*/incoming.py,*/estates.py,*/obligations.py" --fail-under=80
 ```
 
 On Windows use `py -3.12 -m venv .venv`, `.venv\Scripts\Activate.ps1` and set `$env:PYTHONUTF8 = '1'` and `$env:CK3_GAME = '__no_game__'` in PowerShell. The `python -m` commands are the same. A quick check with only the standard library is `python -m unittest discover -s tests -v`.
@@ -37,6 +37,7 @@ Remove the temporary game-path override before switching back to local game test
 | Serving a liege | A councillor votes twice, sees private business or keeps authority after dismissal | [Ballot tests](../tests/test_sittings.py), [CK3 appointment](../lab/liege.py) |
 | Political rules and war | A tie passes, a broken oath is free or the wrong councillor reacts | [Politics](../tests/test_politics.py), [engine](../tests/test_engine.py), [simulation](../simulate.py) |
 | Events and relationships | A disabled option is recommended, an old ruling fires twice or dissenters ally after one disagreement | [Hearings](../tests/test_event_council.py), [rulings](../tests/test_rulings.py) |
+| Diplomatic missions | A private assurance sways a vote, an expired demand spends gold or a recall fails | [Orders](../tests/test_diplomacy.py), [CK3 case](../lab/diplomacy.txt) |
 | Direct offers | A counteroffer signs the original request, a later official inherits a deal or construction charges twice | [Agreement tests](../tests/test_bargains.py), [CK3 fixture](../lab/agreements.py) |
 | Council and private diplomacy | A confidential appeal leaks, an expired truce changes price or a payment retries | [Sessions](../tests/test_sessions.py), [voting](../tests/test_envoy.py), [petitions](../tests/test_petitions.py) |
 | Meetings and couriers | A seated guest votes twice, a successor inherits a letter or a private draft reaches a group | [Correspondence](../tests/test_correspondence.py) |
@@ -67,7 +68,8 @@ Use the [installed setup](INSTALL.md). Leave the normal play profile closed duri
 | `python3 simulate.py --control 35 --baseline 50 --months 12` | Read the installed rules and isolate control changes for a county. |
 | `python3 engine.py --no-stories` | Check meetings, live enquiries, courier acknowledgements, voting, war vassals and oath settlement with a pending petition carried into the default launch mode. |
 | `python3 engine.py --case control lab/control.txt` | Run the installed game with `-nographics`, a 1066 start, scripted checks and a temporary test hook. |
-| `python3 engine.py --journey` | Run one year on a separate observer profile. Verify the invited guest’s round trip, a reciprocal visit to the same character, both returns, a missed encounter and both courier timers. |
+| `python3 engine.py --no-stories --case diplomacy lab/diplomacy.txt` | Check refusal, a counteroffer, changed authority, replay, a 15-gold truce, an assurance and a military report. |
+| `python3 engine.py --journey` | Run one year on a separate observer profile. Verify the invited guest’s round trip, a reciprocal visit to the same character, both returns, a missed encounter, both courier timers and a diplomatic report on days 2, 4, 7 and 70. |
 | `python3 engine.py --years 12 --timeout 600` | Audit quarterly reports in an isolated hands-off campaign. A stalled or incomplete run fails. |
 
 The headless runner uses the original executable. It checks game effects, including all 729 ballots, and cannot show a GUI. Prefer grouping cases in one process. `--jobs 2` is available for separate test worlds if the memory checks allow it. A hands-off test substitutes the observed ruler for some player checks in its own profile. The ruler remains under game AI control.
@@ -81,6 +83,14 @@ The [obligation fixture](../lab/obligations.py) starts with an existing wartime 
 For a graphical smoke test, check the startup log for Envoy diagnostics before opening the council. The engine runner loads extra scripted orders at startup. The normal game first reads those orders at signing. Check that the sidebar, attached terms and receipt name the same service, and that only the settled favour disappears.
 
 To add a trusted CK3 case, copy the pattern in [lab/control.txt](../lab/control.txt). Emit `debug_log = "ENVOYTEST|PASS|my_check"` only when the desired assertion is true, then run `python3 engine.py --case my_check lab/my_check.txt`. Each extra effect runs in the same world before the main suite. Use separate runs for changes to titles or council membership.
+
+### Diplomatic mission checks
+
+[The short case](../lab/diplomacy.txt) exercises the outbound and return effects synchronously. It simulates expiry by removing the counteroffer and loss of authority by removing the named officer. The optional case uses the 15-gold mission in place of the final direct payment. It creates a friendly alliance in the disposable court. [The verifier](../lab/missions.py) compares the private report to the same ruler in CK3’s war roll. It also registers examples of generated inbox commands in a lab-only scripted GUI so the engine can check the syntax before play. The observer run checks actual delayed events and the 60-day lifetime.
+
+CK3 owns the mission through character variables, an order number copied into both delayed events and a war reference for participation. [The controller](../companion/diplomacy.py) builds a limited set of orders from the current ticket. The language model can discuss a proposal and request disclosed evidence. A generated answer cannot sign, pay, reveal a letter or join a war. [Offline tests](../tests/test_diplomacy.py) use invented names and deterministic replies.
+
+For a manual test, take an ally’s private assurance into a hearing, then disclose it and reopen the same case. Compare the marshal’s vote and check that CK3 has called nobody. After declaring, invite a different ally first, then the signatory. Only the signatory should earn credit. Join a later defence to settle it. Repeat with a transferred war or expired pledge and confirm that no new debt appears. Test rival diplomacy separately with the switch off and on.
 
 ### Visual and dialogue smoke test
 

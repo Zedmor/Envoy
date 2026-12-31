@@ -29,10 +29,16 @@ def install_journey(mod):
     # The fixture writes a reply on day five. Neither leg may complete early.
     for day in range(1, 10):
         phase = "out" if day < 5 else "back"
+        check = {
+            2: "var:envoy_m_stage = 1 NOT = { has_variable = envoy_intel_value }",
+            4: "var:envoy_m_stage = 2 NOT = { has_variable = envoy_intel_value }",
+            7: "var:envoy_m_result = 4 has_variable = envoy_intel_value NOT = { has_variable = envoy_m_serial }",
+        }.get(day, "always = no")
         events.append(f"""envoy_clock.{day} = {{
             type = character_event hidden = yes
             immediate = {{
                 debug_log = "ENVOYJOURNEY|probe|{day}"
+                if = {{ limit = {{ {check} }} debug_log = "ENVOYMISSIONS|day|{day}" }}
                 {post(phase)}
             }}
         }}""")
@@ -72,6 +78,12 @@ envoy_test_journey = {{
         envoy_snapshot = {{ REASON = depart }}
         set_variable = {{ name = envoy_campaign value = {trial.campaign} }}
         set_variable = {{ name = envoy_ticket value = {trial.ticket} }}
+        save_scope_as = envoy_signer
+        var:envoy_liege = {{
+            save_scope_as = envoy_partner
+            set_relation_friend = scope:envoy_signer
+        }}
+        envoy_m_launch = {{ KIND = 4 LEG = 3 ROUND = 6 }}
         {post("posting")}
         {" ".join(plan)}
         {" ".join(invitations)}
@@ -83,6 +95,10 @@ envoy_clock.10 = {
     type = character_event hidden = yes
     immediate = {
         save_scope_as = envoy_host
+        if = {
+            limit = { NOR = { has_variable = envoy_intel_value has_variable = envoy_intel_source } }
+            debug_log = "ENVOYMISSIONS|day|70"
+        }
         var:envoy_journey_done = { save_scope_as = envoy_visitor }
         if = {
             limit = {
@@ -129,9 +145,12 @@ def verify_journey(log):
     day = 0
     visitor = None
     receipts = []
+    missions = []
     sequence = []
     with log.open(encoding="utf-8", errors="replace") as source:
         for line in source:
+            if m := re.search(r"ENVOYMISSIONS\|day\|(\d+)", line):
+                missions.append(int(m[1]))
             if "ENVOY|BEGIN|meeting" in line:
                 sequence.append("meeting")
             if m := re.search(r"ENVOYJOURNEY\|((?:guest|player)_(?:left|returned))", line):
@@ -164,4 +183,9 @@ def verify_journey(log):
         (9, "delivered"),
     ]:
         raise ValueError(f"Unexpected courier timings {receipts}")
+    if missions != [2, 4, 7, 70]:
+        raise ValueError(f"Missing mission clock checks. Got {missions}")
+    print(
+        "Verified the private report was still outbound on day two, returning on four and delivered by seven."
+    )
     print("Verified both visits, both returns and three game days on each courier leg.")

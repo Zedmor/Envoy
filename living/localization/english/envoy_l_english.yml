@@ -166,3 +166,8 @@ l_english:
  game_concept_envoy_correspondence_desc: "Right-click a portrait and choose #bold $envoy_audience_interaction$#!. Time must pass for delivery and return. Letters to one person travel in order. Click a reply notification or open #bold Inbox#!.\n\nChoose #bold $envoy_meet_interaction$#! for a live conversation. The other person can decline. Both must be present and available."
  game_concept_envoy_war_vote: "Envoy war council"
  game_concept_envoy_war_vote_desc: "Choose a target and a cause in Declare War, then select #bold $envoy_war_council$#!. Powerful vassals can advise. Only seated councillors vote. You can seek support privately or withdraw.\n\nYou confirm the declaration yourself. Overruling the council incurs 10 base [tyranny|E] and angers dissenters for two years."
+ envoy_m_arrival: "The envoy has returned. Open Diplomacy in Envoy."
+ envoy_support_kept: "An ally kept their word. You owe defensive aid for two years."
+ envoy_support_return: "Your ally is under attack. Check whether you can return their aid."
+ envoy_support_returned: "You have repaid your ally’s support."
+ envoy_border_settled: "Your opponent has secured a year of peace on another border."

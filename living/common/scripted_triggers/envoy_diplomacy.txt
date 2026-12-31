@@ -1,0 +1,78 @@
+# Only a named adult ruler may answer. No proxy for an imprisoned or displaced principal.
+envoy_m_partner = {
+    is_landed = yes
+    is_adult = yes
+    envoy_eligible = yes
+    in_diplomatic_range = scope:envoy_partner
+    scope:envoy_partner = { is_landed = yes NOT = { this = scope:envoy_signer } }
+}
+envoy_m_minister = {
+    exists = cp:councillor_chancellor
+    cp:councillor_chancellor = { is_alive = yes is_adult = yes is_imprisoned = no }
+}
+envoy_m_candidate = {
+    is_alive = yes is_ai = yes is_landed = yes is_adult = yes is_imprisoned = no
+    in_diplomatic_range = scope:envoy_player
+    NOT = { this = scope:envoy_player.var:envoy_opponent }
+    NOT = { is_at_war_with = scope:envoy_player }
+    can_potentially_call_ally_trigger = { WARRIOR = scope:envoy_player JOINER = scope:envoy_m_ally }
+    NOT = { AND = { highest_held_title_tier = tier_hegemony scope:envoy_player = { highest_held_title_tier < tier_empire } } }
+}
+envoy_m_can_answer = {
+    exists = scope:envoy_foe
+    scope:envoy_foe = { is_alive = yes is_landed = yes }
+    NOT = { this = scope:envoy_foe }
+    scope:envoy_partner = {
+        NOT = { this = scope:envoy_foe }
+        is_allied_to = scope:envoy_signer
+        can_potentially_call_ally_trigger = { WARRIOR = scope:envoy_signer JOINER = scope:envoy_partner }
+        NOT = { AND = { highest_held_title_tier = tier_hegemony scope:envoy_signer = { highest_held_title_tier < tier_empire } } }
+    }
+}
+# A new alliance, war at home or family conflict can release a promise without blame.
+envoy_m_willing = {
+    envoy_m_can_answer = yes
+    scope:envoy_partner = {
+        is_at_war = no
+        NOR = {
+            is_allied_to = scope:envoy_foe
+            is_spouse_of = scope:envoy_foe
+            player_heir ?= scope:envoy_foe
+            has_relation_friend = scope:envoy_foe
+            has_relation_rival = scope:envoy_signer
+            has_variable = conqueror
+        }
+        OR = {
+            opinion = { target = scope:envoy_signer value >= 20 }
+            has_relation_rival = scope:envoy_foe
+            AND = { ai_honor > 20 opinion = { target = scope:envoy_signer value >= 0 } }
+        }
+    }
+}
+envoy_m_live = {
+    has_variable = envoy_m_serial
+    exists = scope:envoy_m_sequence
+    var:envoy_m_serial = scope:envoy_m_sequence
+    is_alive = yes is_ai = no is_landed = yes
+}
+envoy_m_requires_year = {
+    scope:envoy_partner = {
+        is_at_war = no
+        OR = {
+            has_trait = greedy
+            has_trait = ambitious
+            opinion = { target = scope:envoy_signer value < 0 }
+            has_variable = envoy_balance_partner
+        }
+    }
+}
+envoy_m_can_report = {
+    scope:envoy_partner = {
+        NOT = { has_relation_rival = scope:envoy_signer }
+        OR = {
+            is_allied_to = scope:envoy_signer
+            has_relation_friend = scope:envoy_signer
+            opinion = { target = scope:envoy_signer value >= 30 }
+        }
+    }
+}

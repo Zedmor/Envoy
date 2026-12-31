@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import delegation
+import diplomacy
 import estates
 import incoming
 import intrigue
@@ -1762,7 +1763,19 @@ class Panel:
                     else [f"GetScriptedGui('envoy_correspond').Execute( {scope} )"]
                 )
                 person(name, None, description, calls=calls, contact=(slot, cid))
-        self.scroll("envoy_people", 23, 277, 224, self.h - 388, cards)
+        enabled = c.diplomacy.get("ready") and not a.released
+        self.scroll("envoy_people", 23, 277, 224, self.h - (429 if enabled else 388), cards)
+        if enabled:
+            self.button(
+                19,
+                self.h - 140,
+                227,
+                t("Diplomacy", "Дипломатия"),
+                "diplomacy",
+                35,
+                a.reports == "missions",
+                symbol="ledger",
+            )
         self.button(
             19,
             self.h - 99,
@@ -1783,6 +1796,106 @@ class Panel:
             a.automatic.get(),
             symbol="other_laws",
         )
+
+    def missions(self):
+        a, t, c = self.a, self.tr, self.c
+        x, w = self.cx, self.cw
+        cards = []
+        self.add(ribbon(x, 64, w, 40))
+        self.add(
+            label(
+                x + 12,
+                69,
+                w - 24,
+                t("Diplomacy", "Дипломатия") + "  ·  " + c.date,
+                "bold",
+                18,
+                28,
+                tip=t(*HINTS["diplomacy"]),
+            )
+        )
+
+        def paragraph(text, style="high"):
+            rows = lines(text, w - 48, 15, resources=True)
+            body = "".join(
+                label(9, 4 + 22 * i, w - 48, part, style, 15, 22, tip=text, resources=True)
+                for i, part in enumerate(rows)
+            )
+            cards.append(f"widget = {{ size = {{ {w - 28} {8 + 22 * len(rows)} }} {body} }}")
+
+        for text in diplomacy.summary(c, a.ru):
+            paragraph(text)
+        pending = a.mission_review
+        actions = diplomacy.options(c)
+        if pending and pending[:2] == (c.campaign, c.ticket) and pending[2] in actions:
+            paragraph(t("Review your orders", "Проверка поручения"), "bold")
+            paragraph(diplomacy.explain(c, pending[2], a.ru))
+            if pending[2].kind in (1, 2, 3):
+                paragraph(
+                    t(
+                        "The chancellor may sign on return within this limit. Funds are not reserved. A higher demand needs a new approval.",
+                        "Канцлер вправе подписать договор по возвращении в пределах лимита. Золото не резервируется. Большая сумма требует вашего согласия.",
+                    ),
+                    "medium",
+                )
+            if a.ballot or c.reason == "war":
+                paragraph(
+                    t(
+                        "This adjourns the hearing. Close Declare War, allow time for dispatches and call a new hearing before declaring.",
+                        "Заседание завершится. Закройте окно объявления войны, дождитесь ответа и вновь созовите совет.",
+                    ),
+                    "medium",
+                )
+            self.button(
+                x + self.cw // 2 + 5,
+                self.h - 60,
+                w // 2 - 12,
+                t("Confirm", "Подтвердить"),
+                "mission_confirm",
+                36,
+                hint="mission_confirm",
+            )
+        else:
+            if not c.diplomacy.get("stage"):
+                paragraph(t("Choose instructions", "Выберите поручение"), "bold")
+                if c.reason == "war":
+                    paragraph(
+                        t(
+                            "A request goes to the strongest eligible ally. Only the next war against this ruler is covered, whatever the cause.",
+                            "Просьба направляется сильнейшему доступному союзнику. Только для следующей войны с этим правителем по любому поводу.",
+                        ),
+                        "medium",
+                    )
+                else:
+                    paragraph(
+                        t(
+                            "Write to a landed ruler from their portrait to include them here. A chancellor can negotiate eligible truces. All rulers may refuse.",
+                            "Откройте письмо землевладельцу через портрет, чтобы добавить его сюда. Канцлер может заключить доступное перемирие. Собеседник вправе отказать.",
+                        ),
+                        "medium",
+                    )
+            if not actions:
+                paragraph(
+                    t(
+                        "No eligible mission for this hearing.",
+                        "Нет доступных поручений для этого заседания.",
+                    ),
+                    "weak",
+                )
+            for i, item in enumerate(actions):
+                title = diplomacy.explain(c, item, a.ru)
+                rows = lines(title, w - 60, 15, resources=True)
+                h = 16 + 21 * len(rows)
+                button = self.button(
+                    0, 0, w - 32, title, "mission_pick_" + str(i), h, hint="diplomacy", card=title
+                )
+                body = "".join(
+                    label(12, 7 + 21 * j, w - 60, part, "high", 15, 21, resources=True, passive=True)
+                    for j, part in enumerate(rows)
+                )
+                cards.append(f"widget = {{ size = {{ {w - 28} {h + 3} }} {button}{body} }}")
+        self.scroll("envoy_diplomatic_orders", x, 112, w, self.h - 189, cards)
+        self.button(x + 4, self.h - 60, w // 2 - 12, t("Back", "Назад"), "mission_back", 36, hint="return")
 
     def intelligence(self):
         a, t, c = self.a, self.tr, self.c
@@ -3400,7 +3513,9 @@ class Panel:
             }} }}""")
         self.header()
         self.rooms()
-        if self.a.reports in ("business", "orders"):
+        if self.a.reports == "missions":
+            self.missions()
+        elif self.a.reports in ("business", "orders"):
             self.business()
         elif self.a.reports:
             self.add(f"widget = {{ position = {{ {(self.w - 1220) // 2 + 14} -86 }} size = {{ 960 570 }}")
@@ -3412,7 +3527,7 @@ class Panel:
         else:
             self.record()
         self.agenda()
-        if self.a.reports not in ("business", "orders"):
+        if self.a.reports not in ("business", "orders", "missions"):
             self.decisions()
         if opened.startswith("Or("):
             # Remember that an automatic audience was visible when its ticket changes.
@@ -3447,6 +3562,7 @@ class Panel:
             or self.a.seal
             or self.a.offer
             or self.a.soliciting
+            or (self.a.reports == "missions" and self.a.mission_review)
         ):
             self.add(f"""state = {{
             name = "envoy_watch"
@@ -3766,6 +3882,7 @@ class NativeCouncil(Council):
         self.status = Text()
         self.actions = {}
         self.shown_deal = None
+        self.mission_review = None
         self.reports = False
         self.page = self.turn = self.ledger_page = self.mail_page = 0
         self.browsing = False
@@ -3800,6 +3917,46 @@ class NativeCouncil(Council):
         self.dirty = True
 
     def dispatch(self, action, message):
+        if not action.startswith("mission_"):
+            self.mission_review = None
+        if action == "diplomacy":
+            self.reports = False if self.reports == "missions" else "missions"
+            return
+        if action.startswith("mission_"):
+            if (
+                self.reports != "missions"
+                or not self.court
+                or self.task
+                or self.order
+                or self.seal
+                or self.pending
+                or self.confirming
+                or self.released
+            ):
+                return
+            c = self.court
+            options = diplomacy.options(c)
+            if action == "mission_back":
+                if not self.mission_review:
+                    self.reports = False
+                self.mission_review = None
+            elif action.startswith("mission_pick_") and action[13:].isdigit():
+                i = int(action[13:])
+                if i < len(options):
+                    self.mission_review = (c.campaign, c.ticket, options[i])
+            elif action == "mission_confirm" and self.mission_review:
+                campaign, ticket, item = self.mission_review
+                self.mission_review = None
+                if (campaign, ticket) != (c.campaign, c.ticket) or item not in options:
+                    self.say(
+                        "The report changed. Check the terms again.",
+                        "Донесение изменилось. Проверьте условия.",
+                    )
+                    return
+                write_run(self.profile / "run/envoy_inbox.txt", diplomacy.instruction(c, item))
+                self.order = ({"mission": True}, time.monotonic())
+                self.say("Awaiting the seal…", "Ждём печати…")
+            return
         if action == "scrollback":
             self.browsing = True
             return
@@ -4089,6 +4246,11 @@ class NativeCouncil(Council):
         link = self.mail_link
         if kind in ("COURT", "RESET"):
             self.mail_link = None
+        if kind in ("RESET", "COURT"):
+            self.mission_review = None
+            if self.order and self.order[0].get("mission"):
+                write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
+                self.order = None
         if kind == "COURT" and value.reason == "orders":
             write_run(self.profile / "run/envoy_inbox.txt", "save_scope_as = envoy_idle\n")
         if kind == "COURT" and value.reason == "seat_lapsed":
@@ -4208,6 +4370,7 @@ class NativeCouncil(Council):
                 or value.sites != c.sites
                 or value.work != c.work
                 or value.command != c.command
+                or value.diplomacy != c.diplomacy
                 or value.members("council") != c.members("council")
                 or value.terms != c.terms
                 or value.bids != c.bids
@@ -4307,6 +4470,10 @@ class NativeCouncil(Council):
             self.turn = self.page = 0
             self.browsing = False
         super().receive(kind, value)
+        if kind == "COURT" and value.reason == "diplomacy":
+            self.reports = "missions"
+            self.say("Diplomatic instructions recorded.", "Дипломатические поручения записаны.")
+            self.render()
         if (
             kind == "COURT"
             and link
