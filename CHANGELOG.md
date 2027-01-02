@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- [Ask who joined a war](docs/PLAY.md#ask-about-a-war) and why. Speakers have dated war objectives, both rosters, current troop and regiment counts, and public CK3 memories. Codex can check their council, alliances, holdings and buildings and refresh reports when a letter arrives.
+- [Negotiate a separate peace](docs/PLAY.md#negotiate-a-separate-peace) with an eligible enemy ally in a land war. A private offer needs their consent and your approval. Their leader fights on.
+
 - [Send an envoy](docs/PLAY.md#diplomatic-missions) with a spending limit. Couriers take game days to return. Recall them, decline a demand or accept a counteroffer before it expires.
 - Keep military reports and promises private or share them at council. A credible pledge can change the marshal’s vote. An ally who joins the right war can ask for defensive help in return.
 - Enable rival diplomacy to let neighbours secure a frontier when you attack. This option starts off and works independently of story events.

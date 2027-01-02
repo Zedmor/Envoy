@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from companion import staging
+from companion import realm, staging
 from companion.bargains import read_effect
 from event_windows import install_events
 
@@ -602,8 +602,9 @@ def configure(profile, source, lab, *, installed_path=None):
         else:
             (mod / "common/scripted_guis/envoy_visits.txt").unlink(missing_ok=True)
             install_events(GAME, mod)
+            (mod / "common/on_action/envoy_wars.txt").write_text(realm.war_hooks(), encoding="utf-8-sig")
             (mod / "common/scripted_effects/envoy_options.txt").write_text(
-                read_effect(), encoding="utf-8-sig"
+                read_effect(GAME), encoding="utf-8-sig"
             )
             sheet = mod / "gui/window_character.gui"
             if obsolete_sheet(sheet):

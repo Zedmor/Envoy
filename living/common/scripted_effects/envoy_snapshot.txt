@@ -24,6 +24,7 @@ envoy_snapshot = {
     set_variable = { name = envoy_tmp_realm_revenue value = monthly_character_income }
     set_variable = { name = envoy_tmp_realm_expenses value = monthly_character_expenses }
     debug_log = "ENVOY|BEGIN| $REASON$ |[THIS.Char.MakeScope.Var('envoy_campaign').GetValue|0]|[THIS.Char.MakeScope.Var('envoy_ticket').GetValue|0]|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[GetCurrentDate.GetStringShort]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_realm_strength').GetValue|0]|[THIS.Var('envoy_tmp_realm_revenue').GetValue|2]|[THIS.Var('envoy_tmp_realm_expenses').GetValue|2]"
+    envoy_public_record = { ROLE = player }
     remove_variable = envoy_tmp_realm_strength
     remove_variable = envoy_tmp_realm_revenue
     remove_variable = envoy_tmp_realm_expenses
@@ -227,6 +228,7 @@ envoy_describe_person = {
     set_variable = { name = envoy_tmp_bold value = ai_boldness }
     set_variable = { name = envoy_tmp_honor value = ai_honor }
     debug_log = "ENVOY|PERSON| $ROLE$ |[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[THIS.Char.GetOpinionOf(GetPlayer)|0]|[THIS.Char.GetGold|2]|[THIS.Var('envoy_tmp_troops').GetValue|0]|[THIS.Var('envoy_tmp_greed').GetValue|0]|[THIS.Var('envoy_tmp_bold').GetValue|0]|[THIS.Var('envoy_tmp_honor').GetValue|0]"
+    envoy_public_record = { ROLE = $ROLE$ }
     scope:envoy_player = { envoy_bargains = { ROLE = $ROLE$ } }
     remove_variable = envoy_tmp_troops
     remove_variable = envoy_tmp_greed

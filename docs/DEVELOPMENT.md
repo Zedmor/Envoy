@@ -38,6 +38,8 @@ Remove the temporary game-path override before switching back to local game test
 | Political rules and war | A tie passes, a broken oath is free or the wrong councillor reacts | [Politics](../tests/test_politics.py), [engine](../tests/test_engine.py), [simulation](../simulate.py) |
 | Events and relationships | A disabled option is recommended, an old ruling fires twice or dissenters ally after one disagreement | [Hearings](../tests/test_event_council.py), [rulings](../tests/test_rulings.py) |
 | Diplomatic missions | A private assurance sways a vote, an expired demand spends gold or a recall fails | [Orders](../tests/test_diplomacy.py), [CK3 case](../lab/diplomacy.txt) |
+| Public records | A speaker denies starting a war, counts potential allies or remembers a future event | [War and memory tests](../tests/test_realm.py) |
+| Separate peace | The wrong war or ruler is targeted, a group agrees, or payment precedes a confirmed withdrawal | [Scope checks](../tests/test_separate_peace.py), [letter tests](../tests/test_correspondence.py) |
 | Direct offers | A counteroffer signs the original request, a later official inherits a deal or construction charges twice | [Agreement tests](../tests/test_bargains.py), [CK3 fixture](../lab/agreements.py) |
 | Council and private diplomacy | A confidential appeal leaks, an expired truce changes price or a payment retries | [Sessions](../tests/test_sessions.py), [voting](../tests/test_envoy.py), [petitions](../tests/test_petitions.py) |
 | Meetings and couriers | A seated guest votes twice, a successor inherits a letter or a private draft reaches a group | [Correspondence](../tests/test_correspondence.py) |
@@ -56,6 +58,12 @@ python lab/visuals.py /tmp/envoy-layouts
 ```
 
 The visual generator produces 48 inert panels in two languages. On a machine with a deployed profile, pass `--metrics PATH_TO_ADVANCES_JSON` to use the measured local font widths. Tests check dimensions, wrapping, command removal and the rendered text structure. Review the live interface at different UI scales as well. These files are layout fixtures and have no working buttons.
+
+### Verify war conversations in a disposable campaign
+
+Find a ruler leading one war and helping in another. Compare their explanation, each side’s total and the named regiments to the two war screens on the same game date. Test a declaration, a new ally and a resolution between visits. Reopen the letter after changing the recipient’s office. Repeat with a save predating the declaration.
+
+For separate peace, save a copy before offering terms to a secondary opponent in a supported land war. Check refusal, an expired war, insufficient funds and a different leader before testing both prices. On approval, verify the participant disappears, both leaders remain, only the agreed price moves once, the truce lasts one year and the appropriate leader resents the departing ally. Retry the old letter and verify no further charge. Check for CK3 script errors and inspect the proposal and receipt in both languages.
 
 ## Run the real game
 

@@ -180,6 +180,29 @@ In a letter or meeting you can also discuss personal deals. A hard-pressed ruler
 
 **When is a vote involved?** Where available, **To council** / **На совет** deliberately puts the terms of an accord before the council. It keeps the private transcript out of the debate. Council motions, war declarations and event consultations still use their own procedures. Approving an ordinary chat deal carries no override penalty or ballot opinion effects.
 
+### Ask about a war
+
+Ask a ruler **“Why did you take up arms against the king? Who has joined each side, and what troops do they have?”** For a second war, name the disputed title. A ruler can lead a revolt at home and answer an ally’s call abroad. A liberty faction wants the liege to give up a level of authority. Its members intend to remain vassals.
+
+The character sees dated CK3 records for themselves and the player. These include the current leaders, war objective when known, contested titles, war score and joined rulers on each side. The character’s declaration or call to arms can also appear in their own memories. A successor may have inherited command. Ask about a private motive and you may hear a personal interpretation.
+
+The totals add up each participant’s current military strength. Men-at-arms are already included. A regiment can have fewer soldiers than its full complement. A ruler fighting two wars has one army to split between them. An allied ruler who has yet to join adds nothing to the total. The figures cannot tell you how many men will reach a particular battle.
+
+Try **“What have you been building at home?”** Codex can check public holdings and improvements, councillors, alliances and earlier public events. A messenger’s reply uses the latest report the recipient could obtain when writing. Conditions may change again on the road back.
+
+### Negotiate a separate peace
+
+![Illustrated example. Queen Jean has 900 soldiers and her ally King Tom has 800. Only Tom can negotiate an individual withdrawal with the attacker.](images/war-ledger.png)
+
+1. Lead a claim, de jure or eligible conquest war. Right-click an opposing supporting ruler and choose **Write a letter** or meet privately.
+2. Open **Offers** and choose **Separate peace** / **Сепаратный мир**. Offer no payment or 25 gold. You can ask what they want first. Their reply can be a refusal, a counteroffer or consent to specific terms.
+3. Check the returned terms and choose **Approve**. A willingness to talk leaves both armies in the war. A private settlement needs no council vote.
+4. CK3 checks the same war, leaders, participant and price again. After confirming the ally left, Envoy transfers any agreed gold, gives both signatories a one-year truce and applies the leader’s −40 opinion of the departing ally, fading over ten years.
+
+The original leaders continue fighting. The settlement leaves existing alliances intact. CK3 governs later calls to arms. The ordinary peace screen is for the opposing war leader.
+
+Both parties must be free, landed adults fighting on opposite sides in a single shared war with no existing truce between them. Opposing leaders, a holder of a target title and attacking claimants pressing their own claims cannot be bought out this way. Rebels, holy wars and special scripted wars are outside this option. If the war or the people have changed, ask for new terms.
+
 ### An optional vote
 
 ![Three councillors oppose the steward's plan, two support it and one abstains.](images/meeting-vote-ru.png)

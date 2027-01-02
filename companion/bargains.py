@@ -4,12 +4,14 @@ import re
 from dataclasses import dataclass
 
 if __package__:
-    from . import diplomacy, estates, intrigue, obligations
+    from . import diplomacy, estates, intrigue, obligations, realm, separate_peace
 else:
     import diplomacy
     import estates
     import intrigue
     import obligations
+    import realm
+    import separate_peace
 
 DUTIES = {
     "collect_taxes": ("steward", "Manage estates", "Управлять поместьями"),
@@ -132,7 +134,7 @@ def county(code):
     return ""
 
 
-def read_effect():
+def read_effect(game=None):
     """Compile the static CK3 checks once at installation. No model input."""
     lines = [
         "envoy_bargains = {",
@@ -150,8 +152,11 @@ def read_effect():
             if code == "arrange_marriage_interaction"
             else ""
         )
+        if code == "offer_peace_interaction":
+            match = "any_character_war = { " + separate_peace.LEADERS + " }"
         lines.append(f"""if = {{ limit = {{ is_character_interaction_valid = {{ recipient = scope:envoy_partner interaction = {code} }} {match} }}
             debug_log = "ENVOY|BID| $ROLE$ |{code}" }}""")
+    lines.append(separate_peace.read())
     lines.append("if = { limit = { envoy_eligible = yes }")
     lines.extend(
         [intrigue.read_support(), intrigue.read_plots(), estates.read_business(), obligations.reports()]
@@ -191,7 +196,7 @@ def read_effect():
                         barony = {{ debug_log = "ENVOY|SITE|{code}|[THIS.Title.GetKey]|[THIS.Title.GetNameNoTierNoTooltip]" }} }}""")
             lines.append("} }")
         lines.append("} }")
-    return "\n".join([*lines, "}", intrigue.read_contacts(), work_checks(), ""])
+    return "\n".join([*lines, "}", intrigue.read_contacts(), work_checks(), realm.effects(game, WORKS), ""])
 
 
 @dataclass(frozen=True)
@@ -205,6 +210,8 @@ class Choice:
     deferred: bool = False
 
     def question(self, ru=False):
+        if self.code in separate_peace.PRICES:
+            return separate_peace.question(self, ru)
         # Ask in the player's voice. The attachment also carries the exact, untranslated key.
         if self.code in intrigue.JOBS or self.code in intrigue.PATRONS:
             return intrigue.question(self, ru)
@@ -292,6 +299,8 @@ class Choice:
         }[self.code][ru]
 
     def detail(self, ru=False):
+        if self.code in separate_peace.PRICES:
+            return separate_peace.detail(self, ru)
         from bridge import TERMS
         from chamber import RUTERMS
 
@@ -371,7 +380,10 @@ def choices(c, room):
             if code == term or code == previous:
                 continue
             title, place = row[2:] if len(row) == 4 else ("", "")
-            if code in WORKS:
+            if code in separate_peace.PRICES:
+                if not separate_peace.valid(c, room, role, code, title, place):
+                    continue
+            elif code in WORKS:
                 if (
                     role != "steward"
                     or (c.gold < price(code) and row not in plans)
@@ -397,6 +409,7 @@ def choices(c, room):
                 continue
             if (
                 len(row) == 4
+                and code not in separate_peace.PRICES
                 and code not in WORKS
                 and code not in LOCAL
                 and code not in obligations.CLAIMS
@@ -419,7 +432,7 @@ def choices(c, room):
             section = -1
         if item.code in estates.BUSINESS:
             section = -1
-        if item.code in obligations.CLAIMS:
+        if item.code in obligations.CLAIMS or item.code in separate_peace.PRICES:
             section = -2
         return (section, c.members(room).index(item.role), item.title)
 
@@ -530,8 +543,18 @@ def instruction(c, room, item):
     if room == "meeting":
         conditions += " " + attendance(c)
     private = code in intrigue.JOBS or code in intrigue.PATRONS
-    if private or code in DUTIES or code in WORKS or code in estates.BUSINESS or code in obligations.CLAIMS:
-        if code in obligations.CLAIMS:
+    settlement = ""
+    if (
+        code in separate_peace.PRICES
+        or private
+        or code in DUTIES
+        or code in WORKS
+        or code in estates.BUSINESS
+        or code in obligations.CLAIMS
+    ):
+        if code in separate_peace.PRICES:
+            before, effect, after, settlement = separate_peace.order(item)
+        elif code in obligations.CLAIMS:
             before, effect, after = obligations.order(item)
         elif code in estates.BUSINESS:
             before, effect, after = estates.order(item)
@@ -540,9 +563,10 @@ def instruction(c, room, item):
         else:
             before, effect, after = order(item)
             conditions += f" exists = {office(role)} {office(role)} = var:envoy_{role} tgp_has_access_to_ministry_trigger = no"
-        conditions += f" envoy_eligible = yes {before}"
+        conditions += (" " if settlement else " envoy_eligible = yes ") + before
         action = f"""{effect}
             if = {{ limit = {{ {after} }}
+                {settlement}
                 save_scope_as = envoy_ratified
                 {obligations.record(code)}
                 {"" if code in intrigue.JOBS else "envoy_record_accord = yes"}
