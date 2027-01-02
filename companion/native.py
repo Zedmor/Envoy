@@ -17,6 +17,7 @@ import estates
 import incoming
 import intrigue
 import obligations
+import separate_peace
 import sittings
 from annotations import ICON, MARKUP, Names, decorate, directory
 from annotations import TERMS as RESOURCE_WORDS
@@ -2417,7 +2418,9 @@ class Panel:
         last = None
         for i, item in enumerate(a.proposals().values()):
             code = item.code
-            if code in intrigue.JOBS:
+            if code in separate_peace.PRICES:
+                section = t("Leave this war", "Выход из войны")
+            elif code in intrigue.JOBS:
                 section = t("Conspiracy", "Заговор")
             elif code in intrigue.PATRONS:
                 section = t("At court", "При дворе")
@@ -2441,7 +2444,9 @@ class Panel:
                 else:
                     row(section + " · " + name.split(" (")[0], "bold", name + " · " + section)
             detail = item.detail(a.ru)
-            if code in intrigue.JOBS or code in intrigue.PATRONS:
+            if code in separate_peace.PRICES:
+                title = separate_peace.label(item, a.ru)
+            elif code in intrigue.JOBS or code in intrigue.PATRONS:
                 title = intrigue.title(item, a.ru)
             elif code in obligations.CLAIMS:
                 title = obligations.label(item, a.ru)

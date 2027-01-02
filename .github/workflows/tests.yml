@@ -53,4 +53,4 @@ jobs:
       - name: Political logic and event hearings
         run: python -m coverage report --include="*/politics.py,*/rulings.py,*/deliberation.py" --fail-under=85
       - name: Couriers, agreements and character enquiries
-        run: python -m coverage report --include="*/courier.py,*/diplomacy.py,*/research.py,*/bargains.py,*/intrigue.py,*/sittings.py,*/incoming.py,*/estates.py,*/obligations.py,*/delegation.py,*/staging.py" --fail-under=80
+        run: python -m coverage report --include="*/courier.py,*/diplomacy.py,*/research.py,*/realm.py,*/separate_peace.py,*/bargains.py,*/intrigue.py,*/sittings.py,*/incoming.py,*/estates.py,*/obligations.py,*/delegation.py,*/staging.py" --fail-under=80

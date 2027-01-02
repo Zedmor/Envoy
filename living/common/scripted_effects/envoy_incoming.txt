@@ -139,6 +139,7 @@ envoy_log_letter = {
 envoy_prepare_letter = {
     save_scope_as = envoy_player
     debug_log = "ENVOY|BEGIN|composing|[THIS.Var('envoy_campaign').GetValue|0]|[THIS.Var('envoy_ink').GetValue|0]|[THIS.Char.GetID]|[THIS.Char.GetNameNoTooltip]|[GetCurrentDate.GetStringShort]|[THIS.Char.GetGold|2]|0|0|0"
+    envoy_public_record = { ROLE = player }
     envoy_log_letter = yes
     var:envoy_caller = {
         save_scope_as = envoy_speaker

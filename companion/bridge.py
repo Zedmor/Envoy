@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 import diplomacy
 import incoming
+import realm
 import sittings
 from confidences import LEVERAGE
 from intrigue import AGENT_LINKS, NETWORK
@@ -114,6 +115,8 @@ class Court:
     sitting: dict = field(default_factory=dict)
     incoming: dict = field(default_factory=dict)
     diplomacy: dict = field(default_factory=dict)
+
+    public: dict = field(default_factory=dict)
 
     def available_guests(self):
         # Always put the accepted guest first. Prefer the official title for
@@ -518,13 +521,15 @@ class Feed:
         self.draft = None
         self.letter = None
         self.case = None
+        self.annal = []
+        self.roll = []
         self.error = ""
 
     def resume(self):
         """Restore current facts without replaying historical prompts or receipts."""
         current = []
         for kind, value in self.poll():
-            if kind == "PLAN":
+            if kind in ("PLAN", "ANNAL"):
                 yield kind, value
             elif kind == "COURT":
                 current = [(kind, value)]
@@ -544,6 +549,8 @@ class Feed:
                 self.draft = None
                 self.letter = None
                 self.case = None
+                self.annal = []
+                self.roll = []
                 yield "RESET", []
             source.seek(self.offset)
             for line in iter(source.readline, b""):
@@ -605,7 +612,28 @@ class Feed:
                 # CK3 1.21 leaves a trailing '$' when expanding quoted parameters.
                 kind, *v = (part.strip().removesuffix("$") for part in record.split("|"))
                 try:
-                    if kind == "BEGIN":
+                    if kind == "ANNAL" and v:
+                        if v[0] == "begin":
+                            self.annal = [v]
+                        elif self.annal and v == ["end"]:
+                            yield "ANNAL", self.annal
+                            self.annal = []
+                        elif self.annal and len(self.annal) < 1024:
+                            self.annal.append(v)
+                    elif kind == "PUBLIC" and self.draft and len(v) >= 2:
+                        role, *row = v
+                        if role != "player" and role not in self.draft.people:
+                            continue
+                        if row[0] == "asof":
+                            self.roll = [role]
+                        if self.roll and role == self.roll[0] and len(self.roll) < 8192:
+                            self.roll.append([realm.clean(x) for x in row])
+                            if row == ["endroll"]:
+                                if record := realm.parse(self.roll[1:]):
+                                    self.draft.public[role] = record
+                                self.roll = []
+                    elif kind == "BEGIN":
+                        self.roll = []
                         reason, cid, nonce, pid, player, date, gold, troops, gross, cost = v
                         self.draft = Court(
                             reason,

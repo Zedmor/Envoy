@@ -10,6 +10,7 @@ from pathlib import Path
 
 import delegation
 import incoming
+import realm
 from bargains import COUNTERS, FORMS, choices, instruction
 from bridge import (
     COUNCIL,
@@ -848,6 +849,11 @@ class Council(Chamber):
         try:
             events = self.feed.resume() if self.replaying else self.feed.poll()
             for kind, value in events:
+                if kind == "ANNAL":
+                    realm.annal(self.db.db, value)
+                    continue
+                if kind in ("COURT", "COMPOSE"):
+                    realm.observe(self.db.db, value)
                 self.receive(kind, value)
             if self.feed.error:
                 self.status.configure(text=self.feed.error)

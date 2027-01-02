@@ -21,8 +21,10 @@ companion/launch.py
 companion/native.py
 companion/obligations.py
 companion/politics.py
+companion/realm.py
 companion/research.py
 companion/rulings.py
+companion/separate_peace.py
 companion/sittings.py
 companion/staging.py
 companion/stream.py

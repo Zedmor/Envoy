@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 
+import separate_peace
 from bargains import choices
 from bridge import ALL_ROLES, ROLES, Court, impression, token, write_run
 from council import audience, exchange
@@ -171,6 +172,7 @@ class Post:
         p = c.people[role]
         # Keep the addressed person only. Never serialize unrelated letters or secrets.
         c.people = {role: p}
+        c.public = {key: info for key, info in c.public.items() if key in ("player", role)}
         p.pop("opinions_of_colleagues", None)
         c.here.clear()
         c.traveller = ""
@@ -266,6 +268,9 @@ class Post:
             if draft.people.get(role, {}).get("id") != note["person"]:
                 draft.terms.pop(role, None)
             draft.people[role] = author
+            draft.public = {
+                role if k == "guest" else k: v for k, v in report.public.items() if k in ("player", "guest")
+            }
             draft.routes[role] = report.routes.get("guest", 1)
             draft.bids = [(role, *row[1:]) for row in report.bids if row[0] == "guest"]
             draft = self.isolate(draft, role)
@@ -482,6 +487,18 @@ class Post:
         return row[0] if row else None
 
     def read(self, c, seq):
+        # A new snapshot may bind a correspondent under a different role.
+        # Restore only the newest unread agreement and only for that exact war.
+        role = getattr(self.a, "room", None)
+        if role in c.people and self.latest_unread(c, c.people[role]["id"]) == seq:
+            posted, _, answer = self.load(seq)
+            if answer and (old := answer.get("offer")) in posted.people:
+                original = choices(posted, old).get(answer.get("choice"))
+                if original and original.code in separate_peace.PRICES:
+                    key = f"{role}:{original.code}:{original.title}"
+                    current = choices(c, role).get(key)
+                    if current and current.person == original.person and current.place == original.place:
+                        self.a.remember_deal(c, role, dict(answer, offer=role, choice=key))
         with self.sql:
             self.sql.execute(
                 "UPDATE couriers SET unread=0 WHERE seq=? AND campaign=? AND player=? AND phase='delivered' AND unread=1",

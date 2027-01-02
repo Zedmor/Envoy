@@ -11,6 +11,8 @@ import estates
 import incoming
 import intrigue
 import obligations
+import realm
+import separate_peace
 import sittings
 from annotations import directory
 from bargains import COUNTERS
@@ -488,6 +490,28 @@ def audience(
             {"language": language or message} if petition else {"ruler_says": message, "language": language}
         ),
     )
+    if records := realm.brief(c, members, enquiries):
+        data["public_records"] = records
+        instructions += "\nFor current facts use public_records before earlier statements."
+        instructions += "\n" + realm.GUIDANCE
+        if letter and "player" in records:
+            situation["date"] = records["player"]["date"]
+            for key, item in list(options.items()):
+                if item.code in separate_peace.PRICES and not separate_peace.still_opposed(
+                    c, item.role, records
+                ):
+                    del options[key]
+                    eligible.pop(key, None)
+                    if requested == key:
+                        requested = None
+                        data["expired_proposal"] = (
+                            "The letter asked for withdrawal. These war terms have lapsed. Explain the change without accepting."
+                        )
+        for role in members:
+            if role in records:
+                people[role]["war"] = bool(records[role]["wars"])
+        if "player" in records:
+            situation["at_war"] = bool(records["player"]["wars"])
     if room == "great":
         data["assembly"] = {
             "question": c.agenda or "The ruler will introduce the matter.",
@@ -537,6 +561,8 @@ def audience(
                 "Refusal leaves it open. An ordinary gift, new watch or war payment is a separate act."
             ),
         }
+    if any(item.code in separate_peace.PRICES for item in options.values()):
+        data["separate_peace"] = separate_peace.GUIDANCE
     if service := {
         key: estates.interest(item) for key, item in options.items() if item.code in estates.BUSINESS
     }:
@@ -841,6 +867,7 @@ class Chronicle:
            seq INTEGER PRIMARY KEY AUTOINCREMENT, campaign INTEGER, player INTEGER, channel TEXT,
            day TEXT, present TEXT, entry TEXT)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS court_history ON turns(campaign,player,channel,seq)")
+        realm.initialise(self.db)
         self._index_letters()
         delegation.initialise(self.db, profile)
 

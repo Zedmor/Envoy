@@ -777,6 +777,41 @@ class Conversations(unittest.TestCase):
         self.assertFalse(a.post.waiting(c, 1000))
         self.assertEqual(len(a.post.unread(c)), 1)
 
+    def test_opposing_ally_can_agree_by_letter_and_wait_for_a_seal(self):
+        a, c = self.a, self.c
+        c.war = c.people["peer"]["war"] = True
+        c.gold = 40
+        c.add("BID", ["peer", "paid_withdrawal", "45", "Queen Violet"])
+        a.choose("peer")
+        a.dispatch("offers", "")
+        self.assertIn("Separate peace", Panel(a).build())
+        a.ru = True
+        self.assertIn("Сепаратный мир", Panel(a).build())
+        a.ru = False
+        a.dispatch("bid_0", "")
+        a.dispatch("speak", "Will you take silver and leave the queen?")
+        seq = a.post.active(c)[0][0]
+        self.ack(seq, "out", 1007)
+        self.ack(seq, "reading", 1007)
+        self.model.return_value = words("peer", offer="peer:paid_withdrawal:45")
+        a.post.poll()
+        a.post.worker.submit(lambda: None).result(timeout=3)
+        a.post.poll()
+        self.assertNotIn("remove_participant", a.post.path.read_text())
+        self.ack(seq, "delivered", 1007)
+        a.deals.clear()
+        a.offer = None
+        a.post.read(c, seq)
+        self.assertEqual(a.active_deal().code, "paid_withdrawal")
+        self.assertIn("Queen Violet", Panel(a).build())
+        self.assertIsNone(a.ballot)
+        a.dispatch("approve", "")
+        script = (self.profile / "run/envoy_inbox.txt").read_text()
+        self.assertIn("remove_participant", script)
+        self.assertIsNone(a.active_deal())
+        a.post.read(c, seq)
+        self.assertNotIn("peer", a.deals)
+
     def test_courier_two_legs_replay_and_confirmed_consequences(self):
         a, c = self.a, self.c
         seq = self.post()
